@@ -165,7 +165,7 @@ window.Characters = (function () {
     // Skapa en figur
     // ------------------------------------------------------------------
     function create(R, id, style = {}) {
-        const kind = id === 'mamma' ? 'woman' : id === 'polis' ? 'cop' : id.indexOf('merc') === 0 ? 'merc' : 'teen';
+        const kind = style && style.kind ? style.kind : id === 'mamma' ? 'woman' : id === 'polis' ? 'cop' : id.indexOf('merc') === 0 ? 'merc' : 'teen';
         const sc = style.shoulderScale || 1.0;
         const hs = style.heightScale || 1.0;
         const jawW = style.jawWidth || 0.95;

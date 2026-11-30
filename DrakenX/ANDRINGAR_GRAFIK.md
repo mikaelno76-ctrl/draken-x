@@ -7,3 +7,6 @@
 - **Badrummet** fick riktig inredning (kar, toalett, handfat, spegelskåp).
 - **Prologen** (Katanga/Ndola) byggd om: himmel, dagbrott, koboltådror, legosoldater, djungel, eld och rök.
 - Allt testat i mjukvaru-WebGL (headless), inte på riktigt grafikkort.
+
+## Akt II–VIII (första utkast)
+Nya filer: `scenekit.js` (gemensamma byggklossar), `scene4_cockpit.js` (Nordsjön, Bryssel, Phantomplanen, Medelhavet, Katanga) och `scene4_akter.js` (Köpenhamn, Harpsund + epilog, Ovala rummet, Belgrad, Addis Abeba, Nordrhodesias gräns). Flöde: hangar → Köpenhamn → Harpsund → Nordsjön → Bryssel → Ovala → Phantomplanen → Belgrad → Medelhavet → Addis → Katanga → gränsen → epilog.
