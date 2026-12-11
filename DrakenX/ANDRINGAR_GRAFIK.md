@@ -10,3 +10,6 @@
 
 ## Akt II–VIII (första utkast)
 Nya filer: `scenekit.js` (gemensamma byggklossar), `scene4_cockpit.js` (Nordsjön, Bryssel, Phantomplanen, Medelhavet, Katanga) och `scene4_akter.js` (Köpenhamn, Harpsund + epilog, Ovala rummet, Belgrad, Addis Abeba, Nordrhodesias gräns). Flöde: hangar → Köpenhamn → Harpsund → Nordsjön → Bryssel → Ovala → Phantomplanen → Belgrad → Medelhavet → Addis → Katanga → gränsen → epilog.
+
+## Vardagskapitlet (efter hangaren)
+Hangaren leder nu till tre spelbara vardagsscener (`scene5_vardag.js`): prinsessan på Amalienborg, Tage Erlander på Harpsund och JFK i Ovala rummet. Varje scen har fyra sysslor; när de är klara vänds världen upp och ner av grabbarnas flygplan. Cockpit-scenerna (Nordsjön, Bryssel, Phantomplanen) är nu rena mellansekvenser. Nästa spelbara kapitel börjar i Belgrad.

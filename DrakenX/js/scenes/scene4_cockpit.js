@@ -11,7 +11,7 @@
  *   scene4_medelhavet  Ajvargaser och spruckken syrgasslang. Messmör.
  *   scene4_katanga     Hover över Tshombes palats. Vinflaska på mikrofonen.
  *
- * Flöde: hangar -> kobenhavn -> harpsund -> nordsjon -> bryssel -> ovala ->
+ * Flöde: hangar -> amalienborg -> harpsund -> nordsjon -> bryssel -> ovala ->
  * fantomer -> belgrad -> medelhavet -> addis -> katanga -> gransen -> epilog.
  * ============================================================================
  */
@@ -204,11 +204,15 @@
             });
             this.fx.sweepSpeed = 9;                      // radarn snurrar vilt
         },
+        always: true,
         sequence: [
             { speaker: 'conny', text: 'Det här är mat för själen! Hör bara på motorn!' },
             { speaker: 'lasse', text: 'Conny, radarn snurrar som en snurra och piper på franska. Vi är över Nordsjön och jag vet inte vart vi är på väg.' },
-            { speaker: 'conny', text: 'Sikta mot bokryggen på sidan fyrtiofem, sa du. Men var är atlasen?' }
+            { speaker: 'conny', text: 'Sikta mot bokryggen på sidan fyrtiofem, sa du. Men var är atlasen?' },
+            { speaker: 'lasse', text: 'Här! Jag slår upp sidan fyrtiofem och lägger pilsnerflaskan som tyngd över uppslaget. Nu ligger den plant.' },
+            { speaker: 'conny', text: 'Jag ser bokryggen! Kurs Bryssel! Äntligen en radar utan franska!' }
         ],
+        onDone(c) { c.go('scene4_bryssel'); },
         interact(c, id, verb, item) {
             const gs = c.gs;
             if (id === 'cockpit_radar') {
@@ -293,10 +297,15 @@
             c.reg(lever, 'cockpit_smoke', 'Rökgeneratorn (röd spak)');
             this.fx.lever = lever;
         },
+        always: true,
         sequence: [
             { speaker: 'conny', text: 'Över Bryssel drar jag en loop och ritar med rök! Vi ska signera Europa!' },
-            { speaker: 'lasse', text: 'Då behöver vi rökgeneratorn. Den röda spaken. Dra i den tre gånger, så skriver vi DAG.' }
+            { speaker: 'lasse', text: 'Då behöver vi rökgeneratorn. Den röda spaken. Dra i den tre gånger, så skriver vi DAG.' },
+            { speaker: 'conny', text: 'D som i Dag! A! Och G! Det står DAG över kungliga palatset!' },
+            { speaker: 'lasse', text: 'Nere i slottet ringer en telefon, tror jag. Kung Baudouin är rasande.' },
+            { speaker: 'baudouin', text: 'Qui ose écrire DAG sur mon palais?! Passez-moi la Maison Blanche!' }
         ],
+        onDone(c) { c.go('scene5_ovala'); },
         interact(c, id, verb) {
             const gs = c.gs;
             if (id === 'cockpit_smoke') {
@@ -312,7 +321,7 @@
                         ['conny', 'G! Det står DAG över kungliga palatset!'],
                         ['lasse', 'Nere i slottet ringer en telefon, tror jag. Kung Baudouin är rasande.'],
                         ['baudouin', 'Qui ose écrire DAG sur mon palais?! Passez-moi la Maison Blanche!']
-                    ], () => c.go('scene4_ovala'));
+                    ], () => c.go('scene5_ovala'));
                 }
                 return true;
             }
@@ -320,6 +329,7 @@
         },
         update(dt, t) {
             updateCockpit.call(this, dt, t);
+            this.fx.letters.forEach((L, i) => { if (t > 3 + i * 2.2) L.material.opacity = Math.min(1, (t - 3 - i * 2.2) * 1.2); });
             if (this.fx.reveal) { this.fx.reveal.t += dt; this.fx.reveal.m.material.opacity = Math.min(1, this.fx.reveal.t * 1.2); }
             if (this.fx.lever) this.fx.lever.rotation.z = 0.4 - Math.min(0.8, (window.GameState.flags.brysselLetters || 0) * 0.26);
         },
@@ -360,11 +370,16 @@
             });
             this.fx.phantoms = [phantom(R, -9, 0.4, -12, -1), phantom(R, 9, 0.4, -12, 1)];
         },
+        always: true,
         sequence: [
             { speaker: 'amerikan', text: 'Grabbar, dra av på gasen! Våra efterbrännkammare kokar!' },
             { speaker: 'conny', text: 'Lasse, nån pratar engelska på radion! Förklara dig!' },
-            { speaker: 'lasse', text: 'Jag har läxförhör på måndag. Jag behöver verkligen bli bättre i engelska. Hur gör jag?' }
+            { speaker: 'lasse', text: 'Hello sir mister pilot! Jag har läxförhör på måndag! Vad heter efterbrännkammare på engelska?' },
+            { speaker: 'amerikan', text: 'Did you ask for homework help at Mach two?! The word is afterburner! Och vår ambassadör i Bryssel hälsar och tackar, rökskriften fick honom att äntligen våga fria till sin fästmö!' },
+            { speaker: 'kennedy', text: 'Hörde du, Baudouin? Kärleken spirar utan belgisk byråkrati. Skicka dem en ask praliner!' },
+            { speaker: 'conny', text: 'Han tackade för rökskriften. Kurs Belgrad, Lasse!' }
         ],
+        onDone(c) { c.go('scene4_belgrad'); },
         interact(c, id, verb, item) {
             const gs = c.gs;
             if (id === 'cockpit_radio') {

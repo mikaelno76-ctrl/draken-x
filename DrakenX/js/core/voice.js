@@ -121,7 +121,7 @@ window.VoiceEngine = {
             gs.subtitle.text = displayText;
             gs.subtitle.color = profile.color;
 
-            if (speakerId === 'lasse') gs.player.isTalking = true;
+            if (speakerId === 'lasse' || (gs.playerSpeakerId && speakerId === gs.playerSpeakerId)) gs.player.isTalking = true;
             if (speakerId === 'conny') gs.companion.isTalking = true;
         }
 

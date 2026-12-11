@@ -284,7 +284,7 @@ window.Engine.registerScene('scene3_hangar', {
                     {speaker:'lasse',text:'Conny. Vi sitter faktiskt i Tors Vrede.'},
                     {speaker:'conny',text:'Då får du väl hitta startknappen. Och om det finns en knapp märkt Katanga, tryck på den.'},
                     {speaker:'lasse',text:'Först behöver vi lära oss hur man flyger henne. Håll i hatten!'}
-                ], () => window.GoTo('scene4_kobenhavn'));
+                ], () => window.GoTo('scene5_amalienborg'));
             }
             return true;
         }

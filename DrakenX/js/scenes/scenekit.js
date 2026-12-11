@@ -29,6 +29,8 @@
         johansson: { name: 'KVARTERSPOLIS JOHANSSON', color: '#8aa4d0', lang: 'sv-SE', pitch: 0.88, rate: 0.95, dialect: 'sodermalm' },
         kollega:   { name: 'POLISKOLLEGAN', color: '#9ab0d0', lang: 'sv-SE', pitch: 0.95, rate: 1.0, dialect: 'none' },
         tankbil:   { name: 'TANKBILSFÖRAREN', color: '#cfcf9a', lang: 'sr-RS', pitch: 0.82, rate: 0.95, dialect: 'none' },
+        prinsessen:{ name: 'PRINSESSAN', color: '#ffc0d8', lang: 'da-DK', pitch: 1.25, rate: 0.95, dialect: 'none' },
+        sekreterare:{ name: 'SEKRETERAREN', color: '#d8d8f0', lang: 'en-US', pitch: 1.2, rate: 1.0, dialect: 'none' },
         berattare: { name: 'BERÄTTAREN', color: '#e8e0c8', lang: 'sv-SE', pitch: 0.9, rate: 0.9, dialect: 'none' }
     };
     if (window.VoiceEngine && window.VoiceEngine.profiles) {
@@ -195,6 +197,24 @@
         return a;
     }
 
+    /** Byt ut Lasse mot en annan spelbar figur och göm Conny. */
+    function playAs(R, gs, id, style) {
+        [R.lasseActor, R.connyActor].forEach(a => {
+            if (!a) return;
+            if (a.group.parent) a.group.parent.remove(a.group);
+            const i = R.allActors ? R.allActors.indexOf(a) : -1; if (i >= 0) R.allActors.splice(i, 1);
+            R.clickableMeshes = (R.clickableMeshes || []).filter(m => m !== a.hitbox);
+        });
+        R.connyActor = null;
+        const a = R.createCharacterMesh(id, style || {});
+        const pos = R.screenToWorld(gs.player.x, gs.player.y);
+        a.group.position.copy(pos);
+        R.actorsGroup.add(a.group);
+        R.lasseActor = a;
+        gs.playerSpeakerId = id;
+        return a;
+    }
+
     // ------------------------------------------------------------------
     // Scenfabrik
     // ------------------------------------------------------------------
@@ -227,6 +247,7 @@
                 const R = window.Renderer, gs = window.GameState;
                 R.clearScene(def.fog[0], def.fog[1], def.grade);
                 gs.webgl.cameraMode = mode === 'room' ? 'room_25d' : 'cutscene_3d';
+                gs.playerSpeakerId = null;
                 const from = gs.entryFrom;
                 gs.entryFrom = null;
                 if (mode === 'room') {
@@ -240,6 +261,7 @@
                 this.t = 0;
                 def.build.call(this, R, gs);
                 if (mode === 'room') R.spawnMainActors(true);
+                if (def.playAs) playAs(R, gs, def.playAs[0], def.playAs[1]);
                 this._cam(0);
             },
             _cam(t) {
@@ -254,7 +276,7 @@
                 if (def.onEnter) def.onEnter.call(this, makeCtx());
                 const ctx = makeCtx();
                 const doneFlag = def.id + 'Done';
-                if (def.sequence && !gs.getFlag(doneFlag)) {
+                if (def.sequence && (def.always || !gs.getFlag(doneFlag))) {
                     V.speakSequence(def.sequence, () => {
                         gs.setFlag(doneFlag);
                         if (def.onDone) def.onDone.call(this, ctx);
@@ -291,5 +313,5 @@
 
     window.GoTo = goTo;
     window.SceneKit = { T, mat, glow, px, put, box, cyl, ball, canvasTexture, sign, windowLit, makeCar, lampPost, hot,
-        skyDome, glowSprite, person, makeScene, goTo, makeCtx, VOICES };
+        skyDome, glowSprite, person, makeScene, goTo, makeCtx, playAs, VOICES };
 })();

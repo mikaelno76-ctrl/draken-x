@@ -30,31 +30,6 @@
     function nextAfter(id) { return function (c) { c.go(id); }; }
 
     // ------------------------------------------------------------------
-    // KÖPENHAMN — Amalienborg
-    // ------------------------------------------------------------------
-    makeScene({
-        id: 'scene4_kobenhavn', mode: 'cutscene', fog: [0x20283a, 0.01], grade: GRADE(1.6), camera: CAM,
-        build(R, gs) {
-            window.SceneKitEnsureBag(gs);
-            interior(R, { floor: 0x6a2a2a, wall: 0xd8c9a0, panel: 0x7a5a2a });
-            [-5, 5].forEach(x => { const c = box(R.roomGroup, 0.9, 3.6, 0.9, x, 1.8, -4.2, mat(0xefe8d4, 0.8)); });
-            box(R.roomGroup, 2.2, 1.4, 0.2, 0, 3.1, -4.85, mat(0x9a1a1a, 0.7));
-            sign(R.roomGroup, 'AMALIENBORG', 3.2, 0.5, 0, 3.1, -4.7, { bg: '#7a1414', fg: '#ffe9a8', font: 38 });
-            person(R, 'danskkung', SUIT(0x1d2f66), -0.9, 0, 0, 0.35, 1.0);
-            person(R, 'hovmastare', SUIT(0x15171c), 1.1, 0, 0, -0.35, 1.0);
-            const phone = box(R.roomGroup, 0.5, 0.3, 0.4, 0, 0.9, 0.6, mat(0xd4af37, 0.3, 0.5));
-        },
-        sequence: [
-            { speaker: 'berattare', text: 'Köpenhamn, natten mellan den femtonde och sextonde september. Kung Frederik den nionde har just fått ett samtal han inte begripit ett ord av.' },
-            { speaker: 'danskkung', text: 'Hvad siger du? Et svensk jagerfly uden pilot har overfaldet Ålborg? Og de unge drenge siger, at det er ungdommens ret?' },
-            { speaker: 'hovmastare', text: 'Ja, Deres Majestæt. Och de bad om en kopp kaffe och en bulle.' },
-            { speaker: 'danskkung', text: 'Giv dem begge to! Og ring til Erlander. Jeg tror, han behøver en cigar.' }
-        ],
-        onDone: nextAfter('scene4_harpsund'),
-        hotspots: {}
-    });
-
-    // ------------------------------------------------------------------
     // HARPSUND — akt II och epilog (flaggan epilogReady)
     // ------------------------------------------------------------------
     makeScene({
@@ -88,39 +63,7 @@
                 ]);
                 return;
             }
-            if (gs.getFlag('scene4_harpsundDone')) return;
-            V.speakSequence([
-                { speaker: 'berattare', text: 'Harpsund. Statsminister Erlander sitter vid brasan med danske kollegan Kampmann. Det är sent. Telefonen ringer ständigt.' },
-                { speaker: 'kampmann', text: 'Tage, vi har två svenska pojkar i ett hemligt flygplan som flyger mot Belgien. Ska vi stoppa dem?' },
-                { speaker: 'erlander', text: 'Stoppa? Nej, Viggo. Man kan inte stoppa ungdomen. Man kan bara se till att de har tillräckligt med bränsle.' },
-                { speaker: 'kampmann', text: 'Och om de krockar med Atlantpakten?' },
-                { speaker: 'erlander', text: 'Då säger vi att det var en övning. Alla tror på det om man säger det med pipa i mun.' }
-            ], () => { gs.setFlag('scene4_harpsundDone'); window.GoTo('scene4_nordsjon'); });
         },
-        hotspots: {}
-    });
-
-    // ------------------------------------------------------------------
-    // OVALA RUMMET
-    // ------------------------------------------------------------------
-    makeScene({
-        id: 'scene4_ovala', mode: 'cutscene', fog: [0x20283a, 0.008], grade: GRADE(1.7), camera: CAM,
-        build(R, gs) {
-            interior(R, { floor: 0x2a3a5a, wall: 0xe8e0c4, panel: 0xc8b890, key: 0xffffff });
-            box(R.roomGroup, 3.2, 1.0, 1.4, 0, 0.5, -1.2, mat(0x5a3a1a, 0.5, 0.1));       // skrivbordet
-            sign(R.roomGroup, 'THE WHITE HOUSE', 3, 0.45, 0, 3.4, -4.8, { bg: '#1a2a5a', fg: '#ffffff', font: 34 });
-            const flag = box(R.roomGroup, 1.4, 1.0, 0.05, -3.2, 2.4, -4.7, mat(0x1a2a8a, 0.7));
-            person(R, 'kennedy', SUIT(0x23283a), 0, 0, -2.0, 0, 1.0);
-            const ph = box(R.roomGroup, 0.5, 0.2, 0.3, 0.9, 1.08, -1.0, mat(0x111111, 0.4, 0.4));
-        },
-        sequence: [
-            { speaker: 'berattare', text: 'Ovala rummet. Det är sen kväll i Washington.' },
-            { speaker: 'baudouin', text: 'Monsieur le Président! Un avion suédois a écrit DAG au-dessus de mon palais!' },
-            { speaker: 'kennedy', text: 'Baudouin, take it easy. DAG means day. In Sweden. It is positive.' },
-            { speaker: 'baudouin', text: 'Et si je vous disais que le plan a un moteur de soixante-et-un?' },
-            { speaker: 'kennedy', text: 'Then he has taste. Send two Phantoms. Escort them. And bring me a Swede who understands English.' }
-        ],
-        onDone: nextAfter('scene4_fantomer'),
         hotspots: {}
     });
 
