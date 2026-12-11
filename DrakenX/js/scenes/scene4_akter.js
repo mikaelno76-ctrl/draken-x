@@ -42,8 +42,8 @@
             box(R.roomGroup, 1.1, 0.7, 1.0, -1.2, 0.35, -0.5, mat(0x7a2a22, 0.8));
             box(R.roomGroup, 1.1, 0.7, 1.0, 1.2, 0.35, -0.5, mat(0x7a2a22, 0.8));
             const epi = gs.getFlag('epilogReady');
-            person(R, 'erlander', SUIT(0x4a4036), -1.2, 0.35, -0.5, 0.3, 0.92);
-            person(R, epi ? 'kennedy' : 'kampmann', SUIT(epi ? 0x23283a : 0x3a4a5a), 1.2, 0.35, -0.5, -0.3, 0.92);
+            person(R, 'erlander', { kind: 'teen', portrait: 'erlander', tie: 0x7a1c22, jacketColor: 0x4a4036, hairColor: 0xb8b8b8, shoulderScale: 1.12, jawWidth: 1.12 }, -1.2, 0.35, -0.5, 0.3, 0.92);
+            person(R, epi ? 'kennedy' : 'kampmann', epi ? { kind: 'teen', portrait: 'kennedy', tie: 0x1a1a22, jacketColor: 0x23283a, hairColor: 0x9a5a34 } : SUIT(0x3a4a5a), 1.2, 0.35, -0.5, -0.3, 0.92);
             this.fx.epi = epi;
         },
         update(dt, t) { if (this.fx.fire) this.fx.fire.scale.setScalar(2.2 + Math.sin(t * 9) * 0.25); },

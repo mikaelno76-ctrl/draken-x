@@ -170,7 +170,7 @@
     const H = 'harp';
     makeScene({
         id: 'scene5_harpsund', fog: [0x6a7a50, 0.012], grade: GRADE(2.0),
-        playAs: ['erlander', { kind: 'teen', jacketColor: 0x4a4036, shirtColor: 0xf0ecdf, pantsColor: 0x23262c, hairColor: 0xb8b8b8, heightScale: 1.14, shoulderScale: 1.1, jawWidth: 1.05 }],
+        playAs: ['erlander', { kind: 'teen', portrait: 'erlander', tie: 0x7a1c22, jacketColor: 0x4a4036, shirtColor: 0xf0ecdf, pantsColor: 0x23262c, hairColor: 0xb8b8b8, heightScale: 1.0, shoulderScale: 1.12, jawWidth: 1.12 }],
         starts: { default: [240, 640, 'right'] },
         intro: [
             { speaker: 'berattare', text: 'Harpsund, vid Hallsjön i Södermanland. Statsministern har lämnat Stockholm för att tänka klart. Det är nästan tyst. Nästan.' },
@@ -260,7 +260,7 @@
     const O = 'oval';
     makeScene({
         id: 'scene5_ovala', fog: [0x20283a, 0.008], grade: GRADE(1.9),
-        playAs: ['kennedy', { kind: 'teen', jacketColor: 0x23283a, shirtColor: 0xffffff, pantsColor: 0x23283a, hairColor: 0x8a5a38, heightScale: 1.1, shoulderScale: 1.05, jawWidth: 1.0 }],
+        playAs: ['kennedy', { kind: 'teen', portrait: 'kennedy', tie: 0x1a1a22, jacketColor: 0x23283a, shirtColor: 0xffffff, pantsColor: 0x23283a, hairColor: 0x9a5a34, heightScale: 1.08, shoulderScale: 1.0, jawWidth: 1.0 }],
         starts: { default: [260, 640, 'right'] },
         intro: [
             { speaker: 'berattare', text: 'Ovala rummet, Vita huset. President Kennedy har några minuter mellan två möten. Det är något han sällan har.' },

@@ -367,8 +367,8 @@ window.Characters = (function () {
                 outline(lap, 0.004);
                 torsoGroup.add(lap);
             });
-            if (kind === 'cop') {
-                const tie = new T.Mesh(new T.BoxGeometry(0.045, 0.24, 0.012), std(0x14182c, { roughness: 0.5, rim: false }));
+            if (kind === 'cop' || style.tie) {
+                const tie = new T.Mesh(new T.BoxGeometry(0.045, 0.24, 0.012), std(style.tie || 0x14182c, { roughness: 0.5, rim: false }));
                 tie.position.set(0, 0.17, 0.142);
                 torsoGroup.add(tie);
             }
@@ -605,6 +605,42 @@ window.Characters = (function () {
             band.position.set(0, 0.105, 0.0);
             band.scale.z = 1.05;
             hairGroup.add(band);
+        } else if (style.portrait === 'erlander') {
+            // Tage Erlander: högt hårfäste, grå tofsar bak och på sidorna, runda mörka glasögon, pipa
+            hairDome(1.06, -1.0, 0.30);
+            addHair(ell(hair, 0.176 * jawW, 0.12, 0.15), 0, -0.07, -0.08);
+            [-1, 1].forEach(s => addHair(ell(hair, 0.04, 0.095, 0.13), s * (0.178 * jawW), -0.01, -0.02));
+            const rim = std(0x16181c, { roughness: 0.4, metalness: 0.2, rim: false });
+            [-1, 1].forEach(sx => {
+                const ring = new T.Mesh(new T.TorusGeometry(0.05, 0.0075, 8, 24), rim);
+                ring.position.set(sx * 0.072, 0.028, skullZ(sx * 0.072, 0.028) + 0.034);
+                headGroup.add(ring);
+                const temple = new T.Mesh(new T.BoxGeometry(0.006, 0.006, 0.19), rim);
+                temple.position.set(sx * 0.125, 0.034, skullZ(sx * 0.125, 0.034) - 0.05);
+                headGroup.add(temple);
+            });
+            const br = new T.Mesh(new T.BoxGeometry(0.04, 0.008, 0.008), rim);
+            br.position.set(0, 0.034, skullZ(0, 0.034) + 0.038);
+            headGroup.add(br);
+            const wood = std(0x3a1c0c, { roughness: 0.3, metalness: 0.1, rim: false });
+            const stem = new T.Mesh(new T.CylinderGeometry(0.006, 0.007, 0.1, 8), wood);
+            stem.rotation.set(Math.PI / 2 + 0.25, 0, 0.35);
+            stem.position.set(0.05, mouthY - 0.012, mouthZ + 0.05);
+            headGroup.add(stem);
+            const bowl = new T.Mesh(new T.CylinderGeometry(0.02, 0.016, 0.04, 10), wood);
+            bowl.position.set(0.075, mouthY - 0.045, mouthZ + 0.095);
+            headGroup.add(bowl);
+            cigTip = new T.Mesh(new T.SphereGeometry(0.012, 8, 8), basic(0xff6a1a));
+            cigTip.position.set(0.075, mouthY - 0.026, mouthZ + 0.097);
+            headGroup.add(cigTip);
+        } else if (style.portrait === 'kennedy') {
+            // John F. Kennedy: fyllig rödbrun frisyr med sidbena och hög kam, markerad käke
+            hairDome(1.08, -0.45, 0.52);
+            addHair(ell(hair, 0.176 * jawW, 0.13, 0.15), 0, -0.07, -0.08);
+            [-1, 1].forEach(s => addHair(ell(hair, 0.034, 0.1, 0.12), s * (0.176 * jawW), -0.02, -0.01));
+            addHair(ell(hair, 0.17, 0.085, 0.15), 0.03, 0.2, 0.09, 0.6, 0, -0.12);        // kammen
+            addHair(ell(hair, 0.09, 0.04, 0.1), -0.1, 0.18, 0.14, 0.55, 0, 0.5);           // sidbenet
+            addHair(ell(hair, 0.07, 0.05, 0.08), 0.12, 0.2, 0.08, 0.3, 0, -0.5);
         } else {
             // Gemensamt för pojkarna: hjässa + nacke + tinningar
             hairDome(1.07, -0.5, 0.5);
