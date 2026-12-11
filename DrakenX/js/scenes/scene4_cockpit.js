@@ -212,7 +212,7 @@
             { speaker: 'lasse', text: 'Här! Jag slår upp sidan fyrtiofem och lägger pilsnerflaskan som tyngd över uppslaget. Nu ligger den plant.' },
             { speaker: 'conny', text: 'Jag ser bokryggen! Kurs Bryssel! Äntligen en radar utan franska!' }
         ],
-        onDone(c) { c.go('scene4_bryssel'); },
+        onDone(c) { c.go('scene5_ambassad'); },
         interact(c, id, verb, item) {
             const gs = c.gs;
             if (id === 'cockpit_radar') {
@@ -243,7 +243,7 @@
                         ['lasse', 'Pilsnerflaskan som tyngd över uppslaget! Nu ligger sidan fyrtiofem plant. Conny, sikta mot bokryggen!'],
                         ['conny', 'Jag ser den! Kurs Bryssel! Äntligen en radar utan franska!'],
                         ['lasse', 'Det är nästan synd att vi ska åka förbi Paris.']
-                    ], () => c.go('scene4_bryssel'));
+                    ], () => c.go('scene5_ambassad'));
                     return true;
                 }
             }
@@ -305,7 +305,7 @@
             { speaker: 'lasse', text: 'Nere i slottet ringer en telefon, tror jag. Kung Baudouin är rasande.' },
             { speaker: 'baudouin', text: 'Qui ose écrire DAG sur mon palais?! Passez-moi la Maison Blanche!' }
         ],
-        onDone(c) { c.go('scene5_ovala'); },
+        onDone(c) { c.go('scene5_brysselkvall'); },
         interact(c, id, verb) {
             const gs = c.gs;
             if (id === 'cockpit_smoke') {
@@ -321,7 +321,7 @@
                         ['conny', 'G! Det står DAG över kungliga palatset!'],
                         ['lasse', 'Nere i slottet ringer en telefon, tror jag. Kung Baudouin är rasande.'],
                         ['baudouin', 'Qui ose écrire DAG sur mon palais?! Passez-moi la Maison Blanche!']
-                    ], () => c.go('scene5_ovala'));
+                    ], () => c.go('scene5_brysselkvall'));
                 }
                 return true;
             }

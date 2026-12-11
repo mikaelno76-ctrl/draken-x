@@ -13,3 +13,6 @@ Nya filer: `scenekit.js` (gemensamma byggklossar), `scene4_cockpit.js` (Nordsjö
 
 ## Vardagskapitlet (efter hangaren)
 Hangaren leder nu till tre spelbara vardagsscener (`scene5_vardag.js`): prinsessan på Amalienborg, Tage Erlander på Harpsund och JFK i Ovala rummet. Varje scen har fyra sysslor; när de är klara vänds världen upp och ner av grabbarnas flygplan. Cockpit-scenerna (Nordsjön, Bryssel, Phantomplanen) är nu rena mellansekvenser. Nästa spelbara kapitel börjar i Belgrad.
+
+## Bryssel-kapitlet (ambassadörens flickvän)
+`scene5_ambassad` (dag: fyra misslyckade muntrationsförsök på den cyniske, påhittade ambassadör Hale) och `scene5_brysselkvall` (kväll på Grand-Place: DAG skrivs på himlen, friarscen). Flöde: Nordsjön → ambassaden → cockpit över Bryssel → kvällen på stan → Ovala rummet.

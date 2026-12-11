@@ -31,6 +31,9 @@
         tankbil:   { name: 'TANKBILSFÖRAREN', color: '#cfcf9a', lang: 'sr-RS', pitch: 0.82, rate: 0.95, dialect: 'none' },
         prinsessen:{ name: 'PRINSESSAN', color: '#ffc0d8', lang: 'da-DK', pitch: 1.25, rate: 0.95, dialect: 'none' },
         sekreterare:{ name: 'SEKRETERAREN', color: '#d8d8f0', lang: 'en-US', pitch: 1.2, rate: 1.0, dialect: 'none' },
+        ambassador:{ name: 'AMBASSADÖR HALE', color: '#b0b8c8', lang: 'en-US', pitch: 0.8, rate: 0.9, dialect: 'none' },
+        june:{ name: 'JUNE', color: '#ffa0b0', lang: 'en-US', pitch: 1.3, rate: 1.0, dialect: 'none' },
+        violinist:{ name: 'MUSIKANTEN', color: '#c8a070', lang: 'fr-FR', pitch: 0.95, rate: 0.95, dialect: 'none' },
         berattare: { name: 'BERÄTTAREN', color: '#e8e0c8', lang: 'sv-SE', pitch: 0.9, rate: 0.9, dialect: 'none' }
     };
     if (window.VoiceEngine && window.VoiceEngine.profiles) {

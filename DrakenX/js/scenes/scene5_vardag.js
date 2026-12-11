@@ -330,4 +330,140 @@
             ovala_telefon: { look: ['kennedy', 'Den röda telefonen. Tyvärr kopplad till alla som inte vill ha mig lugn.'] }
         }
     });
+
+    // ==================================================================
+    // 4. BRYSSEL — ambassadörens flickvän (påhittade personer)
+    // ==================================================================
+    const AM = 'amb';
+    const AMB_STYLE = { kind: 'teen', jacketColor: 0x2a2c33, shirtColor: 0xe8e6de, pantsColor: 0x2a2c33, hairColor: 0x6a5a48, tie: 0x30303a, heightScale: 1.08, shoulderScale: 0.95, jawWidth: 1.0 };
+    const JUNE = { kind: 'woman', jacketColor: 0xc86a7a, hairColor: 0x7a4a2a, heightScale: 1.0 };
+    makeScene({
+        id: 'scene5_ambassad', fog: [0x2a2030, 0.01], grade: GRADE(2.0),
+        playAs: ['june', JUNE], starts: { default: [240, 640, 'right'] },
+        intro: [
+            { speaker: 'berattare', text: 'Brysselsiden av 1961. Den amerikanske ambassadörens residens, sen eftermiddag. Ambassadör Walter Hale har sett för många telegram och för få soluppgångar.' },
+            { speaker: 'june', text: 'Walter sitter i fåtöljen och stirrar på en vägg. Jag ska få honom att le före middagen. Eller åtminstone att blinka.' }
+        ],
+        build(R, gs) {
+            const room = hall(R, { floor: 0x4a3426, wall: 0x8a7a68, panel: 0x4a3a2a, hemi: 0xffe6c8, key: 0xffd9a0 });
+            this.fx.win = windowSky(room, 1.2, 3.3, 4.4, 3.0, [[0, '#3a3a6a'], [0.6, '#c88a70'], [1, '#e8b078']]);
+            // Hustak i fönstret
+            [-1.4, -0.4, 0.8, 2.0, 3.0].forEach((x, i) => box(room, 0.9, 0.5 + (i % 3) * 0.3, 0.1, x + 0.4, 2.1 + (i % 3) * 0.15, -4.98, mat(0x2a2430, 0.9)));
+            // Fåtölj + ambassadören
+            const chair = box(room, 1.4, 1.0, 1.3, -1.2, 0.5, -2.8, mat(0x4a2a22, 0.8)); box(room, 1.4, 1.4, 0.25, -1.2, 1.2, -3.4, mat(0x4a2a22, 0.8));
+            person(R, 'ambassador', AMB_STYLE, -1.2, 0.45, -2.7, 0.1, 0.95, { id: 'amb_npc', name: 'Ambassadör Walter Hale', walkX: px(-1.2), walkY: 600 });
+            // Skrivbord med telegram
+            const desk = box(room, 2.4, 1.0, 1.1, 3.2, 0.5, -3.8, mat(0x3a2a1a, 0.5, 0.1));
+            for (let i = 0; i < 6; i++) box(room, 0.5, 0.01, 0.35, 2.6 + i * 0.12, 1.02 + i * 0.012, -3.8, mat(0xf0ecd8, 0.9));
+            // Grammofon (1), blommor (2), tidning (3), chokladask (4)
+            const gram = box(room, 0.9, 0.5, 0.7, -5.0, 0.95, -3.4, mat(0x2a1a10, 0.4, 0.2)); box(room, 1.0, 1.0, 0.8, -5.0, 0.45, -3.4, mat(0x5a3a22, 0.7));
+            hot(gram, 'gramofon', 'Grammofonen', -5.0);
+            const vase = cyl(room, 0.2, 0.15, 0.4, 0.9, 1.2, -3.6, mat(0x9ac8d0, 0.2, 0.3)); [0, 1, 2, 3].forEach(i => ball(room, 0.14, 0.75 + i * 0.12, 1.6 + (i % 2) * 0.1, -3.6, mat([0xd23a4a, 0xf0c030, 0xe07ab0, 0xf0f0f0][i], 0.8)));
+            hot(vase, 'blommor', 'Blommorna', 0.9);
+            const paper = box(room, 0.7, 0.04, 0.5, 3.4, 1.06, -3.6, mat(0xe8e0c8, 0.9)); hot(paper, 'tidning', 'Dagens tidning', 3.4);
+            const pr = box(room, 0.6, 0.2, 0.45, 2.6, 1.1, -3.6, mat(0x7a1c22, 0.6)); hot(pr, 'praliner', 'Chokladasken', 2.6);
+            this.chores = {
+                gramofon: { who: 'june', again: 'Skivan har redan snurrat färdigt. Walter har knappt märkt det.', lines: [
+                    ['june', 'Jag lägger på en glad skiva. Trumpeter, saxofoner, solsken i vinyl. Walter, lyssna: livet!'],
+                    ['ambassador', 'Det är en trumpet, June. Såna spelar även vid begravningar. De spelar bara fortare.']] },
+                blommor: { who: 'june', again: 'Blommorna står där och väntar på sin lyckliga slutpunkt.', lines: [
+                    ['june', 'Jag ställer ett knippe tulpaner framför honom. Gula. De är nästan oförskämt hoppfulla.'],
+                    ['ambassador', 'Fina. Om en vecka är de bruna. Precis som alla allianser jag har varit med om.']] },
+                tidning: { who: 'june', again: 'Det finns bara en god nyhet i tidningen. Den är väder.', lines: [
+                    ['june', 'Walter, titta! En liten nyhet: Belgiska skolbarn samlar ihop pengar till en sjuk hund. Och den överlevde!'],
+                    ['ambassador', 'Hunden lever, men ägaren har gjort konkurs. Man får aldrig hela nyheten i tidningen.']] },
+                praliner: { who: 'june', again: 'Tomma ask. En liten tragedi, men en söt sådan.', lines: [
+                    ['june', 'Praliner från Neuhaus. Jag matar dig själv om det behövs, Walter.'],
+                    ['ambassador', 'Belgisk choklad är bara socker med pass. Men jag tar en. Jag är inte ett monster.']] },
+            };
+        },
+        interact: chores(AM, 4, function (c) {
+            c.seq([
+                ['june', 'Walter, jag har försökt allt. Musik, blommor, nyheter och choklad. Hur kan någon vara så... uppgiven?'],
+                ['ambassador', 'Jag tror inte att världen är ond, June. Jag tror bara att den inte bryr sig. Små länder får sina skyltar nerslagna av stora elefanter. Hjältar blir skjutna. Godhet är en kommentar i marginalen.'],
+                ['june', 'Kom. Vi går ut på stan i kväll. Ingen ska få hindra en ambassadörs kväll av annat än regn.'],
+                ['ambassador', 'Om det regnar, har jag rätt. Och jag älskar att ha rätt. Jag hatar det, men jag älskar det.']
+            ], () => { c.set('ambDone'); c.go('scene4_bryssel'); });
+        }),
+        hotspots: {
+            amb_npc: { look: ['june', 'Walter ser ut som en man som har läst slutet på boken och inte gillar det.'], other: ['ambassador', 'Fråga mig inte om hopp. Jag har rapporterat hem att det är slut.'] }
+        }
+    });
+
+    makeScene({
+        id: 'scene5_brysselkvall', fog: [0x1a1830, 0.012], grade: GRADE(1.8),
+        playAs: ['june', JUNE], starts: { default: [240, 640, 'right'] },
+        intro: [
+            { speaker: 'berattare', text: 'Brysselkvällen. Grand-Place lyser guld i skymningen. June och Walter går arm i arm, eller snarare: June går, och Walter hänger med.' },
+            { speaker: 'june', text: 'En sista chans att få honom att tro på något. Vafflor eller violin. Eller bådadera.' }
+        ],
+        build(R, gs) {
+            const room = R.roomGroup;
+            room.add(skyDome([[0, '#0e1230'], [0.5, '#3a3a6a'], [0.8, '#c86a58'], [1, '#e8a060']]));
+            room.add(new T.HemisphereLight(0xb8b0e0, 0x3a2a2a, 0.9));
+            const moon = new T.DirectionalLight(0xc8c0ff, 0.9); moon.position.set(-4, 8, 5); room.add(moon);
+            const gr = new T.Mesh(new T.PlaneGeometry(50, 22), mat(0x4a4448, 0.9)); gr.rotation.x = -Math.PI / 2; gr.position.z = -3; room.add(gr);
+            // Gillehus med guldfasader
+            for (let i = 0; i < 7; i++) {
+                const h = 4.2 + (i % 3) * 0.9, w = 2.0;
+                box(room, w, h, 1.4, -8 + i * 2.55, h / 2, -6.2, mat([0x6a5a3a, 0x5a4a3a, 0x6a4a3a][i % 3], 0.8));
+                box(room, w * 0.7, 0.4, 0.2, -8 + i * 2.55, h + 0.2, -5.5, mat(0xd4af37, 0.3, 0.5));
+                for (let j = 0; j < 3; j++) windowLitSafe(room, -8 + i * 2.55 - 0.5 + (j % 2) * 1, 1.3 + j * 1.0, -5.45);
+            }
+            // Rådhustorn
+            box(room, 2.2, 7, 2, 0, 3.5, -8.2, mat(0x7a6a50, 0.8));
+            put(room, new T.Mesh(new T.ConeGeometry(1.4, 3.4, 4), mat(0x3a3a46, 0.8)), 0, 8.5, -8.2).rotation.y = Math.PI / 4;
+            // Lyktor
+            [-5, 0, 5].forEach(x => { cyl(room, 0.05, 0.05, 3, x, 1.5, -2.8, mat(0x222222, 0.5), 8); const b = ball(room, 0.22, x, 3.1, -2.8, glow(0xffd88a)); b.scale.y = 1.2; const l = new T.PointLight(0xffd88a, 0.9, 8); l.position.set(x, 3.1, -2.6); room.add(l); });
+            person(R, 'ambassador', AMB_STYLE, 1.4, 0, -2.4, -0.3, 0.95, { id: 'amb_npc', name: 'Ambassadör Walter Hale', walkX: px(1.4), walkY: 600 });
+            // Violinist (1) och vaffelstånd (2)
+            const vio = person(R, 'violinist', { kind: 'teen', jacketColor: 0x5a2a3a, hairColor: 0x2a1a10, heightScale: 0.98 }, -5.0, 0, -2.2, 0.35, 0.95, { id: 'violinist', name: 'Gatumusikanten', walkX: px(-5.0), walkY: 600 });
+            const stand = box(room, 2.2, 1.4, 1.2, 6.0, 0.7, -2.6, mat(0xd8d0b8, 0.8)); box(room, 2.6, 0.2, 1.6, 6.0, 1.9, -2.6, mat(0xc02a2a, 0.7));
+            hot(stand, 'vaffla', 'Vaffelståndet', 6.0);
+            this.letters = ['D', 'A', 'G'].map((ch, i) => {
+                const tex = canvasTexture(256, 256, (g, w, h) => { g.shadowColor = 'rgba(255,255,255,0.95)'; g.shadowBlur = 30; g.fillStyle = 'rgba(255,255,255,0.95)'; g.font = 'bold 190px Impact, Arial Black, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 128, 140); });
+                const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+                sp.scale.set(4, 4, 1); sp.position.set(-4 + i * 4, 6.6, -9); room.add(sp); return sp;
+            });
+            this.fx.plane = flyer(room, 8.5, -9);
+            this.chores = {
+                violinist: { who: 'june', again: 'Den musikanten spelar nu bara för oss. Och för en duva.', lines: [
+                    ['june', 'Herr musikant, vill ni spela något hoppfullt? Något som man vågar tro på?'],
+                    ['violinist', 'Madame, jag spelar bara moll. Men jag kan spela moll mycket hoppfullt.'],
+                    ['ambassador', 'Det är poängen med hela Europa, i en mening.']] },
+                vaffla: { who: 'june', again: 'Vi har ätit upp. Det är det närmaste Walter kommit lycka på dagen.', lines: [
+                    ['june', 'Två vafflor, mycket socker, ingen sylt. Walter, öppna munnen.'],
+                    ['ambassador', 'Sockerchock. Det är så de tar knäcken på oss. Men den var god.']] },
+            };
+        },
+        interact: chores(AM + 'K', 2, function (c) {
+            const sc = this;
+            c.seq([
+                ['june', 'Walter, du lyssnar inte. Du tittar upp. Va?'],
+                ['berattare', 'Från väster, över hustaken, hörs ett litet, skrikigt flygplan. Det stiger, svänger och lämnar en vit rök efter sig.']
+            ], () => {
+                sc.fx.plane.visible = true; sc.fx.flyOn = true; sc.fx.flyStart = sc.t;
+                sc.fx.reveal = true; sc.fx.revealStart = sc.t;
+                c.seq([
+                    ['june', 'Det... skriver något. D. A. G. Walter, det står DAG!'],
+                    ['ambassador', 'Dag. På svenska. Som i morgondag, ljusning, dagsljus.'],
+                    ['ambassador', 'Två pojkar i ett plan skriver DAG över Bryssel, bara för att de kan. Jag har arbetat med diplomati i tolv år och aldrig sett någon bry sig så lite om att göra rätt, och så mycket om att göra något.'],
+                    ['june', 'Så världen är inte helt ond, Walter?'],
+                    ['ambassador', 'Världen är... jag har haft fel. Det har hänt två gånger i mitt liv. Båda gångerna var du med.'],
+                    ['ambassador', 'June, gifta dig med mig. Jag vågar tro på morgondagen om du står bredvid.'],
+                    ['june', 'Ja. Ja, tusen gånger ja!'],
+                    ['berattare', 'Och uppe i luften svänger ett litet plan av med en vingvinkning. Nere på gatan skålar två människor i belgisk vafflekaffe.']
+                ], () => { c.set('ambKvallDone'); c.go('scene5_ovala'); });
+            });
+        }),
+        update(dt, t) {
+            const fx = this.fx; this.t = t;
+            if (fx.flyOn) { const k = (t - fx.flyStart) / 6; fx.plane.position.x = -16 + k * 32; if (k > 1) { fx.flyOn = false; fx.plane.visible = false; } }
+            if (fx.reveal) this.letters.forEach((L, i) => { L.material.opacity = Math.max(0, Math.min(1, (t - fx.revealStart - 1 - i * 1.3) * 1.1)); });
+        },
+        hotspots: {
+            amb_npc: { look: ['june', 'Walter ser ut som en man som försöker att inte tro att kvällen kan bli bra.'], other: ['ambassador', 'Fråga mig inget. Jag tittar bara på stenarna. De är i alla fall stabila.'] }
+        }
+    });
+    function windowLitSafe(room, x, y, z) { box(room, 0.5, 0.7, 0.05, x, y, z, glow(0xffe0a0)); }
 })();
