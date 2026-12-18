@@ -182,7 +182,7 @@ window.HouseMap = {
             floorColor: 0x2e332f,
             ambient: 0.56,
             furnitureSet: 'train_room',
-            intro: 'Kolla in källarens stolthet: en hel Märklin-järnväg på bord med alpkuliss, lokstall, vattentorn, pusselkartonger och flygplanshyllor!',
+            intro: 'Källarens stolthet: farsans Märklinbana. Station, vändskiva med lokstall, godsspår och en bergbana upp i alpkulissen. Uppifrån pallen når man hela ställverket.',
             doors: [
                 { id: 'to_kallare_hall', x: -6.0, label: 'Dörr ut till Gillestugan & Källargången', target: 'villa_kallare_hall', walkX: 160 }
             ]
@@ -225,6 +225,7 @@ window.HouseMap = {
                     window.HouseMap._buildBlueprintPlaque(R, cfg.title);
 
                     cfg.doors.forEach(d => window.HouseMap._buildDoor(R, d));
+                    if (roomId === 'villa_tvatt_pannrum') window.HouseMap._buildPannrumExtras(R, gs);
                     if (roomId === 'villa_bad_uppe') window.HouseMap._buildBathroomFixtures(R);
 
                     if (window.FurniturePack1961 && cfg.furnitureSet) {
@@ -285,8 +286,18 @@ window.HouseMap = {
                         return true;
                     }
 
+                    if (roomId === 'villa_tvatt_pannrum' && window.HouseMap.handlePannrum(hotspotId, verb)) return true;
+
                     const door = cfg.doors.find(d => d.id === hotspotId);
                     if (door) {
+                        if (door.target === 'villa_tvatt_pannrum' && !window.GameState.getFlag('pannrumOpen')) {
+                            if (window.AudioEngine) window.AudioEngine.playSFX('treo_fizz');
+                            window.VoiceEngine.speakSequence([
+                                { speaker: 'pappa', text: '(Inifrån pannrummet:) Upptaget! Jag räknar på luftintagen och får inte störas. Ställ maten utanför!' },
+                                { speaker: 'conny', text: 'Gubben har låst inifrån. Dä finns bara en sak i hela världen som får ut honom: att nån kör hans tågbana fel.' }
+                            ]);
+                            return true;
+                        }
                         if (door.id === 'to_bad_uppe' && !window.GameState.getFlag('needsBathroom')) {
                             window.VoiceEngine.speak('lasse', 'Jag är inte ett dugg kissnödig än. Vi måste höra på radion och ta en styrketår ur väskan först!');
                             return true;
@@ -328,6 +339,65 @@ window.HouseMap = {
                 }
             });
         });
+    },
+
+    // Pannrummet: förarinstruktionen på ritbordet och almanackan på väggen (förstärkningsomgången)
+    _buildPannrumExtras(R, gs) {
+        const folder = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.36), new THREE.MeshStandardMaterial({ color: 0x2a4a7a, roughness: 0.6 }));
+        folder.position.set(-0.7, 0.03, 0.4);
+        folder.rotation.y = 0.3;
+        const stamp = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.052, 0.08), new THREE.MeshBasicMaterial({ color: 0xb81e1e }));
+        stamp.position.set(0, 0.002, 0.08);
+        folder.add(stamp);
+        // Ligger på en pall framför ritbordet så att den syns och går att nå
+        const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.22, 0.62, 14), new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.7 }));
+        stool.position.set(-2.2, 0.31, -1.9);
+        stool.castShadow = true;
+        R.roomGroup.add(stool);
+        folder.position.set(-2.2, 0.65, -1.9);
+        folder.visible = !gs.hasItem('sfi_j35x') && !gs.getFlag('sfiTaken');
+        R.roomGroup.add(folder);
+        this._sfiMesh = folder;
+        R.registerInteractive(folder, { id: 'sfi_parm', name: 'Blå pärm märkt HEMLIG', walkX: 430, walkY: 600, lookAt: 'front' });
+
+        const c = document.createElement('canvas'); c.width = 256; c.height = 320;
+        const g = c.getContext('2d');
+        g.fillStyle = '#f4efe0'; g.fillRect(0, 0, 256, 320);
+        g.fillStyle = '#b81e1e'; g.fillRect(0, 0, 256, 54);
+        g.fillStyle = '#fff'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.fillText('SEPTEMBER 1961', 128, 37, 240);
+        g.fillStyle = '#1a1a1a'; g.font = 'bold 22px sans-serif';
+        for (let d = 1; d <= 30; d++) { const col = (d + 3) % 7, row = Math.floor((d + 3) / 7); g.fillText(String(d), 30 + col * 33, 92 + row * 44); }
+        g.strokeStyle = '#b81e1e'; g.lineWidth = 4; g.beginPath(); g.arc(30 + 1 * 33, 84 + 3 * 44, 17, 0, 7); g.stroke();
+        g.fillStyle = '#b81e1e'; g.font = 'bold 17px sans-serif'; g.fillText('04.15', 30 + 1 * 33 + 44, 84 + 3 * 44 + 30);
+        const alm = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.78), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), roughness: 0.9 }));
+        alm.position.set(-3.6, 2.5, -3.42);
+        R.roomGroup.add(alm);
+        R.registerInteractive(alm, { id: 'pannrum_almanacka', name: 'Almanacka (september 1961)', walkX: 300, walkY: 585, lookAt: 'front' });
+    },
+
+    handlePannrum(hotspotId, verb) {
+        const gs = window.GameState, V = window.VoiceEngine;
+        if (hotspotId === 'sfi_parm') {
+            if (verb === 'TITTA PÅ') {
+                V.speak('lasse', 'En blå pärm med röd stämpel: HEMLIG. På ryggen står "SFI J 35X, utkast". Speciell förarinstruktion. Det är ju bruksanvisningen till Tors Vrede!');
+                return true;
+            }
+            gs.addItem('sfi_j35x'); gs.setFlag('sfiTaken', true);
+            if (this._sfiMesh) this._sfiMesh.visible = false;
+            V.speakSequence([
+                { speaker: 'lasse', text: 'Jag tar din farsas förarinstruktion. Kapitel ett: Start. Kapitel två: Flygning. Kapitel tre: Landning... "skrivs vid tillfälle".' },
+                { speaker: 'conny', text: 'Då får vi helt enkelt låta bli å landa tills han skrivit klart. Stoppa ner pärmen, Lasse!' }
+            ]);
+            return true;
+        }
+        if (hotspotId === 'pannrum_almanacka') {
+            V.speakSequence([
+                { speaker: 'conny', text: 'Farsans almanacka. Tisdan den nittonde september ä inringad me rödpenna, å breve står bara ett klockslag: noll fyra femton.' },
+                { speaker: 'lasse', text: 'Kvart över fyra i morgon bitti? Samma tid som väckarklockan i hallen står på. Vad ska din farsa upp och göra mitt i natten?' }
+            ]);
+            return true;
+        }
+        return false;
     },
 
     // Badrummet: kakelvägg, badkar, toalett, handfat och spegelskåp (handfatet är "farsans spår"-platsen)

@@ -121,20 +121,23 @@ window.VoiceEngine = {
             gs.subtitle.text = displayText;
             gs.subtitle.color = profile.color;
 
-            if (speakerId === 'lasse') gs.player.isTalking = true;
+            if (speakerId === 'lasse' || (gs.playerSpeakerId && speakerId === gs.playerSpeakerId)) gs.player.isTalking = true;
             if (speakerId === 'conny') gs.companion.isTalking = true;
         }
 
         const readingDurationMs = Math.max(2800, displayText.length * 68);
 
-        if (gs && gs.settings.voiceEnabled && this.synth) {
-            const spokenString = options.spokenText || this._applyPhoneticDialect(displayText, profile.dialect);
+        // options.lang: enstaka repliker på annat språk (t.ex. Kennedy på engelska)
+        // options.blip: repliken "talas" med blippar (t.ex. amhariska som Lasse inte förstår)
+        const lineLang = options.lang || profile.lang;
+        if (gs && gs.settings.voiceEnabled && this.synth && !options.blip) {
+            const spokenString = options.spokenText || (options.lang ? displayText : this._applyPhoneticDialect(displayText, profile.dialect));
             const utter = new SpeechSynthesisUtterance(spokenString);
-            utter.lang = profile.lang;
+            utter.lang = lineLang;
             utter.pitch = profile.pitch;
             utter.rate = profile.rate;
 
-            const matchedVoice = this._findBestVoice(profile.lang, speakerId);
+            const matchedVoice = this._findBestVoice(lineLang, speakerId);
             if (matchedVoice) utter.voice = matchedVoice;
 
             utter.onend = () => this._finishSpeech(speakerId, options.onComplete, token);
@@ -158,6 +161,8 @@ window.VoiceEngine = {
         const [current, ...rest] = lines;
         this.speak(current.speaker, current.text, {
             spokenText: current.spokenText,
+            lang: current.lang,
+            blip: current.blip,
             onComplete: () => {
                 setTimeout(() => {
                     this.speakSequence(rest, finalCallback);
@@ -210,7 +215,12 @@ window.VoiceEngine = {
         const preferred = available.find(v => v.name === preferredName);
         if (preferred) return preferred;
         const voiceSlots = { lasse: 0, conny: 1, mamma: 2, pappa: 3, radio: 4, bulten: 5, polis: 6 };
-        const slot = voiceSlots[speakerId] ?? 0;
+        let slot = voiceSlots[speakerId];
+        if (slot === undefined) {
+            // Övriga roller sprids ut över de röster som finns, så att inte alla låter som Lasse
+            slot = 0;
+            for (let i = 0; i < speakerId.length; i++) slot = (slot * 31 + speakerId.charCodeAt(i)) % 97;
+        }
         return available[slot % available.length];
     },
 

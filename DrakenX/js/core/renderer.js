@@ -103,6 +103,12 @@ window.Renderer = {
 
         this.camera.position.set(0, this.cameraHeightY, this.cameraDistanceZ);
         this.camera.lookAt(0, 1.35, 0);
+        // Mellansekvenser kan ha ändrat brännvidd, rumsgräns och dammkorn – återställ inför nästa rum
+        if (this.camera.fov !== 34) { this.camera.fov = 34; this.camera.updateProjectionMatrix(); }
+        this.panLimits = { min: -4.2, max: 4.2 };
+        this.cameraDistanceZ = 8.2; this.cameraHeightY = 1.65; this.cameraLookY = 1.32;
+        this.dustEnabled = true;
+        this.roomGroup.position.set(0, 0, 0);
     },
 
     screenToWorld(roomX, roomY) {
@@ -116,6 +122,25 @@ window.Renderer = {
     viewportToRoomX(viewportX) {
         const panOffsetPx = (this.cameraPanX / 6.8) * 640;
         return viewportX + panOffsetPx;
+    },
+
+    /** Klick i 3D-vyn -> rumskoordinater för gång: strålen mot golvet, så att figuren går dit man pekar oavsett kamera. */
+    viewportToRoom(viewportX, viewportY) {
+        if (!this.camera || !this.raycaster) return { x: this.viewportToRoomX(viewportX), y: viewportY };
+        this.mouse.x = (viewportX / 1280) * 2 - 1;
+        this.mouse.y = -(viewportY / 760) * 2 + 1;
+        this.raycaster.setFromCamera(this.mouse, this.camera);
+        const o = this.raycaster.ray.origin, d = this.raycaster.ray.direction;
+        const zMin = ((510 - 585) / 180) * 2.1, zMax = ((715 - 585) / 180) * 2.1;
+        let wx, wz;
+        if (d.y < -0.01) {
+            const t = -o.y / d.y;
+            wx = o.x + d.x * t; wz = o.z + d.z * t;
+        } else { wz = zMin - 1; }
+        if (wz < zMin && d.z < -0.01) { const t = (zMin - o.z) / d.z; wx = o.x + d.x * t; wz = zMin; }   // klick på väggen: gå till bakkanten rakt nedanför
+        if (wz > zMax) wz = zMax;
+        if (!Number.isFinite(wx)) return { x: this.viewportToRoomX(viewportX), y: viewportY };
+        return { x: 640 + (wx / 6.8) * 640, y: 585 + (wz / 2.1) * 180 };
     },
 
     buildStandardRoom(options = {}) {
@@ -245,14 +270,19 @@ window.Renderer = {
         this.raycaster.setFromCamera(this.mouse, this.camera);
         const intersects = this.raycaster.intersectObjects(this.clickableMeshes, true);
 
-        if (intersects.length > 0) {
-            let obj = intersects[0].object;
+        // Dolda saker (t.ex. en figur som inte kommit in än) ska inte gå att klicka på
+        for (const hit of intersects) {
+            let shown = true;
+            for (let o = hit.object; o; o = o.parent) if (o.visible === false) { shown = false; break; }
+            if (!shown) continue;
+            let obj = hit.object;
             while (obj && !obj.userData.isInteractive && obj.parent) {
                 obj = obj.parent;
             }
             if (obj && obj.userData && obj.userData.isInteractive) {
                 return obj.userData;
             }
+            return null;
         }
         return null;
     },
@@ -527,7 +557,7 @@ window.Renderer = {
             );
             this.cameraPanX += (this.targetCameraPanX - this.cameraPanX) * 0.10;
             this.camera.position.set(this.cameraPanX, this.cameraHeightY, this.cameraDistanceZ);
-            this.camera.lookAt(this.cameraPanX, 1.32, 0);
+            this.camera.lookAt(this.cameraPanX, this.cameraLookY === undefined ? 1.32 : this.cameraLookY, 0);
 
             let faceYaw = gs.player.direction === 'left' ? -0.65 : gs.player.direction === 'right' ? 0.65 : 0;
             const conny = this.connyActor;
@@ -564,7 +594,8 @@ window.Renderer = {
                 if (A.anim.baseYaw === undefined) A.anim.baseYaw = A.group.rotation.y;
                 const dx = lasse ? lasse.group.position.x - A.group.position.x : 0;
                 const talking = talkingId === A.id;
-                const faceYaw = talking ? THREE.MathUtils.clamp(dx * 0.3, -0.6, 0.6) : A.anim.baseYaw;
+                // Den som sitter bortvänd (t.ex. i cockpit) ska inte snurra runt när den pratar
+                const faceYaw = (talking && Math.abs(A.anim.baseYaw) < 1.0 && !A.pose) ? THREE.MathUtils.clamp(dx * 0.3, -0.6, 0.6) : A.anim.baseYaw;
                 C.update(A, { t: elapsed, dt, walking: false, speed: 0, talking, faceYaw, lookDx: dx });
             });
         }
