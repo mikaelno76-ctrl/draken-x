@@ -260,7 +260,7 @@ window.Engine.registerScene('scene1_villa', {
         this.clockGroup = clock;
         R.registerInteractive(body, {
             id: 'vackarklocka',
-            name: 'Farsans väckarklocka (står på nyckelringen)',
+            name: 'Väckarklocka (står på nyckelringen)',
             walkX: 650,
             walkY: 575,
             lookAt: 'front'
@@ -468,7 +468,7 @@ window.Engine.registerScene('scene1_villa', {
 
             case 'messingbricka_obj':
                 if (verb === 'TITTA PÅ') {
-                    V.speak('lasse', 'En tung mässingsbricka med en nyckel på morsans virkade duk. Det står präglat: "Draken X – Tors Vrede"! Men farsans väckarklocka står rakt ovanpå nyckelringen.');
+                    V.speak('lasse', 'En tung mässingsbricka med en nyckel på en virkad duk. Det står präglat: "Draken X – Tors Vrede"! Men din farsas väckarklocka står rakt ovanpå nyckelringen.');
                     return true;
                 }
                 if (verb === 'PLOCKA UPP' || verb === 'ANVÄND') {
@@ -501,7 +501,7 @@ window.Engine.registerScene('scene1_villa', {
                 if (verb === 'ANVÄND' && selectedItem) { V.speak('lasse', 'Det där dämpar ingen väckarklocka. Jag behöver något segt och kladdigt som fastnar på kläppen.'); return true; }
                 if (verb === 'TITTA PÅ') {
                     V.speakSequence([
-                        { speaker: 'lasse', text: 'Farsans tunga väckarklocka med dubbla ringklockor. Han har ställt den rakt ovanpå nyckelringen för att inte försova sig. Larmvisaren står på kvart över fyra.' },
+                        { speaker: 'lasse', text: 'Din farsas tunga väckarklocka med dubbla ringklockor. Han har ställt den rakt ovanpå nyckelringen för att inte försova sig. Larmvisaren står på kvart över fyra.' },
                         { speaker: 'conny', text: 'Den där väcker folk i Mjölby. Minsta darr på bordet så skräller hela kvarteret vaket. Kläppen måste tystas först.' }
                     ]);
                     return true;
@@ -727,7 +727,7 @@ window.Engine.registerScene('scene1_villa', {
         if (!gs.hasItem('messing_nyckel')) missing.push('mässingsnyckeln till Tors Vrede på telefonbordet');
         if (!gs.hasItem('skolatlas_1954')) missing.push('1954 års världsatlas i den flätade tidningskorgen uppe på pojkrummet');
         if (!gs.hasItem('skogaholms_messmor')) missing.push('Skogaholmslimpan med messmör på telefonbordet');
-        if (!gs.hasItem('sfi_j35x')) missing.push('farsans förarinstruktion till J 35X. Den ligger i pannrummet, och dit kommer vi bara om gubben lämnar det. Tågbanan!');
+        if (!gs.hasItem('sfi_j35x')) missing.push('din farsas förarinstruktion till J 35X. Den ligger i pannrummet, och dit kommer vi bara om han lämnar det. Det enda som får ut honom är om någon kör hans tågbana fel');
         if (!gs.getFlag('connyAgreedToFly')) missing.push('att prata med Conny om vem som ska spaka planet');
         if (!gs.getFlag('calledBulten')) missing.push('att hitta Bultens nummer och ringa honom på bakelittelefonen');
 

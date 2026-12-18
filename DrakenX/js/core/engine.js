@@ -394,8 +394,8 @@ window.Engine = {
                 if (clickedHotspot) {
                     this._handleSceneObjectInteraction(clickedHotspot);
                 } else if (gs.webgl.cameraMode === 'room_25d') {
-                    const roomTargetX = window.Renderer ? window.Renderer.viewportToRoomX(x) : x;
-                    this.walkToAndExecute(roomTargetX, y, null, null);
+                    const tgt = window.Renderer && window.Renderer.viewportToRoom ? window.Renderer.viewportToRoom(x, y) : { x, y };
+                    this.walkToAndExecute(tgt.x, tgt.y, null, null);
                 }
             });
         }

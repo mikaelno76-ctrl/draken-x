@@ -15,7 +15,80 @@
     'use strict';
     const T = THREE;
 
-    const { mat, glow, px, put, box, cyl, ball, canvasTexture, sign, windowLit, makeCar, lampPost, hot, makeScene, goTo } = window.SceneKit;
+    const { mat, glow, px, put, box, cyl, ball, canvasTexture, sign, windowLit, makeCar, lampPost, hot, hotBox, person, seated, puff, makeScene, goTo } = window.SceneKit;
+
+    const BULTEN_STYLE = { jacketColor: 0x1a1a1c, shirtColor: 0xf0f0e6, pantsColor: 0x2a3a5c, hairColor: 0x15110d, pompadour: true, shoulderScale: 1.18 };
+
+    /** Bulten finns vid macken före jakten och gömmer sig i verkstaden efter den. Samma samtal på båda ställena. */
+    function talkBulten(c, verb, item) {
+        const lend = (lines) => {
+            c.give('kofot'); c.sfx('pickup');
+            c.seq(lines.concat([
+                ['bulten', 'Hon heter Lilla Märta. Smidd i Eskilstuna nittonhundratrettiåtta. Ni får LÅNA henne. Ställ henne vid stängslet när ni ä klara, så hämtar ja henne.'],
+                ['conny', 'Vi ska va rädda om henne, Bulten. Hon ska bara lyfta på ett galler.']
+            ]));
+        };
+        if (verb === 'ANVÄND' && item === 'bulten_skamfoto') {
+            if (c.has('kofot') || c.flag('fenceUnlocked')) { c.seq([['bulten', 'Stoppa undan den där bilden! Ni har ju redan fått va ni ville ha!'], ['lasse', 'Vi ville bara se om du fortfarande rodnar.']]); return true; }
+            if (!c.flag('grilleSeen')) { c.seq([['bulten', 'VAR har ni fått tag på den där?! Dä va morsans födelsedag å förklät va hennes idé!'], ['lasse', 'Lugn, Bulten. Vi sparar den tills vi behöver något.']]); return true; }
+            c.set('kofotByPhoto');
+            lend([['lasse', 'Bulten. Vi behöver låna din kofot. Och innan du svarar: titta på det här fotot.'],
+                  ['bulten', 'Förklät. Saftglaset. Sugröret. ... Ta kofoten. Ta va ni vill. Men den där bilden stannar mellan oss tre å Vår Herre.']]);
+            return true;
+        }
+        if (verb === 'ANVÄND' && item) { c.say('bulten', 'Va ska ja mä den till? Ja ä raggare, inte pantbank.'); return true; }
+        if (verb === 'TITTA PÅ') { c.say('lasse', 'Bulten. Linköpings raggarkung, en och nittio lång, brylkräm för en hel folkskola och ett hjärta av guld som han gör allt för att dölja.'); return true; }
+        if (c.flag('fenceUnlocked')) { c.say('bulten', 'Ni fick upp gallret? Då ä vi kvitt. Lycka till, grabbar. Å kör försiktit, va ni nu ska köra.'); return true; }
+        if (c.has('kofot')) { c.say('bulten', 'Stå inte här å häng! Lilla Märta vill ha nåt å bända i.'); return true; }
+        if (!c.flag('grilleSeen')) {
+            if (c.flag('bultenTriggered')) c.seq([['bulten', 'Ja skaka av mej Grym vid Tinnerbäcken. Han cirklar runt Stora Torget å letar. Kusten ä klar vid grinden, grabbar!'], ['conny', 'Du ä en konstnär, Bulten.']]);
+            else c.seq([['bulten', 'Tjena, grabbar! Ja står å värmer V8:an tills ni ger signal vid gatlyktan. Sen ska Grym få se va fyrtiåttatusen tvåhundra poäng på Space Shot gör mä en mans reflexer!'], ['lasse', 'Är det ditt rekord på flippern?'], ['bulten', 'Sen femtinie. Den som slår dä får låna va han vill av mej. Dä har ingen gjort.']]);
+            c.set('bultenChallenge');
+            return true;
+        }
+        if (c.flag('flipperRecord')) {
+            lend([['lasse', 'Bulten, gallret vid schaktet har rostat fast. Vi behöver låna en kofot.'],
+                  ['bulten', 'Ja hörde klockerna på flippern ända hit. Femtientusen trehundra. Mitt rekord, borta på en natt. ... En man ska stå för sitt ord.']]);
+            return true;
+        }
+        c.set('bultenChallenge');
+        c.seq([['lasse', 'Bulten, gallret vid schaktet har rostat fast. Vi behöver låna en kofot.'],
+               ['bulten', 'Min kofot? Lilla Märta? Henne lånar ja inte ut till snorvalpar som knappt slutat mä mjölktänder.'],
+               ['bulten', 'Men ja ä en rättvis man. Den som slår mitt rekord på Space Shot borta vid macken, fyrtiåttatusen tvåhundra, han får låna va han vill.'],
+               ['conny', 'Lasse. Ja behöver en tioöring.']]);
+        return true;
+    }
+
+    /** Space Shot: tre val i rätt ordning (Bultens lapp på kylskåpet i verkstaden). */
+    function playFlipper(c, scene) {
+        const TARGETS = ['Månrampen', 'Saturnus ringar', 'Raketen'];
+        const fail = (line) => {
+            c.sfx('fuse_blow');
+            c.seq([['conny', line], ['lasse', 'Kulan försvann i avloppet. Men hör: maskinen spottar ut tioöringen igen. Stures hemmalagning med ståltråd.'],
+                   ['conny', c.flag('flipperClue') ? 'Va stod dä på Bultens lapp nu igen? Månen, ringarna, raketen?' : 'Dä finns en ordning på målen. Bulten kan den. Han har säkert skrivit upp den nånstans i verkstan.']]);
+        };
+        const win = () => {
+            c.take('tiooring'); c.set('flipperRecord'); c.sfx('fanfare');
+            if (scene.fx.score) scene.fx.score.material.map = scene.fx.scoreNew;
+            const lines = [['conny', 'RAKETEN! Femtientusen trehundra! Nytt rekord! Klockerna går som i domkyrka på påskdan!'],
+                           ['sture', '(Inifrån kiosken:) Vem i hela fridens namn... Femtientusen? Dä får ja skriva upp på tavla. Sen somnar ja om.']];
+            if (!c.flag('bultenTriggered')) lines.push(['bulten', 'Mitt rekord! Fyrtiåttatusen tvåhundra sen femtinie, borta på en natt! ... En man ska stå för sitt ord, Conny. Du har en tjänst innestående.']);
+            lines.push(['lasse', 'Med de där händerna kan du flyga vad som helst, Conny.'], ['conny', 'Dä ä precis va ja har sagt hela tin.']);
+            c.seq(lines);
+        };
+        const round = (n) => {
+            const order = [[1, 0, 2], [2, 1, 0], [0, 2, 1]][n];
+            c.choose(order.map(i => [['Sikta på ', 'Nu: ', 'Sist: '][n] + TARGETS[i] + '!', () => {
+                if (i !== n) return fail(['TILT! ' + TARGETS[i] + ' först ä som å börja mä efterrätten!', 'Nä! Fel mål! Lampera slocknar å kulan rinner ut!', 'Bom! Så nära! Den skulle ju ha gått i ' + TARGETS[2].toLowerCase() + '!'][n]);
+                c.sfx('flipper_bell');
+                if (n === 2) return win();
+                c.say('conny', ['Pling! Månrampen! Tvåtusen å lamporna tänds!', 'Ringarna snurrar! Extraboll! Nu ä dä bara ett mål kvar!'][n], () => round(n + 1));
+            }]));
+        };
+        c.sfx('coin');
+        c.seq([['conny', 'Tioöringen i springan. Kulan upp. Flytta på dej, Lasse, nu ska en konstnär arbeta.'],
+               ['lasse', c.flag('flipperClue') ? 'Kom ihåg Bultens lapp på kylskåpet. Det finns en ordning.' : 'Tre mål blinkar. Vilket tar man först?']], () => round(0));
+    }
 
     // ==================================================================
     // 1. SHELL-MACKEN
@@ -26,10 +99,12 @@
         grade: { exposure: 3.1, bloom: 0.6, bloomThreshold: 0.85, vignette: 0.42, saturation: 1.12,
                  shadowTint: [0.82, 0.93, 1.22], highTint: [1.1, 1.0, 0.84] },
         starts: { default: [180, 640, 'right'], right: [1090, 640, 'left'], left: [180, 640, 'right'] },
-        intro: [
-            { speaker: 'conny', text: 'Där har vi henne. Shell-macken, nattöppet och kaffet är kallt sen midsommar.' },
-            { speaker: 'lasse', text: 'Och bakom verkstaden hör jag Bultens motor. Han övervarvar den så att pumparna dallrar.' }
-        ],
+        ambience: 'night',
+        intro() {
+            return window.GameState.getFlag('bultenTriggered')
+                ? [['conny', 'Shell-macken. Tyst som i graven nu när Chevan ä borta. Bara flippern som står å blinkar för sej själv.'], ['lasse', 'Och två svarta däckspår rakt ut i rondellen. Bulten gömmer sig säkert i verkstaden.']]
+                : [['conny', 'Där har vi henne. Shell-macken, nattöppet å kaffet ä kallt sen midsommar.'], ['lasse', 'Och där står Bulten och övervarvar Chevan så att pumparna dallrar.']];
+        },
         build(R, gs) {
             const room = R.roomGroup;
             room.add(new T.AmbientLight(0x28364a, 0.55));
@@ -78,6 +153,11 @@
             pin.position.set(5.2, 0, -3.2); pin.rotation.y = -0.4;
             room.add(pin);
             hot(pin.children[0], 'shell_flipper', 'Flipperspel "Space Shot"', 5.2, 'left');
+            const scoreTex = (txt) => canvasTexture(256, 64, (g, w, h) => { g.fillStyle = '#12060a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffb02e'; g.font = 'bold 40px Courier New, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 2); });
+            this.fx.scoreNew = scoreTex('REKORD 51 300 CON');
+            this.fx.score = new T.Mesh(new T.PlaneGeometry(0.78, 0.18), new T.MeshBasicMaterial({ map: gs.getFlag('flipperRecord') ? this.fx.scoreNew : scoreTex('REKORD 48 200 BUL'), fog: false }));
+            this.fx.score.position.set(0, 1.84, -0.65); pin.add(this.fx.score);
+            const pinL = new T.PointLight(0xff5a8a, 0.7, 4); pinL.position.set(0, 1.5, 0.3); pin.add(pinL); this.fx.pinLight = pinL;
 
             // Tak (kapell) på fyra pelare
             const canopy = new T.Group();
@@ -156,16 +236,21 @@
             lampPost(room, -5.6, 0.6, 0xffd9a0, false, 4.0);
 
             // Bultens Cheva -57 vid verkstadsgaveln + Bulten
-            const cheva = makeCar({ body: 0x3a322c, top: 0xc42a2a, fins: true });
-            cheva.position.set(5.4, 0, -0.9); cheva.rotation.y = Math.PI + 0.25; cheva.scale.setScalar(0.9);
-            room.add(cheva);
-            hot(cheva.children[0], 'shell_cheva', 'Bultens Cheva -57', 5.0, 'left');
-            this.fx.cheva = cheva;
-            const bulten = R.createCharacterMesh('bulten', { jacketColor: 0x1a1a1c, shirtColor: 0xf0f0e6, pantsColor: 0x2a3a5c, hairColor: 0x15110d, pompadour: true, shoulderScale: 1.18 });
-            bulten.group.position.set(3.7, 0, 0.5); bulten.group.rotation.y = -0.9;
-            R.actorsGroup.add(bulten.group);
-            R.registerInteractive(bulten.hitbox, { id: 'shell_bulten', name: 'Bulten', walkX: px(3.0), walkY: 640, lookAt: 'right' });
-            this.fx.bulten = bulten;
+            if (!gs.getFlag('bultenTriggered')) {
+                const cheva = makeCar({ body: 0x3a322c, top: 0xc42a2a, fins: true });
+                cheva.position.set(5.4, 0, -0.9); cheva.rotation.y = Math.PI + 0.25; cheva.scale.setScalar(0.9);
+                room.add(cheva);
+                hot(cheva.children[0], 'shell_cheva', 'Bultens Cheva -57', 5.0, 'left');
+                this.fx.cheva = cheva;
+                const bulten = R.createCharacterMesh('bulten', BULTEN_STYLE);
+                bulten.group.position.set(3.7, 0, 0.5); bulten.group.rotation.y = -0.9;
+                R.actorsGroup.add(bulten.group);
+                R.registerInteractive(bulten.hitbox, { id: 'shell_bulten', name: 'Bulten', walkX: px(3.0), walkY: 640, lookAt: 'right' });
+                this.fx.bulten = bulten;
+            } else {
+                // Svarta däckspår där Chevan rivstartade
+                [-0.35, 0.35].forEach(dz => { const tr = box(room, 4.6, 0.012, 0.16, 3.4, 0.022, -0.9 + dz, mat(0x08090b, 0.95)); tr.rotation.y = 0.22; tr.castShadow = false; });
+            }
 
             // Verkstadsport (utgång höger) — Bultens verkstad
             const garage = new T.Group();
@@ -193,11 +278,33 @@
         update(dt, t) {
             if (this.fx.canopyLights) this.fx.canopyLights.forEach((l, i) => { l.intensity = 1.0 + Math.sin(t * 40 + i * 2.1) * (Math.sin(t * 0.7 + i) > 0.985 ? 0.5 : 0.015); });
             if (this.fx.cheva) this.fx.cheva.position.y = Math.sin(t * 38) * 0.006; // tomgång
+            if (this.fx.pinLight) { const k = Math.floor(t * 3) % 3; this.fx.pinLight.color.setHex([0xff5a8a, 0x5ac8ff, 0xffd24a][k]); this.fx.pinLight.intensity = 0.55 + 0.25 * Math.sin(t * 9); }
+        },
+        interact(c, id, verb, item) {
+            if (id === 'shell_bulten') return talkBulten(c, verb, item);
+            if (id === 'shell_flipper') {
+                if (verb === 'TITTA PÅ') {
+                    c.seq(c.flag('flipperRecord')
+                        ? [['conny', 'Femtientusen trehundra. C-O-N. Dä står mitt namn på tavla nu, Lasse.'], ['lasse', 'Det får plats tre bokstäver. Tur att du inte heter Sven-Ingvar.']]
+                        : [['conny', 'Space Shot! Rekordet ä Bultens: fyrtiåttatusen tvåhundra. Ja va uppe i fyrtisjutusen nie i somras, sen drog Sture ur sladden för han skulle dammsuga.'], ['lasse', 'Tre mål blinkar under glaset: Månrampen, Saturnus ringar och Raketen. En tioöring per kula.']]);
+                    return true;
+                }
+                if (c.flag('flipperRecord')) { c.say('conny', 'Nä, Lasse. En mästare slutar på topp. Rekordet står.'); return true; }
+                if (item && item !== 'tiooring') { c.say('conny', 'Den går inte i myntspringan. Ja har provat mä värre.'); return true; }
+                if (!c.has('tiooring')) { c.seq([['conny', 'Ja har inga tioöringar, Lasse. Ja har en knapp, ett gem å en biobiljett från i maj.'], ['lasse', 'Det brukar ligga glömda växelmynt i telefonkiosker. Det finns en på Stora Torget.']]); return true; }
+                playFlipper(c, this);
+                return true;
+            }
+            if (id === 'shell_kioskdorr' && verb !== 'TITTA PÅ') {
+                c.sfx('snore');
+                c.seq([['lasse', 'Jag knackar försiktigt på rutan.'], ['sture', '(Mumlar i sömnen:) Sextinie öre litern... å korven ä slut... kom igen i morra...'], ['conny', 'Låt Sture sova. En man som somnar bland cigarettpaketen har förtjänat dä.']]);
+                return true;
+            }
+            return false;
         },
         hotspots: {
             shell_kioskdorr: { look: ['lasse', 'Nattöppet säger skylten. Dörren är låst och innanför sover Sture bakom kassan med tidningen över ansiktet.'], other: ['conny', 'Jag knackar inte. En man som sover bland cigarettpaketen ska man respektera.'] },
             shell_kiosk: { look: ['conny', 'Här kan man köpa allt: tuggummi, bensin, tidningar och en sorts korv som varit varm sedan kriget.'] },
-            shell_flipper: { look: ['conny', 'Space Shot! Rekordet är 48 200 poäng och det har jag på mitt samvete. Nästan.'], other: ['lasse', 'Conny, du har inga tioöringar. Det har du sagt tre gånger nu.'] },
             shell_pump0: { look: ['lasse', 'Bensinpump. Skylten säger sextionio öre litern, vilket är rena rånet.'] },
             shell_pump1: { look: ['conny', 'Den här pumpen går bara på blyfri fantasi. Vi har ingen bil, Lasse.'] },
             shell_pump2: { look: ['lasse', 'Slangen är hoptejpad. Någon har försökt tanka sig själv.'] },
@@ -206,7 +313,6 @@
             shell_dack: { look: ['conny', 'Fyra däck. Ett av dem har ett hål och ett rykte.'] },
             shell_luft: { look: ['lasse', 'Gratis luft. Det enda i Linköping som är gratis, kanske.'] },
             shell_cheva: { look: ['conny', 'Chevan står och gnolar på tomgång. Hon vill inte stå still. Bulten har fått henne att tro att hon är en tjur.'] },
-            shell_bulten: { look: [['bulten', 'Tjena, grabbar! Vill ni ha en tur? Jag har bara tre gånger vält hela säsongen!'], ['lasse', 'Vi tackar nej. Fortfarande.']] },
             shell_verkstad_dorr: { exit: ['scene2_verkstad', 'left'] },
             shell_exit_gate: { exit: ['scene2_gate', 'right'] },
             shell_exit_centrum: { exit: ['scene2_centrum', 'left'] }
@@ -222,9 +328,10 @@
         grade: { exposure: 3.0, bloom: 0.65, bloomThreshold: 0.85, vignette: 0.42, saturation: 1.1,
                  shadowTint: [0.84, 0.94, 1.2], highTint: [1.1, 1.0, 0.84] },
         starts: { default: [180, 640, 'right'], left: [180, 640, 'right'], right: [1090, 640, 'left'] },
+        ambience: 'night',
         intro: [
             { speaker: 'lasse', text: 'Stora Torget klockan tre på natten. Domkyrkan står där och ser missbelåten ut.' },
-            { speaker: 'conny', text: 'Det är Folkungabrunnen som tittar. Den har sett alla fylletåg sen tjugosju.' }
+            { speaker: 'conny', text: 'Dä ä Folkungabrunnen som tittar. Den har sett alla fylletåg sen tjugosju. Å där står Korv-Olle, han stänger aldrig.' }
         ],
         build(R, gs) {
             const room = R.roomGroup;
@@ -375,14 +482,42 @@
             tid.position.set(7.4, 0, -0.6); room.add(tid);
             hot(tid.children[0], 'centrum_tidningskiosk', 'Tidningskiosk', 7.2, 'left', 625);
 
-            // Polisens Plymouth, parkerad med blinkande blåljus (de jagar Bulten)
-            const pol = makeCar({ body: 0x2c3038, top: 0xf5f5f5 });
-            pol.position.set(-2.8, 0, -0.9); pol.rotation.y = Math.PI + 0.1; pol.scale.setScalar(0.72);
-            room.add(pol);
-            const siren = new T.PointLight(0x3a7bff, 1.8, 8); siren.position.set(-2.8, 1.7, -0.9); room.add(siren);
-            const sirenMesh = ball(room, 0.08, -2.8, 1.3, -0.9, glow(0x3a7bff));
-            this.fx.siren = siren; this.fx.sirenMesh = sirenMesh;
-            hot(pol.children[0], 'centrum_polisbil', 'Tomt polisfordon med blåljuset på', -2.8, 'front', 625);
+            // Returbunten utanför kiosken: gårdagens kvällstidningar, hopsnörda
+            const bunt = new T.Group();
+            for (let i = 0; i < 6; i++) box(bunt, 0.5, 0.05, 0.36, (i % 2) * 0.012, 0.03 + i * 0.052, 0, mat(i % 2 ? 0xe8e2d0 : 0xdcd6c2, 0.9));
+            box(bunt, 0.52, 0.34, 0.03, 0, 0.17, 0, mat(0x8a6a3a, 0.9)); box(bunt, 0.03, 0.34, 0.38, 0, 0.17, 0, mat(0x8a6a3a, 0.9));
+            bunt.position.set(6.25, 0, 0.15); bunt.rotation.y = 0.3;
+            bunt.visible = !gs.hasItem('tidningsbunt') && !gs.getFlag('fenceUnlocked');
+            room.add(bunt); this.fx.bunt = bunt;
+            hotBox(room, 0.7, 0.5, 0.55, 6.25, 0.25, 0.15, 'centrum_tidningsbunt', 'Hopsnörd tidningsbunt (returer)', 6.0, 'right', 630);
+
+            // Korv-Olle och hans korvlåda på hjul
+            const vagn = new T.Group();
+            box(vagn, 1.5, 0.75, 0.8, 0, 0.85, 0, mat(0xe8e2d0, 0.5, 0.1));
+            box(vagn, 1.54, 0.12, 0.84, 0, 1.26, 0, mat(0xc8102e, 0.5));
+            box(vagn, 1.7, 0.06, 1.0, 0, 2.25, 0, mat(0xc8102e, 0.6));
+            [[-0.7, -0.38], [0.7, -0.38], [-0.7, 0.38], [0.7, 0.38]].forEach(([x, z]) => cyl(vagn, 0.02, 0.02, 0.95, x, 1.77, z, mat(0x8a8f96, 0.4, 0.5), 6));
+            [-0.55, 0.55].forEach(x => { const w = cyl(vagn, 0.3, 0.3, 0.06, x, 0.3, 0.44, mat(0x1a1a1c, 0.8), 18); w.rotation.x = Math.PI / 2; });
+            sign(vagn, 'VARM KORV', 1.3, 0.3, 0, 0.9, 0.41, { bg: '#e8e2d0', fg: '#c8102e', font: 54, border: false });
+            cyl(vagn, 0.2, 0.2, 0.16, -0.35, 1.38, 0, mat(0xb8bcc2, 0.3, 0.6), 16);
+            const vl = new T.PointLight(0xffe0a0, 1.1, 6); vl.position.set(0, 2.05, 0.2); vagn.add(vl);
+            ball(vagn, 0.06, 0, 2.15, 0.2, glow(0xfff0c0));
+            vagn.position.set(-1.2, 0, -1.3); room.add(vagn);
+            this.fx.steam = [0, 1, 2].map(i => { const p = puff(0xffffff, 0.5, 0.35); p.position.set(-1.55, 1.6 + i * 0.3, -1.3); room.add(p); return p; });
+            hot(vagn.children[0], 'centrum_korvvagn', 'Korv-Olles korvlåda', -1.2, 'front', 625);
+            person(R, 'korvgubbe', { kind: 'teen', jacketColor: 0xe8e2d0, shirtColor: 0xf4f0e6, pantsColor: 0x2a2a30, hairColor: 0x8a8a84, hat: 'flat', hatColor: 0x4a4038, beard: 'mustache', beardColor: 0x8a8a84, apron: true, shoulderScale: 1.15, jawWidth: 1.12, heightScale: 0.97 },
+                -2.4, 0, -1.0, 0.5, 1.0, { id: 'korv_olle', name: 'Korv-Olle', walkX: px(-3.3), walkY: 630, lookAt: 'right' });
+
+            // Polisens Plymouth: först när jakten är i gång står den här med blåljuset på
+            if (gs.getFlag('bultenTriggered')) {
+                const pol = makeCar({ body: 0x2c3038, top: 0xf5f5f5 });
+                pol.position.set(-4.6, 0, -2.9); pol.rotation.y = Math.PI + 0.1; pol.scale.setScalar(0.72);
+                room.add(pol);
+                const siren = new T.PointLight(0x3a7bff, 1.8, 8); siren.position.set(-4.6, 1.7, -2.9); room.add(siren);
+                const sirenMesh = ball(room, 0.08, -4.6, 1.3, -2.9, glow(0x3a7bff));
+                this.fx.siren = siren; this.fx.sirenMesh = sirenMesh;
+                hot(pol.children[0], 'centrum_polisbil', 'Tomt polisfordon med blåljuset på', -4.6, 'front', 625);
+            }
 
             // Utgångar: vägvisare
             const sgL = new T.Group();
@@ -405,6 +540,44 @@
             }
             if (this.fx.bioLight) this.fx.bioLight.intensity = 0.8 + (Math.sin(t * 17) > 0.6 ? 0.5 : 0);
             if (this.fx.water) this.fx.water.material.emissiveIntensity = 0.45 + Math.sin(t * 2.2) * 0.1;
+            if (this.fx.steam) this.fx.steam.forEach((p, i) => { const k = (t * 0.35 + i / 3) % 1; p.position.y = 1.5 + k * 1.3; p.position.x = -1.55 + Math.sin(t + i) * 0.08; p.material.opacity = 0.35 * (1 - k); p.scale.setScalar(0.35 + k * 0.5); });
+        },
+        interact(c, id, verb, item) {
+            if (id === 'centrum_telefon' && verb !== 'TITTA PÅ') {
+                if (c.flag('gotTiooring')) { c.say('lasse', 'Myntluckan är tom nu. Luren luktar pilsner och gammalt bråk.'); return true; }
+                c.set('gotTiooring'); c.give('tiooring'); c.sfx('coin');
+                c.seq([['lasse', 'Jag känner efter i myntluckan... Där! En tioöring. Någon har ringt upptaget och glömt växeln.'], ['conny', 'En tioöring! Vet du va en sån räcker till, Lasse? En kula på Space Shot.']]);
+                return true;
+            }
+            if (id === 'centrum_tidningsbunt') {
+                if (c.has('tidningsbunt') || c.flag('fenceUnlocked')) { c.say('lasse', 'Bunten har vi redan lånat.'); return true; }
+                if (verb === 'TITTA PÅ') {
+                    c.seq([['lasse', 'Gårdagens kvällstidningar, hopsnörda för retur. Hela förstasidan är en enda rubrik om Dag Hammarskjöld.'], ['conny', 'Dä ä därför vi ä ute i natt, Lasse.']]);
+                    return true;
+                }
+                c.give('tidningsbunt'); c.sfx('pickup');
+                if (this.fx.bunt) this.fx.bunt.visible = false;
+                c.seq([['lasse', 'Ingen saknar en bunt returtidningar. Och en pojke med tidningar under armen klockan tre på natten ser precis ut som en tidningspojke.'], ['conny', 'En tidningspojk får fråga folk om vägen. Dä ä nästan hans jobb.']]);
+                return true;
+            }
+            if (id === 'korv_olle' || id === 'centrum_korvvagn') {
+                if (verb === 'TITTA PÅ') { c.say('lasse', 'Korv-Olle har stått på Stora Torget med sin korvlåda sedan före kriget. Han vet allt om alla som är vakna om nätterna.'); return true; }
+                if (item === 'tiooring') { c.seq([['korvgubbe', 'En tioöring? Dä räcker till senapen, pojk. Korven kostar femti öre.'], ['conny', 'Behåll tioöringen, Lasse. Den har ett högre syfte.']]); return true; }
+                if (item) { c.say('korvgubbe', 'Den där vill ja inte ha i lådan. Hälsovårdsnämnden ä på mej som dä ä.'); return true; }
+                const about = (lines, flag) => () => { if (flag) c.set(flag); c.seq(lines); };
+                c.choose([
+                    ['Vad vet Olle om nattvakten på SAAB?', about([
+                        ['korvgubbe', 'Evert i vaktkurn? Han köper två kokta mä bröd varje kväll klocka tie. Plikttrogen som en väggklocka. Han lämnar inte sin post om så hela Linköping brinner.'],
+                        ['korvgubbe', 'Men han ä från Motala, å dä går han aldrig över. Fråga honom om vägen till Motala så står han å pratar i en kvart, mä ryggen åt hela världen å tårar i ögona.'],
+                        ['lasse', 'Vägen till Motala. Tack, Olle. Det ska vi lägga på minnet.']], 'motalaClue')],
+                    ['Har Olle sett överkonstapel Grym i natt?', about(c.flag('bultenTriggered')
+                        ? [['korvgubbe', 'Sett? Han for förbi tre gånger efter en Cheva å skrek nåt om nittonhundrafemtiett års vägtrafikstadga. Sen parkera han där borta å sprang till fots.'], ['conny', 'Då ä han upptagen ett tag till. Bra.']]
+                        : [['korvgubbe', 'Grym står väl vid SAAB-grinden som vanlit å väntar på raggare. Han har vaktat den där rondellen sen i somras.'], ['conny', 'Då får vi ge honom en raggare å jaga.']])],
+                    ['Vi ska ingenting ha, tack.', about([['korvgubbe', 'Dä säjer alla. Sen kommer dom tillbaks klocka fyra.']])]
+                ]);
+                return true;
+            }
+            return false;
         },
         hotspots: {
             centrum_domkyrka: { look: [['lasse', 'Linköpings domkyrka. Femhundra år av folk som ångrar sig.'], ['conny', 'Och ändå dyker det upp nya syndare varje lördag.']] },
@@ -414,8 +587,8 @@
             centrum_bil: { look: ['conny', 'En Volvo. Någon har lämnat en halvrökt cigarr i askkoppen och ett fotbollskort på instrumentbrädan.'] },
             centrum_cyklar: { look: ['lasse', 'Cyklar. En har ett kedjeskydd gjort av en gammal Rydéns-skylt.'] },
             centrum_bank: { look: ['conny', 'Någon har skrivit "T + K 1959" i bänken. Det är minst tre T och två K i Linköping.'] },
-            centrum_telefon: { look: ['lasse', 'Telefonkiosken ringer inte. Telefonbanken ligger fuktig på hyllan.'], other: ['conny', 'Vi har inga tioöringar, Lasse. Men det finns en lapp med ett nummer här.'] },
-            centrum_tidningskiosk: { look: ['conny', 'Kvällstidningarna är på väg: "Raggarplågan hotar Östergötland". Stort kort på en Cheva.'] },
+            centrum_telefon: { look: ['lasse', 'En grön telefonkiosk. Katalogen ligger fuktig på hyllan och myntluckan står på glänt.'] },
+            centrum_tidningskiosk: { look: [['conny', 'Kiosken ä stängd. Löpsedeln sitter kvar bakom gallret, å nere på marken ligger returbunten å väntar på morronbilen.'], ['lasse', 'I morgon står det något helt annat på löpsedlarna, Conny. Det ska vi se till.']] },
             centrum_polisbil: { look: [['lasse', 'Polisbilen står övergiven med blåljuset på.'], ['conny', 'Överkonstapel Grym är fortfarande på jakt. Det här är vår chans.']] },
             centrum_exit_shell: { exit: ['scene2_shell', 'right'] },
             centrum_exit_gate: { exit: ['scene2_gate', 'left'] }
@@ -431,9 +604,17 @@
         grade: { exposure: 2.0, bloom: 0.45, bloomThreshold: 1.0, vignette: 0.4, saturation: 1.12,
                  shadowTint: [0.92, 0.96, 1.1], highTint: [1.12, 1.02, 0.84] },
         starts: { default: [210, 640, 'right'], left: [210, 640, 'right'] },
+        always: false,
+        onEnter(c) {
+            if (c.flag('bultenTriggered') && !c.flag('verkstadAfterChase')) {
+                c.set('verkstadAfterChase'); c.set('scene2_verkstadIntroPlayed');
+                c.seq([['conny', 'Lyset ä släckt, men dä luktar varm motor. Bulten?'], ['bulten', 'Sch! Stäng porten! Chevan hänger på lyften å ja sitter här å ä osynlig. Grym tror ja ä i Mjölby.'], ['lasse', 'Han sitter i soffan med solglasögon på. Mitt i natten. Inomhus.']]);
+                return true;
+            }
+        },
         intro: [
-            { speaker: 'conny', text: 'Det luktar bensin, cigarr och ungdomlig övermod. Välkommen till Bultens salong.' },
-            { speaker: 'lasse', text: 'Titta, Cheva femtisju på lyft. Hon har ju ingen avgasledning kvar!' }
+            { speaker: 'conny', text: 'Dä luktar bensin, cigarr å ungdomligt övermod. Välkommen till Bultens salong.' },
+            { speaker: 'lasse', text: 'Lyften står tom, Chevan är ju ute vid macken. Men titta vad mycket verktyg.' }
         ],
         build(R, gs) {
             const room = R.roomGroup;
@@ -485,12 +666,21 @@
             [-1.2, 1.2].forEach(x => { box(lift, 0.28, 1.3, 0.28, x, 0.65, -0.95, mat(0xd2a022, 0.5, 0.3)); box(lift, 0.28, 1.3, 0.28, x, 0.65, 0.95, mat(0xd2a022, 0.5, 0.3)); });
             box(lift, 3.6, 0.16, 0.24, 0, 1.28, -0.95, mat(0xd2a022, 0.5, 0.3));
             box(lift, 3.6, 0.16, 0.24, 0, 1.28, 0.95, mat(0xd2a022, 0.5, 0.3));
-            const cheva = makeCar({ body: 0x3a322c, top: 0xc42a2a, fins: true });
-            cheva.position.set(0, 1.4, 0); cheva.scale.setScalar(0.85);
-            lift.add(cheva);
             lift.position.set(0.8, 0, -3.2); room.add(lift);
-            hot(cheva.children[0], 'verkstad_cheva', 'Bultens Cheva -57 på lyft', 0.8, 'front', 630);
-            this.fx.cheva = cheva;
+            if (gs.getFlag('bultenTriggered')) {
+                const cheva = makeCar({ body: 0x3a322c, top: 0xc42a2a, fins: true });
+                cheva.position.set(0, 1.4, 0); cheva.scale.setScalar(0.85);
+                lift.add(cheva);
+                hot(cheva.children[0], 'verkstad_cheva', 'Bultens Cheva -57 på lyft', 0.8, 'front', 630);
+                this.fx.cheva = cheva;
+                // Bulten gömmer sig i raggarhörnan
+                this.fx.bulten = seated(R, 'bulten', Object.assign({ glasses: true }, BULTEN_STYLE), -3.2, 0.5, -6.75, 0.2, 1.0,
+                    { id: 'verkstad_bulten', name: 'Bulten (gömmer sig)', walkX: px(-3.2), walkY: 600, lookAt: 'front' });
+            } else {
+                hotBox(room, 3.6, 1.4, 2.0, 0.8, 0.7, -3.2, 'verkstad_lyft', 'Tom billyft', 0.8, 'front', 630);
+            }
+            // Bultens fusklapp på kylskåpet
+            sign(room, 'SPACE SHOT\n1 MÅNEN\n2 RINGARNA\n3 RAKETEN', 0.42, 0.5, -1.7, 1.25, -6.78, { bg: '#f4efe0', fg: '#1a1a1a', font: 60, border: false, lit: true });
 
             // Motor på stativ (V8)
             const eng = new T.Group();
@@ -547,9 +737,9 @@
 
             // Soffa av bilsäte, radio, kylskåp (raggarhörnan)
             const sofa = new T.Group();
-            box(sofa, 2.4, 0.4, 0.9, 0, 0.5, 0, mat(0x8a2a2a, 0.7));
-            box(sofa, 2.4, 0.7, 0.25, 0, 0.9, -0.35, mat(0x8a2a2a, 0.7));
-            [-1.3, 1.3].forEach(x => box(sofa, 0.2, 0.6, 0.9, x, 0.6, 0, mat(0x6a1a1a, 0.7)));
+            box(sofa, 2.4, 0.36, 0.9, 0, 0.3, 0, mat(0x8a2a2a, 0.7));
+            box(sofa, 2.4, 0.7, 0.25, 0, 0.75, -0.35, mat(0x8a2a2a, 0.7));
+            [-1.3, 1.3].forEach(x => box(sofa, 0.2, 0.55, 0.9, x, 0.42, 0, mat(0x6a1a1a, 0.7)));
             sofa.position.set(-3.2, 0, -6.9); room.add(sofa);
             hot(sofa.children[0], 'verkstad_soffa', 'Soffa av ett Chevrolet-baksäte', -3.2, 'front', 600);
 
@@ -581,16 +771,23 @@
         },
         hotspots: {
             verkstad_exit: { exit: ['scene2_shell', 'right'] },
-            verkstad_cheva: { look: [['lasse', 'Chevan hänger från taket som en förtrollad fisk. Hon har ingen avgasledning och ändå hörs hon över halva Linköping.'], ['conny', 'Bulten påstår att hon har fyrahundra hästar. Det är fyra hästar. Och en get.']] },
+            verkstad_cheva: { look: [['lasse', 'Chevan hänger på lyften och tickar medan hon svalnar. Hon har ingen avgasledning och ändå hördes hon över halva Linköping.'], ['conny', 'Bulten påstår att hon har fyrahundra hästar. Dä ä fyra hästar. Å en get.']] },
+            verkstad_lyft: { look: ['lasse', 'Billyften står tom. Det är här Chevan bor när hon inte står och skrämmer bensinpumparna vid macken.'] },
             verkstad_motor: { look: ['lasse', 'V8:an är hel, men någon har tagit tändstiften och sått dem i sin brevlåda.'] },
             verkstad_banken: { look: ['conny', 'Arbetsbänken. En termos, en halvt uppäten korvbröd och tre sorters skiftnycklar som inte passar.'] },
-            verkstad_tavla: { look: ['lasse', 'Verktygstavlan. Det finns en silhuett för varje verktyg utom en – någon har lånat momentnyckeln. Det är aldrig bra.'] },
+            verkstad_tavla: { look: [['lasse', 'Verktygstavlan. Varje verktyg hänger på sin målade silhuett, utom ett: en lång krok med klo i änden.'], ['conny', 'Kofoten. Lilla Märta kallar han henne. Hon ligger under Chevans förarsäte, ifall en diskussion skulle bli teknisk.']] },
             verkstad_skap: { look: ['conny', 'Det röda skåpet är låst med ett hänglås större än min mamma.'], other: ['lasse', 'Det går inte att dyrka med fickkniven. Jag har försökt. Tre gånger.'] },
             verkstad_dack: { look: ['lasse', 'En hög däck. Alla bär avtryck av Bultens speciella förarstil.'] },
             verkstad_fat: { look: ['conny', 'Oljefat. Ett av dem luktar inte olja, utan bränd gummi och dåligt omdöme.'] },
             verkstad_soffa: { look: ['lasse', 'En soffa av ett Chevrolet-baksäte. Någon har sovit här med kängorna på.'] },
             verkstad_radio: { look: ['conny', 'Radion står på Radio Luxembourg. Där spelas Elvis i ett prasslande hav av brus.'] },
-            verkstad_kyl: { look: ['lasse', 'Kylskåpet är fullt av pilsner. Och en burk surströmming som någon glömt sedan 1959.'] }
+            verkstad_kyl: { look: [['lasse', 'På kylskåpsdörren sitter en lapp med Bultens handstil: "Space Shot. Ett: Månrampen. Två: Saturnus ringar. Tre: Raketen. ALDRIG tvärtom."'], ['conny', 'Hans hemliga recept! Dä ä så han har hållit rekordet sen femtinie.']], other: ['lasse', 'Kylskåpet är fullt av pilsner och en burk surströmming som någon glömt sedan 1959. Jag låter båda vara.'] }
+        },
+        interact(c, id, verb, item) {
+            if (id === 'verkstad_bulten') return talkBulten(c, verb, item);
+            if (id === 'verkstad_kyl' && verb === 'TITTA PÅ') c.set('flipperClue');
+            if (id === 'verkstad_cheva' && verb !== 'TITTA PÅ') { c.say('bulten', 'Rör inte Chevan! Hon ä varm å lättstött.'); return true; }
+            return false;
         }
     });
 })();

@@ -746,13 +746,13 @@
     }
 
     const NERD = {
-        mj_landskap: [['lasse', 'Märklin H noll, treledare växelström. Farsan har byggt sedan nittonhundrafemtisex, samma år som punktkontakterna kom. Mittledaren är bara små svarta prickar mellan rälerna.'], ['conny', 'Han säjer att riktiga järnvägar inte har tre räler, å att han därför slutade skämmas femtisex.']],
+        mj_landskap: [['conny', 'Märklin H noll, treledare växelström. Farsan har byggt sedan nittonhundrafemtisex, samma år som punktkontakterna kom. Mittledaren är bara små svarta prickar mellan rälerna.'], ['conny', 'Han säjer att riktiga järnvägar inte har tre räler, å att han därför slutade skämmas femtisex.']],
         mj_tunnel: [['conny', 'Hela vänsterkurvan ligger inne i berget. Trehundrasextio millimeters radie ser fånig ut, säjer farsan, så den ska ingen se.'], ['lasse', 'Berget är hönsnät, gips och sågspån. Snön på toppen är morsans potatismjöl.']],
-        mj_station: [['lasse', 'Stationen är en Faller-byggsats som farsan döpt om till ROXEN med skyltfärg och linjal. Tolv handmålade resenärer från Preiser väntar på ett tåg som alltid kommer.'], ['conny', 'Han med röd rock ä stinsen. Han har stått givakt sen i julas.']],
+        mj_station: [['conny', 'Stationen ä en Faller-byggsats som farsan döpt om till ROXEN med skyltfärg och linjal. Tolv handmålade resenärer från Preiser väntar på ett tåg som alltid kommer.'], ['conny', 'Han med röd rock ä stinsen. Han har stått givakt sen i julas.']],
         mj_lokstall: [['conny', 'Vändskivan sjuttioett-åttiosex med manöverhuset på bryggan, å tre plåtstall. Portarna öppnar sig själva när loket kommer. Där inne står Krokodilen, V tvåhundra å svenska Da-loket.'], ['lasse', 'Krokodilen väger nästan ett kilo. Den får man bara röra med bomullsvantar.']],
         mj_gods: [['lasse', 'Godsspåret med lastkaj och svängkran. Tre vagnar väntar: gula Shell-tankvagnen, bananvagnen och en timmervagn med riktiga björkpinnar.'], ['conny', 'Björkpinnarna ä från syrenhäcken. Säj inget.']],
         mj_bergbana: [['conny', 'Bergbanan upp till Fjällstationen. Nio procents stigning. Farsan säjer att dä ä fusk, men Krokodilen tar tolv vagnar å V tvåhundra åtta.'], ['lasse', 'Och kontaktledningen är riktig. Krokodilen kan ta strömmen uppifrån, med saxbygeln.']],
-        mj_trafikorder: [['lasse', 'Farsans maskinskrivna Trafikorder nummer ett, uppnålad på väggen: "Lokförarprov. Ett: ställ persontåget åt sidan. Två: hämta Krokodilen på vändskivan. Tre: koppla godsvagnarna på godsspåret. Fyra: backa ut. Fem: för godståget till Fjällstationen. Godkänd förare erhåller bevis."'], ['conny', 'Ingen har nånsin klarat dä. Inte ens farsbror Sixten, å han ä stins i Mjölby.']],
+        mj_trafikorder: [['lasse', 'Din farsas maskinskrivna Trafikorder nummer ett, uppnålad på väggen: "Lokförarprov. Ett: ställ persontåget åt sidan. Två: hämta Krokodilen på vändskivan. Tre: koppla godsvagnarna på godsspåret. Fyra: backa ut. Fem: för godståget till Fjällstationen. Godkänd förare erhåller bevis."'], ['conny', 'Ingen har nånsin klarat dä. Inte ens farsbror Sixten, å han ä stins i Mjölby.']],
         mj_katalog: [['lasse', 'Märklinkatalogen nittonhundrasextioett, sextiotvå. Hundöron på varenda sida och ett kryss vid 3015: Krokodilen, etthundranio kronor. Det är två veckors mjölkpengar gånger tjugo.'], ['conny', 'Han köpte den på avbetalning hos Wentzels. Morsan tror fortfarande att dä ä en reservdel till pannan.']]
     };
 
@@ -838,7 +838,7 @@
                 else say('lasse', 'Det finns inga vagnar att koppla av från det här loket.');
                 return true;
             case 'mj_pall':
-                if (verb === 'TITTA PÅ') { say('lasse', 'Farsans trebenta pall. Uppifrån den ser man hela banan och når alla knappar på ställverket.'); return true; }
+                if (verb === 'TITTA PÅ') { say('lasse', 'Din farsas trebenta pall. Uppifrån den ser man hela banan och når alla knappar på ställverket.'); return true; }
                 window.GoTo('villa_tagbana_narbild');
                 return true;
             case 'mj_pappa':
@@ -851,7 +851,7 @@
                 seq([['lasse', 'Långa trähyllor med lok som väntar på sin tur, tennsoldater och ett gulgrönt propellerplan högst upp.'], ['conny', 'Å längst in kartongerna. Farsan sparar varenda Märklin-kartong, för en dag blir dom värda mer än loken, säjer han.']]);
                 return true;
             case 'pusselkartonger_trave':
-                say('lasse', 'Höga travar med pussel på femtonhundra och tvåtusen bitar, Alperna och Göta kanal. Morsans vinterprojekt, och farsans ursäkt för alpkulissen.');
+                say('conny', 'Höga travar me pussel på femtonhundra å tvåtusen bitar, Alperna å Göta kanal. Morsans vinterprojekt, å farsans ursäkt för alpkulissen.');
                 return true;
             case 'marklin_landskap': seq(NERD.mj_landskap); return true;
             case 'lokstall_vandskiva': seq(NERD.mj_lokstall); return true;

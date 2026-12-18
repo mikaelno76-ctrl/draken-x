@@ -1,297 +1,612 @@
 /**
- * DRAKEN X — SCEN 3: BERGHANGAREN
- * Första spelbara prototypen. Alla nya tillstånd ligger i GameState.flags.
- * Ingen ändring i grafikmotorn krävs.
+ * ============================================================================
+ * DRAKEN X — SCEN 3: BERGHANGAREN + STARTEN
+ *
+ *   scene3_hangar   Bergrummet under SAAB. Service (verktyg -> hydraulik ->
+ *                   bränsle), dr Ragnaröks besök och BALDER-felet, och sist
+ *                   berättelsens hinder: pansarportarna stannar halvvägs när
+ *                   porslinssäkringen smäller, tills folien från limpan
+ *                   sitter i säkringshållaren.
+ *   scene3_start    Mellansekvens: klockan 04.15 dånar Tors Vrede ut i gryningen.
+ *
+ * Pusselkedjan från första prototypen (ChatGPT:s scen) är kvar med samma
+ * flaggor; miljön är ombyggd och portarna/säkringen/starten är nya.
+ * ============================================================================
  */
-window.Engine.registerScene('scene3_hangar', {
-    revealTime: 0,
-    lamps: [],
-    jet: null,
-    visitor: null,
-    visitorTimer: 0,
-    visitStarted: false,
-    completed: false,
-    ragnarokCoil: null,
-    coilLight: null,
-    visitorDialoguePlayed: false,
+(function () {
+    'use strict';
+    const T = THREE;
+    const { mat, glow, px, put, box, cyl, ball, cone, canvasTexture, sign, painted, hot, hotBox, skyDome, glowSprite, puff, stars,
+            person, makeDraken, makeScene } = window.SceneKit;
 
-    init() {
-        const R = window.Renderer, gs = window.GameState;
-        R.clearScene(0x030811, 0.009, {
-            exposure: 2.5, bloom: 0.78, bloomThreshold: 0.78,
-            vignette: 0.55, saturation: 1.06,
-            shadowTint: [0.64, 0.82, 1.20], highTint: [1.18, 1.10, 0.89]
-        });
-        gs.webgl.cameraMode = 'room_25d';
-        gs.player.x = 150; gs.player.y = 650;
-        gs.companion.x = 80; gs.companion.y = 625;
-        this.revealTime = 0;
-        this.visitorTimer = 0;
-        this.visitStarted = false;
-        this.completed = false;
-        this.visitorDialoguePlayed = false;
-        this.visitStarted = gs.getFlag('hangarVisitorTriggered') && !gs.getFlag('hangarVisitorHandled');
-        this.visitorTimer = this.visitStarted ? 6 : 0;
-        this.lamps = [];
-        const room = R.roomGroup;
-        const mat = (color, metalness = 0.1, roughness = 0.75) =>
-            new THREE.MeshStandardMaterial({color, metalness, roughness});
-        const block = (w,h,d,x,y,z,m,parent=room) => {
-            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
-            mesh.position.set(x,y,z); mesh.castShadow = true; mesh.receiveShadow = true;
-            parent.add(mesh); return mesh;
-        };
-        const concrete = mat(0x232d39), dark = mat(0x111b27), steel = mat(0x8aa4b8,0.45,0.4);
-        block(32,0.35,19,0,-0.2,-3,concrete);
-        block(32,15,0.6,0,7,-12,dark);
-        block(0.6,15,19,-16,7,-3,concrete);
-        block(0.6,15,19,16,7,-3,concrete);
-        for (let x=-14; x<=14; x+=4) {
-            block(0.32,13,0.5,x,6.5,-11.5,steel);
-            block(0.4,0.4,18,x,12,-3,steel);
-        }
-        // Det mäktiga, öppna bergrummet: två rader lampor som vaknar i sekvens.
-        for (let x=-12; x<=12; x+=4) {
-            for (const z of [-8,2]) {
-                const lamp = new THREE.PointLight(0xffe9b3,0,12,2);
-                lamp.position.set(x,10.5,z); room.add(lamp); this.lamps.push(lamp);
-                const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.75,0.22,16),
-                    new THREE.MeshStandardMaterial({color:0xb9b8a4,emissive:0x554b2d,emissiveIntensity:0.3}));
-                shade.position.copy(lamp.position); room.add(shade);
+    const JET_YAW = Math.PI * 0.75;                 // nosen snett inåt höger, mot portarna
+    const JET_POS = [0.5, 2.04, -7.0];
+    const DIR = [Math.sin(JET_YAW), Math.cos(JET_YAW)];   // rullriktning (x, z)
+    const RAGNAROK = { kind: 'teen', coat: 'lab', glasses: true, hairStyle: 'bald', hairColor: 0xd8d8d0, beard: 'goatee', beardColor: 0xd8d8d0,
+        jacketColor: 0xf0efe6, shirtColor: 0xdfe6ee, pantsColor: 0x30363e, tie: 0x7a1c22, heightScale: 1.0, shoulderScale: 0.98, jawWidth: 0.92 };
+
+    function rockTexture() {
+        const t = canvasTexture(256, 256, (g, w, h) => {
+            g.fillStyle = '#2b323b'; g.fillRect(0, 0, w, h);
+            for (let i = 0; i < 900; i++) {
+                const l = 14 + Math.random() * 22;
+                g.fillStyle = 'hsla(' + (205 + Math.random() * 20) + ',12%,' + l + '%,0.55)';
+                const x = Math.random() * w, y = Math.random() * h, r = 4 + Math.random() * 20;
+                g.beginPath(); g.moveTo(x, y); g.lineTo(x + r, y + r * 0.3); g.lineTo(x + r * 0.6, y + r); g.lineTo(x - r * 0.2, y + r * 0.7); g.closePath(); g.fill();
             }
-        }
-        // Metall utan miljökarta blir nästan svart i three.js, därför lågt metalvärde ovan + fyllnadsljus här.
-        room.add(new THREE.HemisphereLight(0x9db9e6,0x1c2430,0.75));
-        const blue = new THREE.DirectionalLight(0x7fa8ef,1.6);
-        blue.position.set(-5,10,8); room.add(blue);
-        const edge = new THREE.DirectionalLight(0xffd89d,1.1);
-        edge.position.set(8,12,-7); room.add(edge);
-
-        // Stor dubbel-deltavingad 35X-siluett, uppbyggd i riktig 3D.
-        this.jet = new THREE.Group();
-        const titanium = mat(0xa9bccb,0.4,0.38);
-        const silver = mat(0xd2dde3,0.4,0.34);
-        const shadow = mat(0x34465a,0.35,0.5);
-        const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.7,1.05,13,24),titanium);
-        fuselage.rotation.x = Math.PI/2; fuselage.position.set(0,2.35,-3.2); this.jet.add(fuselage);
-        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.7,3.8,24),silver);
-        nose.rotation.x = Math.PI/2; nose.position.set(0,2.35,5.1); this.jet.add(nose);
-        const wingShape = new THREE.Shape();
-        wingShape.moveTo(-0.7,3.5); wingShape.lineTo(-8,-2.2);
-        wingShape.lineTo(-7.3,-4.2); wingShape.lineTo(-1,-2.8);
-        wingShape.lineTo(1,-2.8); wingShape.lineTo(7.3,-4.2);
-        wingShape.lineTo(8,-2.2); wingShape.lineTo(0.7,3.5); wingShape.closePath();
-        const wing = new THREE.Mesh(new THREE.ShapeGeometry(wingShape),silver);
-        wing.rotation.x = -Math.PI/2; wing.position.set(0,2.15,-2.3);
-        wing.material.side = THREE.DoubleSide; this.jet.add(wing);
-        const fin = new THREE.Mesh(new THREE.ConeGeometry(1.45,3.4,3),titanium);
-        fin.rotation.y = Math.PI/2; fin.position.set(0,4.0,-7.3); this.jet.add(fin);
-        const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.85,20,12),
-            new THREE.MeshStandardMaterial({color:0x162a44,metalness:0.55,roughness:0.12,transparent:true,opacity:0.85}));
-        canopy.scale.set(1,0.65,2.1); canopy.position.set(0,3.02,0.8); this.jet.add(canopy);
-        const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.72,0.85,0.4,24),shadow);
-        exhaust.rotation.x=Math.PI/2; exhaust.position.set(0,2.35,-9.85); this.jet.add(exhaust);
-        for(const x of [-2.5,2.5]) {
-            const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.46,0.18,10,20),shadow);
-            wheel.position.set(x,0.75,-2); wheel.rotation.y=Math.PI/2; this.jet.add(wheel);
-            block(0.12,1.25,0.12,x,1.45,-2,steel,this.jet);
-        }
-        this.jet.position.set(0,0,-2);
-        this.jet.rotation.y = -0.12;
-        room.add(this.jet);
-
-        // Arbetspunkter: verktyg, bränslepump, panel och cockpit.
-        const crate = block(1.9,0.9,1.2,-9,0.5,2,mat(0x66533b));
-        const toolbox = block(1.15,0.45,0.7,-9,1.15,2,mat(0xb34b29,0.55));
-        const pump = block(1.1,2.2,1.0,9,1.1,0,mat(0x596a66,0.55));
-        const panel = block(1.3,1.6,0.5,6,0.9,-5,mat(0x596577,0.65));
-        const hiding = block(2.3,2.1,1.7,-12,1.05,-6,mat(0x39434c));
-        const hatch = block(1.2,0.22,1.2,0,2.9,0.6,shadow,this.jet);
-        const exit = block(2.8,3.6,0.4,13,1.8,-10,mat(0x39434c));
-        // Ragnaröks experimentella BALDER-relä: lysande kopparspole och servicevred.
-        const coil = new THREE.Group();
-        const copper = mat(0xc47d38,0.9,0.22);
-        const pedestal = block(1.3,1.6,1.0,-5,0.8,-7,mat(0x404956,0.65));
-        const torus = new THREE.Mesh(new THREE.TorusGeometry(0.58,0.13,12,32),copper);
-        torus.position.set(-5,2.0,-6.6); coil.add(torus);
-        const core = new THREE.Mesh(new THREE.SphereGeometry(0.27,16,12),
-            new THREE.MeshStandardMaterial({color:0x8fe8ff,emissive:0x36bfff,emissiveIntensity:1.5}));
-        core.position.copy(torus.position); coil.add(core);
-        this.coilLight = new THREE.PointLight(0x55cfff,0,7);
-        this.coilLight.position.copy(core.position); coil.add(this.coilLight);
-        room.add(coil); this.ragnarokCoil = coil;
-        const serviceDial = block(0.55,0.4,0.3,-4.15,1.15,-6.45,mat(0xe2bc66,0.75));
-        const schematics = block(0.9,0.08,0.65,8,1.25,-5,mat(0xe2dcc3));
-        const circuitBreaker = block(0.65,0.9,0.4,-6.7,1.2,-7,mat(0x9c3434,0.6));
-        const interactive = (mesh,id,name,x) => R.registerInteractive(mesh,{
-            id,name,walkX:x,walkY:625,lookAt:'front'
+            g.strokeStyle = 'rgba(10,12,16,0.5)'; g.lineWidth = 1.5;
+            for (let i = 0; i < 16; i++) { g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (Math.random() - 0.5) * 60; y += Math.random() * 40; g.lineTo(x, y); } g.stroke(); }
         });
-        interactive(toolbox,'hangar_tools','Verktygslåda med momentnyckel',230);
-        interactive(pump,'hangar_fuel','Bränsleaggregat och slang',1060);
-        interactive(panel,'hangar_panel','Servicepanel för flygplanets hydraulik',930);
-        interactive(hiding,'hangar_hide','Skuggig förrådsnisch',120);
-        interactive(hatch,'hangar_cockpit','J 35X Tors Vrede — cockpit',645);
-        interactive(exit,'hangar_exit','Servicedörr mot korridoren',1180);
-        interactive(pedestal,'hangar_balder','BALDER — Ragnaröks experimentella ljusrelä',445);
-        interactive(serviceDial,'hangar_balder_dial','BALDER:s kalibreringsvred',515);
-        interactive(schematics,'hangar_schematics','Sigvard Ragnaröks bortglömda ritningar',940);
-        interactive(circuitBreaker,'hangar_breaker','Nödströmbrytare märkt MIDGÅRD',340);
-        const figure = R.createCharacterMesh('pappa',{
-            jacketColor:0x48586a,shirtColor:0xc6c2b2,pantsColor:0x30363e,hairColor:0x999999
-        });
-        this.visitor=figure.group; this.visitor.position.set(8,0,-6); this.visitor.visible=this.visitStarted;
-        R.actorsGroup.add(this.visitor);
-        R.spawnMainActors(true);
-    },
-
-    onEnter() {
-        const gs=window.GameState;
-        if(gs.getFlag('hangarIntroPlayed')) return;
-        gs.setFlag('hangarIntroPlayed');
-        window.VoiceEngine.speakSequence([
-            {speaker:'lasse',text:'Conny... är det där verkligen ett flygplan?'},
-            {speaker:'conny',text:'Nä, Lasse. Det är en katedral som har fått vingar. Herregud, titta på henne!'},
-            {speaker:'lasse',text:'J trettiofem X. Tors Vrede. Och vi tänker flyga hela vägen till Afrika med den där.'},
-            {speaker:'conny',text:'Om vi får loss servicelåsen och får igång maskineriet först. Det står ju verktyg överallt!'}
-        ]);
-    },
-
-    update(dt,timestamp) {
-        this.revealTime += dt;
-        // Strålkastarna tänds i vågor. Långsam ljussättning gör avslöjandet filmiskt.
-        this.lamps.forEach((lamp,i)=>{
-            const phase=Math.max(0,Math.min(1,(this.revealTime-i*0.17)/1.15));
-            lamp.intensity=phase*1.9;
-        });
-        if(this.jet) this.jet.position.y=Math.sin(timestamp*0.00045)*0.012;
-        if(this.visitStarted && !this.completed) {
-            this.visitorTimer+=dt;
-            if(this.visitorTimer>5 && this.visitor) this.visitor.visible=true;
-            if(this.visitorTimer>5 && !this.visitorDialoguePlayed) {
-                this.visitorDialoguePlayed=true;
-                window.VoiceEngine.speakSequence([
-                    {speaker:'pappa',text:'Sigvard Ragnarök, teknologie doktor. Var är nu ritningarna till Balder?'},
-                    {speaker:'pappa',text:'Ett fullständigt ofarligt ljusrelä. Bortsett från att det ibland släcker hela hangaren.'},
-                    {speaker:'pappa',text:'Jag vrider upp kalibreringen ett snäpp. Vad skulle möjligen kunna gå fel?'}
-                ]);
-            }
-        }
-        if(this.coilLight) {
-            const broken=window.GameState.getFlag('hangarBalderFault') && !window.GameState.getFlag('hangarBalderFixed');
-            this.coilLight.intensity=broken ? 2.4+Math.sin(timestamp*0.04)*1.7 : 0.2;
-            if(broken) this.lamps.forEach((lamp,i)=>lamp.intensity=Math.sin(timestamp*0.018+i*1.9)>0.3?0.2:0);
-        }
-    },
-
-    onInteract(id,verb) {
-        const gs=window.GameState,V=window.VoiceEngine;
-        const say=(speaker,text)=>V.speak(speaker,text);
-        if(id==='hangar_tools'){
-            if(!gs.getFlag('hangarToolsFound')){
-                gs.setFlag('hangarToolsFound');
-                say('conny','En momentnyckel! Och en servicelapp: säkra hydrauliken innan start. Jag visste att min praktik på cykelverkstan skulle komma till nytta!');
-            } else say('lasse','Vi har redan verktygen. Conny ser farligt självsäker ut.');
-            return true;
-        }
-        if(id==='hangar_panel'){
-            if(!gs.getFlag('hangarToolsFound')){
-                say('lasse','Panelen är lös. Vi behöver nog en ordentlig nyckel, inte Connys fickkniv.');
-            } else if(!gs.getFlag('hangarHydraulicsFixed')){
-                gs.setFlag('hangarHydraulicsFixed');
-                say('conny','Så! Servicepanelen sitter. Hydrauliken är säkrad. Det här är nästan som att skruva på en Crescent, fast med dödligare konsekvenser.');
-            } else say('lasse','Hydrauliken är redan klar.');
-            return true;
-        }
-        if(id==='hangar_fuel'){
-            if(!gs.getFlag('hangarHydraulicsFixed')){
-                say('lasse','Vi ska nog inte röra bränslet innan hydrauliken är säkrad.');
-            } else if(!gs.getFlag('hangarFuelReady')){
-                gs.setFlag('hangarFuelReady');
-                say('conny','Bränsleaggregatet är klart! Om någon frågar är vi två väldigt kortväxta flygtekniker.');
-                if(!this.visitStarted && !gs.getFlag('hangarVisitorHandled')){
-                    this.visitStarted=true;this.visitorTimer=0;
-                    gs.setFlag('hangarVisitorTriggered');
-                    V.speakSequence([
-                        {speaker:'lasse',text:'Vänta. Hör du? Någon kommer genom korridoren!'},
-                        {speaker:'conny',text:'In bakom förrådsskåpet! Nu!'}
-                    ]);
-                }
-            } else say('lasse','Bränslet är klart.');
-            return true;
-        }
-        if(id==='hangar_hide'){
-            if(this.visitStarted && !gs.getFlag('hangarVisitorHandled')){
-                gs.setFlag('hangarVisitorHandled');
-                gs.setFlag('hangarBalderFault');
-                this.completed=true;
-                if(this.visitor) this.visitor.visible=false;
-                V.speakSequence([
-                    {speaker:'pappa',text:'Ritningarna! Där är de. Nu ska jag bara justera Balder till läge nio. Det finns ingen anledning till oro.'},
-                    {speaker:'conny',text:'Han gick! Men varför blinkar alla lamporna som ett tivoli?'},
-                    {speaker:'lasse',text:'Han lämnade ett fel efter sig. Vi får reda ut det innan vi flyger.'}
-                ]);
-            } else say('lasse','En mörk nisch. Bra gömställe, om någon kommer.');
-            return true;
-        }
-        if(id==='hangar_balder'){
-            say('lasse',gs.getFlag('hangarBalderFault')&&!gs.getFlag('hangarBalderFixed')
-                ? 'BALDER. Det står: belysningsautomat, Sigvard Ragnarök. Hela systemet verkar ha fått storhetsvansinne.'
-                : 'BALDER. Ett experimentellt belysningsrelä. Varför behöver ett flygplan ett eget soluppgångsprogram?');
-            return true;
-        }
-        if(id==='hangar_schematics'){
-            gs.setFlag('hangarBalderClue');
-            V.speakSequence([
-                {speaker:'lasse',text:'Ragnaröks ritning: Vid okontrollerad gryning, ställ BALDER i läge tre. Bryt därefter MIDGÅRD. Återställ sist kalibreringen.'},
-                {speaker:'conny',text:'Varför heter säkringen Midgård?'},
-                {speaker:'lasse',text:'Här står: för att universum ska förstå allvaret.'}
-            ]);
-            return true;
-        }
-        if(id==='hangar_balder_dial'){
-            if(!gs.getFlag('hangarBalderFault')) say('conny','Ett vred med nio lägen. Vi kanske ska låta bli innan det händer nåt.');
-            else if(!gs.getFlag('hangarBalderClue')) say('lasse','Nio lägen och inget vettigt schema. Vi måste hitta ritningen.');
-            else if(!gs.getFlag('hangarBalderDialSet')){
-                gs.setFlag('hangarBalderDialSet');
-                say('conny','Läge tre, som det stod på ritningen. Nu låter det som en arg dammsugare.');
-            } else if(gs.getFlag('hangarBalderBreakerSet')&&!gs.getFlag('hangarBalderFixed')){
-                gs.setFlag('hangarBalderFixed');
-                say('lasse','Kalibreringen återställd! Balder är stabil. Ragnarök borde förbjudas att namnge strömbrytare.');
-            } else say('conny','Vredet står redan på tre. Nu måste vi bryta Midgård.');
-            return true;
-        }
-        if(id==='hangar_breaker'){
-            if(!gs.getFlag('hangarBalderFault')) say('lasse','MIDGÅRD. Vi låter den vara tills vidare.');
-            else if(!gs.getFlag('hangarBalderDialSet')) say('conny','Ritningen säger att vi måste ställa Balder rätt först.');
-            else if(!gs.getFlag('hangarBalderBreakerSet')){
-                gs.setFlag('hangarBalderBreakerSet');
-                say('lasse','Midgård bruten. Nu återställer vi kalibreringsvredet!');
-            } else say('conny','Midgård är redan bruten. Tillbaka till Balder-vredet!');
-            return true;
-        }
-        if(id==='hangar_cockpit'){
-            if(!gs.getFlag('hangarHydraulicsFixed')||!gs.getFlag('hangarFuelReady')){
-                say('lasse','Tors Vrede är inte startklar. Vi måste göra klart servicen först.');
-            } else if(this.visitStarted&&!gs.getFlag('hangarVisitorHandled')){
-                say('conny','Vi kan inte klättra in när en ingenjör står här och letar efter sina papper! Göm dig!');
-            } else if(gs.getFlag('hangarBalderFault')&&!gs.getFlag('hangarBalderFixed')){
-                say('lasse','BALDER:s relä blinkar fortfarande. Vi måste få ordning på Ragnaröks experiment innan start.');
-            } else if(!gs.hasItem('messing_nyckel')){
-                say('lasse','Vi saknar mässingsnyckeln till prototypen!');
-            } else {
-                gs.setFlag('hangarReadyForTakeoff');
-                V.speakSequence([
-                    {speaker:'lasse',text:'Conny. Vi sitter faktiskt i Tors Vrede.'},
-                    {speaker:'conny',text:'Då får du väl hitta startknappen. Och om det finns en knapp märkt Katanga, tryck på den.'},
-                    {speaker:'lasse',text:'Först behöver vi lära oss hur man flyger henne. Håll i hatten!'}
-                ], () => window.GoTo('scene5_amalienborg'));
-            }
-            return true;
-        }
-        if(id==='hangar_exit'){
-            say('conny','Tillbaka ut? Efter att vi hittat Sveriges hemligaste flygplan? Inte en chans!');
-            return true;
-        }
-        return false;
+        t.wrapS = t.wrapT = T.RepeatWrapping;
+        return t;
     }
-});
+
+    /** Klocktavla som ritas om: bergrummets väggur går mot 04.15. */
+    function drawClock(g, w, h, hh, mm) {
+        g.fillStyle = '#f2eedd'; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 4, 0, 7); g.fill();
+        g.strokeStyle = '#15181c'; g.lineWidth = 8; g.stroke();
+        g.fillStyle = '#15181c';
+        for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.save(); g.translate(w / 2 + Math.sin(a) * (w / 2 - 22), h / 2 - Math.cos(a) * (w / 2 - 22)); g.rotate(a); g.fillRect(-3, -9, 6, 18); g.restore(); }
+        const hand = (ang, len, lw, col) => { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w / 2 + Math.sin(ang) * len, h / 2 - Math.cos(ang) * len); g.stroke(); };
+        hand((hh % 12 + mm / 60) / 12 * Math.PI * 2, w * 0.24, 9, '#15181c');
+        hand(mm / 60 * Math.PI * 2, w * 0.36, 6, '#15181c');
+        g.fillStyle = '#b81e1e'; g.beginPath(); g.arc(w / 2, h / 2, 7, 0, 7); g.fill();
+    }
+
+    /**
+     * Bygger bergrummet. opts.doors: 0 stängda, 0..1 öppna. Returnerar handtag för ljus, portar, klocka och plan.
+     */
+    function buildHangar(room, R, opts = {}) {
+        const H = { lamps: [], shades: [] };
+        const rock = rockTexture();
+        const rockMat = (rx, ry) => { const t = rock.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return new T.MeshStandardMaterial({ map: t, roughness: 0.96, metalness: 0.02 }); };
+        const steel = mat(0x7d8fa0, 0.45, 0.35), darkSteel = mat(0x39434e, 0.55, 0.35), yellow = mat(0xe0b020, 0.55, 0.15);
+
+        // Golv: slipad betong med gul rullinje och varselfält framför portarna
+        const floorTex = canvasTexture(512, 512, (g, w, h) => {
+            g.fillStyle = '#353c44'; g.fillRect(0, 0, w, h);
+            for (let i = 0; i < 2600; i++) { g.fillStyle = 'rgba(' + (Math.random() > 0.5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * 0.05) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); }
+            g.strokeStyle = 'rgba(15,18,22,0.6)'; g.lineWidth = 2;
+            for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 128); g.lineTo(w, i * 128); g.stroke(); }
+            for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(8,9,11,' + (0.15 + Math.random() * 0.25) + ')'; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 12 + Math.random() * 30, 8 + Math.random() * 16, Math.random() * 3, 0, 7); g.fill(); }
+        });
+        floorTex.wrapS = floorTex.wrapT = T.RepeatWrapping; floorTex.repeat.set(7, 4);
+        const floor = new T.Mesh(new T.PlaneGeometry(38, 22), new T.MeshStandardMaterial({ map: floorTex, roughness: 0.62, metalness: 0.08 }));
+        floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -5); floor.receiveShadow = true; room.add(floor);
+        // rullinje från planets nos ut genom portarna
+        const line = box(room, 0.22, 0.012, 30, 0, 0.012, 0, mat(0xe8c020, 0.6)); line.castShadow = false;
+        line.position.set(JET_POS[0] + DIR[0] * 8, 0.012, JET_POS[2] + DIR[1] * 8); line.rotation.y = JET_YAW;
+        const hazard = canvasTexture(256, 32, (g, w, h) => { g.fillStyle = '#e0b020'; g.fillRect(0, 0, w, h); g.fillStyle = '#15181c'; for (let i = -2; i < 12; i++) { g.beginPath(); g.moveTo(i * 32, h); g.lineTo(i * 32 + 16, h); g.lineTo(i * 32 + 32, 0); g.lineTo(i * 32 + 16, 0); g.closePath(); g.fill(); } });
+        hazard.wrapS = T.RepeatWrapping; hazard.repeat.set(5, 1);
+        const hz = new T.Mesh(new T.PlaneGeometry(14.4, 0.7), new T.MeshStandardMaterial({ map: hazard, roughness: 0.7 }));
+        hz.rotation.x = -Math.PI / 2; hz.position.set(8, 0.014, -13.3); room.add(hz);
+
+        // Bergväggar och valv
+        const back = new T.Mesh(new T.PlaneGeometry(38, 12), rockMat(6, 2));
+        back.position.set(0, 6, -14.02); room.add(back);
+        // portöppningen är utsågad ur bakväggen: väggstycken runt om
+        const wallPiece = (w, h, x, y) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), rockMat(w / 6, h / 6)); m.position.set(x, y, -14.0); room.add(m); return m; };
+        back.visible = false;
+        wallPiece(18, 12, -8, 6);            // vänster om portarna (x -17..1)
+        wallPiece(4, 12, 17, 6);             // höger om portarna (x 15..19)
+        wallPiece(14, 3.2, 8, 10.4);         // över portarna (y 8.8..12)
+        [-18.5, 18.5].forEach(x => { const m = new T.Mesh(new T.PlaneGeometry(22, 12), rockMat(4, 2)); m.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2; m.position.set(x, 6, -4); room.add(m); });
+        const ceil = new T.Mesh(new T.PlaneGeometry(38, 22), rockMat(6, 4)); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 11.2, -5); room.add(ceil);
+        // betongfundament längs väggarna + stålbågar
+        box(room, 17.4, 1.2, 0.5, -8.2, 0.6, -13.7, mat(0x4a525c, 0.9));
+        for (let x = -16; x <= 16.5; x += 5.4) {
+            if (x < 0.6 || x > 15.4) box(room, 0.34, 10.6, 0.5, x, 5.3, -13.6, steel);
+            const beam = box(room, 0.4, 0.5, 18.5, x, 10.6, -4.6, steel); beam.castShadow = false;
+            [-11, -6, -1, 3].forEach(z => { const d = box(room, 0.12, 1.5, 0.12, x, 9.95, z, darkSteel); d.rotation.x = 0.5; d.castShadow = false; });
+        }
+        [-10.5, -3.5].forEach(z => { const b = box(room, 36, 0.3, 0.4, 0, 10.2, z, darkSteel); b.castShadow = false; });
+        // traversbalk med lyftblock (ren stämning)
+        const trav = new T.Group();
+        box(trav, 30, 0.5, 0.6, 0, 9.3, 0, yellow); box(trav, 1.2, 0.7, 0.9, -6, 8.8, 0, darkSteel);
+        cyl(trav, 0.02, 0.02, 2.6, -6, 7.2, 0, mat(0x1a1c20), 6); const hook = put(trav, new T.Mesh(new T.TorusGeometry(0.18, 0.05, 8, 14, 4.4), steel), -6, 5.8, 0);
+        trav.position.set(-2, 0, -11.2); room.add(trav);
+
+        // Pansarportarna i bakväggen (x 1..15, höjd 8.8): två blad som går isär
+        const doorTex = canvasTexture(512, 512, (g, w, h) => {
+            g.fillStyle = '#4b5661'; g.fillRect(0, 0, w, h);
+            g.strokeStyle = 'rgba(20,24,28,0.8)'; g.lineWidth = 4;
+            for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(0, i * 128); g.lineTo(w, i * 128); g.stroke(); g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128, h); g.stroke(); }
+            g.fillStyle = 'rgba(190,200,210,0.55)';
+            for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) [[14, 14], [114, 14], [14, 114], [114, 114]].forEach(([dx, dy]) => { g.beginPath(); g.arc(x * 128 + dx, y * 128 + dy, 4, 0, 7); g.fill(); });
+            for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(120,70,30,' + Math.random() * 0.16 + ')'; g.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 8, 20 + Math.random() * 70); }
+            g.fillStyle = '#e0b020'; g.fillRect(0, h - 56, w, 56); g.fillStyle = '#15181c';
+            for (let i = -2; i < 20; i++) { g.beginPath(); g.moveTo(i * 44, h); g.lineTo(i * 44 + 22, h); g.lineTo(i * 44 + 66, h - 56); g.lineTo(i * 44 + 44, h - 56); g.closePath(); g.fill(); }
+        });
+        const leaf = (txt) => {
+            const g = new T.Group();
+            const m = box(g, 7.1, 8.9, 0.45, 0, 4.45, 0, new T.MeshStandardMaterial({ map: doorTex, roughness: 0.6, metalness: 0.3 }));
+            const st = sign(g, txt, 3.2, 2.2, 0, 5.2, 0.24, { bg: '#4b5661', fg: '#d8dde2', font: 300, border: false, lit: true });
+            st.material.transparent = true; st.material.opacity = 0.75;
+            return g;
+        };
+        H.doorL = leaf('3'); H.doorR = leaf('5');
+        room.add(H.doorL, H.doorR);
+        H.doorMeshes = [H.doorL.children[0], H.doorR.children[0]];
+        H.setDoors = (k) => {
+            H.doorK = k;
+            H.doorL.position.set(4.5 - k * 6.9, 0, -14.35);
+            H.doorR.position.set(11.5 + k * 6.9, 0, -14.35);
+            if (H.dawn) H.dawn.intensity = k * 0.9;
+            if (H.dawnFill) H.dawnFill.intensity = k * 0.6;
+        };
+        // portram med varsellampor
+        box(room, 0.5, 9.2, 0.7, 0.8, 4.6, -13.75, yellow); box(room, 0.5, 9.2, 0.7, 15.2, 4.6, -13.75, yellow); box(room, 14.9, 0.5, 0.7, 8, 9.05, -13.75, yellow);
+        H.beacons = [0.8, 15.2].map(x => { const b = ball(room, 0.2, x, 9.55, -13.5, glow(0xff8a1e)); b.castShadow = false; const l = new T.PointLight(0xff8a1e, 0, 9); l.position.set(x, 9.3, -13); room.add(l); return { b, l }; });
+
+        // Världen utanför: gryning över Östgötaslätten, rullbanan snett ut från portarna
+        const out = new T.Group();
+        out.add(skyDome([[0, '#060a1e'], [0.36, '#14244c'], [0.455, '#3d4274'], [0.487, '#c8785a'], [0.499, '#ffc27a'], [0.503, '#161b22'], [1, '#0b0e12']], 430));
+        const st = stars(260, 400); out.add(st);
+        const grass = new T.Mesh(new T.PlaneGeometry(900, 900), mat(0x10161a, 0.95)); grass.rotation.x = -Math.PI / 2; grass.position.set(60, -0.06, -120); out.add(grass);
+        const apron = new T.Mesh(new T.PlaneGeometry(46, 26), mat(0x1d2228, 0.6, 0.1)); apron.rotation.x = -Math.PI / 2; apron.position.set(10, -0.03, -27); out.add(apron);
+        const rwy = new T.Mesh(new T.PlaneGeometry(18, 300), mat(0x1f242a, 0.6, 0.1)); rwy.rotation.x = -Math.PI / 2; rwy.rotation.z = -JET_YAW;
+        rwy.position.set(JET_POS[0] + DIR[0] * 160, -0.02, JET_POS[2] + DIR[1] * 160); out.add(rwy);
+        for (let i = 1; i < 34; i++) {
+            const d = 12 + i * 8.5, cx = JET_POS[0] + DIR[0] * d, cz = JET_POS[2] + DIR[1] * d;
+            [-1, 1].forEach(sd => { const b = ball(out, 0.14, cx + sd * DIR[1] * 8.2, 0.16, cz - sd * DIR[0] * 8.2, glow(i % 4 ? 0x4aa8ff : 0xffe9a0)); b.castShadow = false; });
+            if (i % 2) { const dash = box(out, 0.35, 0.01, 3.4, cx, 0.0, cz, mat(0xd8dde2, 0.8)); dash.rotation.y = JET_YAW; dash.castShadow = false; }
+        }
+        // skogsranden långt borta
+        for (let i = 0; i < 70; i++) { const a = -2.4 + i * 0.05 + Math.random() * 0.03, r = 300 + Math.random() * 40, hh = 10 + Math.random() * 9; const tr = cone(out, 7 + Math.random() * 5, hh, Math.sin(a) * r, hh / 2 - 1, -Math.cos(a) * r, new T.MeshBasicMaterial({ color: 0x0a0e12 }), 5); tr.castShadow = false; }
+        // bergets utsida (enkelsidig mot rullbanan, syns bara utifrån)
+        const face = (w, h, x, y) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), mat(0x1c2229, 0.95)); m.rotation.y = Math.PI; m.position.set(x, y, -14.6); out.add(m); };
+        face(80, 36, -39, 18); face(80, 36, 55, 18); face(14, 27.2, 8, 22.4);
+        H.hills = new T.Group(); H.hills.visible = false; out.add(H.hills);      // bara i utomhusbilden
+        [[-30, 30, 30], [-6, 42, 34], [20, 46, 36], [48, 34, 30], [74, 26, 26]].forEach(([x, h, r]) => { const c = cone(H.hills, r, h, x, h / 2 - 2, 18, mat(0x161b21, 0.95), 7); c.castShadow = false; });
+        sign(out, 'SAAB  ·  BERGRUM 35', 9, 1.1, 8, 10.2, -14.7, { bg: '#1c2229', fg: '#8a939c', font: 44, border: false, lit: true, ry: Math.PI });
+        room.add(out); H.outside = out;
+        H.dawn = new T.DirectionalLight(0xffb480, 0, 1); H.dawn.position.set(12, 5, -30); H.dawn.target.position.set(2, 1, -4); room.add(H.dawn, H.dawn.target);
+        H.dawnFill = new T.PointLight(0x8fb4ff, 0, 30); H.dawnFill.position.set(8, 4, -11); room.add(H.dawnFill);
+
+        // Lampor: två rader plåtskärmar som vaknar i våg
+        for (let x = -13; x <= 13; x += 5.2) for (const z of [-9.5, -1.5]) {
+            const lamp = new T.PointLight(0xffe9b3, 0, 15, 2);
+            lamp.position.set(x, 8.6, z); room.add(lamp); H.lamps.push(lamp);
+            cyl(room, 0.02, 0.02, 1.6, x, 9.7, z, mat(0x15181c), 5).castShadow = false;
+            const shade = put(room, new T.Mesh(new T.ConeGeometry(0.75, 0.45, 20, 1, true), new T.MeshStandardMaterial({ color: 0x3d5a44, roughness: 0.5, side: T.DoubleSide, emissive: 0xffe2a0, emissiveIntensity: 0 })), x, 8.95, z, false);
+            const bulb = ball(room, 0.14, x, 8.75, z, new T.MeshBasicMaterial({ color: 0x2a2620, fog: false })); bulb.castShadow = false;
+            const halo = glowSprite(0xffe2a0, 3.2, 0); halo.position.set(x, 8.7, z); room.add(halo);
+            H.shades.push({ shade, bulb, halo });
+        }
+        H.setLamps = (fn) => H.lamps.forEach((l, i) => {
+            const k = Math.max(0, Math.min(1, fn(i)));
+            l.intensity = k * 0.8;
+            const s = H.shades[i]; s.bulb.material.color.setRGB(0.16 + k * 0.84, 0.15 + k * 0.8, 0.12 + k * 0.62); s.halo.material.opacity = k * 0.5; s.shade.material.emissiveIntensity = k * 0.25;
+        });
+        room.add(new T.HemisphereLight(0x9db9e6, 0x1c2430, 0.5));
+        const key = new T.DirectionalLight(0xbfd4ff, 0.7); key.position.set(-6, 12, 8); key.castShadow = true;
+        key.shadow.camera.left = -18; key.shadow.camera.right = 18; key.shadow.camera.top = 12; key.shadow.camera.bottom = -8; key.shadow.mapSize.set(1024, 1024);
+        room.add(key);
+        const rim = new T.DirectionalLight(0xffd89d, 0.45); rim.position.set(9, 9, -12); room.add(rim);
+
+        // Tors Vrede
+        H.jet = makeDraken({ gear: true });
+        H.jet.position.set(JET_POS[0], JET_POS[1], JET_POS[2]);
+        H.jet.rotation.order = 'YXZ';
+        H.jet.rotation.y = JET_YAW;
+        room.add(H.jet);
+        // mjuk skugga under planet
+        const sh = new T.Mesh(new T.CircleGeometry(1, 24), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.34, depthWrite: false }));
+        sh.rotation.x = -Math.PI / 2; sh.scale.set(5.6, 8.2, 1); sh.rotation.z = -JET_YAW; sh.position.set(JET_POS[0], 0.02, JET_POS[2]); room.add(sh); H.jetShadow = sh;
+
+        // Väggur, skyltar, brandsläckare
+        H.clockTex = canvasTexture(256, 256, (g, w, h) => drawClock(g, w, h, 3, 52));
+        const clock = new T.Mesh(new T.CircleGeometry(0.95, 32), new T.MeshBasicMaterial({ map: H.clockTex, fog: false }));
+        clock.position.set(-2.2, 7.3, -13.9); room.add(clock); H.clock = clock;
+        H.setClock = (hh, mm) => { const c = H.clockTex.image, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); drawClock(g, c.width, c.height, hh, mm); H.clockTex.needsUpdate = true; };
+        sign(room, 'KUNGL. FLYGFÖRVALTNINGEN\nPROV 35X  ·  HEMLIG', 5.2, 1.0, -8.6, 7.2, -13.9, { bg: '#1a2028', fg: '#e8c020', font: 38, lit: true });
+        sign(room, 'RÖKNING\nFÖRBJUDEN', 1.5, 0.9, -13.2, 3.4, -13.9, { bg: '#b81e1e', fg: '#ffffff', font: 60, lit: true });
+        sign(room, 'PORTAR\nÖPPNAS FÖRE START', 2.6, 0.8, -0.9, 3.6, -13.9, { bg: '#e0b020', fg: '#15181c', font: 44, lit: true });
+        [[-15.2, -13.4], [16.6, -13.4]].forEach(([x, z]) => { cyl(room, 0.14, 0.14, 0.62, x, 1.5, z, mat(0xc8102e, 0.4, 0.3), 12); cyl(room, 0.05, 0.07, 0.16, x, 1.88, z, mat(0x15181c), 8); });
+        return H;
+    }
+
+    function fuseLook(sc, gs) {
+        const blown = gs.getFlag('hangarFuseBlown'), fixed = gs.getFlag('hangarFuseFixed');
+        sc.fuses[1].visible = !fixed;
+        sc.fuses[1].material = blown ? mat(0x2a2622, 0.8) : sc.fuses[0].material;
+        sc.foil.visible = !!fixed;
+        sc.soot.visible = !!blown;
+    }
+    function clockUpd(sc, gs) {
+        const steps = ['hangarToolsFound', 'hangarHydraulicsFixed', 'hangarFuelReady', 'hangarVisitorHandled', 'hangarBalderFixed', 'hangarChecklist', 'hangarFuseBlown', 'hangarFuseFixed', 'hangarDoorsOpen'];
+        const n = steps.filter(f => gs.getFlag(f)).length;
+        const mm = 52 + Math.round(n * 22 / steps.length);       // 03.52 -> 04.14
+        sc.H.setClock(mm >= 60 ? 4 : 3, mm % 60);
+    }
+
+    // ==================================================================
+    // SCEN: BERGHANGAREN (spelbar)
+    // ==================================================================
+    makeScene({
+        id: 'scene3_hangar',
+        fog: [0x060b14, 0.006],
+        grade: { exposure: 1.75, bloom: 0.6, bloomThreshold: 0.88, vignette: 0.5, saturation: 1.06, shadowTint: [0.7, 0.86, 1.18], highTint: [1.14, 1.07, 0.92] },
+        cam25: { dist: 12.6, height: 2.7, lookY: 2.05 },
+        pan: [-4.6, 4.6],
+        starts: { default: [150, 650, 'right'] },
+        ambience: 'hall',
+        build(R, gs) {
+            const room = R.roomGroup;
+            const H = this.H = buildHangar(room, R);
+            H.setDoors(gs.getFlag('hangarDoorsOpen') ? 1 : gs.getFlag('hangarFuseBlown') ? 0.42 : 0);
+            this.doorTarget = H.doorK;
+            this.reveal = 0;
+            this.flash = 0;
+
+            const crateM = mat(0x6a5538, 0.85), red = mat(0xb34b29, 0.5, 0.3), grey = mat(0x596577, 0.6, 0.3), yellow = mat(0xe0b020, 0.55, 0.15), steel = mat(0x8a9aa8, 0.4, 0.4);
+
+            // Vänster: förrådsskåp (gömställe), lådor och verktyg
+            const lockers = new T.Group();
+            for (let i = 0; i < 4; i++) { box(lockers, 0.9, 2.3, 0.7, i * 0.92, 1.15, 0, mat(0x3d4a44, 0.6, 0.3)); box(lockers, 0.5, 0.06, 0.02, i * 0.92, 1.9, 0.36, mat(0x15181c)); box(lockers, 0.04, 0.2, 0.04, i * 0.92 + 0.3, 1.2, 0.37, steel); }
+            lockers.position.set(-12.2, 0, -4.2); lockers.rotation.y = 0.5; room.add(lockers);
+            hotBox(room, 3.8, 2.4, 1.4, -10.9, 1.2, -4.6, 'hangar_hide', 'Skuggig nisch bakom förrådsskåpen', -8.6, 'left', 600);
+            const crate = box(room, 1.9, 0.9, 1.2, -7.4, 0.45, -2.4, crateM);
+            for (let i = 0; i < 3; i++) box(room, 1.92, 0.05, 1.22, -7.4, 0.2 + i * 0.28, -2.4, mat(0x4a3a26, 0.9));
+            sign(room, 'SAAB\nRESERVDELAR', 1.2, 0.5, -7.4, 0.5, -1.79, { bg: '#6a5538', fg: '#1a1410', font: 44, border: false, lit: true });
+            const toolbox = box(room, 1.1, 0.42, 0.6, -7.4, 1.11, -2.4, red); box(room, 0.5, 0.06, 0.08, -7.4, 1.38, -2.4, steel);
+            hot(toolbox, 'hangar_tools', 'Verktygslåda med momentnyckel', -7.0, 'left', 612);
+            // oljefat och en bromskloss
+            [[-9.3, -2.2], [-9.9, -2.9]].forEach(([x, z]) => { cyl(room, 0.36, 0.36, 1.0, x, 0.5, z, mat(0x2a3b5a, 0.5, 0.35), 18); cyl(room, 0.37, 0.37, 0.05, x, 0.72, z, steel, 18); });
+
+            // BALDER: Ragnaröks ljusrelä på sitt fundament, med vred och nödbrytaren MIDGÅRD på pelaren
+            const coil = new T.Group();
+            const pedestal = box(coil, 1.3, 1.5, 1.0, 0, 0.75, 0, mat(0x404956, 0.6, 0.3));
+            sign(coil, 'BALDER', 1.0, 0.3, 0, 1.2, 0.51, { bg: '#15181c', fg: '#7fe0ff', font: 80, border: false });
+            const copper = mat(0xc47d38, 0.3, 0.6);
+            for (let i = 0; i < 5; i++) put(coil, new T.Mesh(new T.TorusGeometry(0.56, 0.06, 10, 30), copper), 0, 1.72 + i * 0.13, 0).rotation.x = Math.PI / 2;
+            this.core = ball(coil, 0.3, 0, 2.0, 0, new T.MeshStandardMaterial({ color: 0x8fe8ff, emissive: 0x36bfff, emissiveIntensity: 1.2 })); this.core.castShadow = false;
+            this.coilLight = new T.PointLight(0x55cfff, 0.2, 9); this.coilLight.position.set(0, 2.0, 0.4); coil.add(this.coilLight);
+            this.coilHalo = glowSprite(0x55cfff, 2.2, 0.25); this.coilHalo.position.set(0, 2.0, 0); coil.add(this.coilHalo);
+            const dial = cyl(coil, 0.2, 0.2, 0.1, 0.36, 0.9, 0.52, mat(0xe2bc66, 0.4, 0.5), 20); dial.rotation.x = Math.PI / 2;
+            this.dialMark = box(coil, 0.03, 0.16, 0.02, 0.36, 0.97, 0.58, mat(0x15181c));
+            coil.position.set(-4.4, 0, -4.4); room.add(coil);
+            hot(pedestal, 'hangar_balder', 'BALDER, dr Ragnaröks experimentella ljusrelä', -4.4, 'front', 600);
+            hot(dial, 'hangar_balder_dial', 'BALDER:s kalibreringsvred (nio lägen)', -3.9, 'front', 600);
+            const pillar = box(room, 0.7, 5, 0.7, -6.4, 2.5, -4.8, mat(0x4a525c, 0.9));
+            const breaker = box(room, 0.62, 0.9, 0.3, -6.4, 1.5, -4.32, mat(0x9c3434, 0.5, 0.3));
+            this.breakerArm = box(room, 0.08, 0.42, 0.08, -6.4, 1.62, -4.12, mat(0x15181c)); this.breakerArm.rotation.x = gs.getFlag('hangarBalderBreakerSet') ? 0.9 : -0.9;
+            sign(room, 'MIDGÅRD', 0.6, 0.16, -6.4, 2.08, -4.31, { bg: '#f2eedd', fg: '#15181c', font: 60, border: false, lit: true });
+            hot(breaker, 'hangar_breaker', 'Nödströmbrytare märkt MIDGÅRD', -6.0, 'left', 600);
+
+            // Mitten: hydraulikens servicepanel på en vagn under vingen, bränsleaggregat med slang
+            const cart = new T.Group();
+            const panel = box(cart, 1.3, 1.0, 0.6, 0, 0.85, 0, grey);
+            [-0.5, 0.5].forEach(x => [-0.22, 0.22].forEach(z => cyl(cart, 0.12, 0.12, 0.08, x, 0.14, z, mat(0x15181c), 10).rotation.x = Math.PI / 2));
+            for (let i = 0; i < 3; i++) { const g1 = cyl(cart, 0.13, 0.13, 0.04, -0.4 + i * 0.4, 1.05, 0.31, mat(0xf2eedd, 0.4), 16); g1.rotation.x = Math.PI / 2; }
+            this.panelLamp = ball(cart, 0.06, 0.5, 0.62, 0.31, glow(gs.getFlag('hangarHydraulicsFixed') ? 0x4ae06a : 0xff4a3a));
+            const hose1 = put(cart, new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(0, 1.3, -0.2), new T.Vector3(0.2, 1.7, -1.2), new T.Vector3(0.6, 1.9, -2.6)]), 12, 0.04, 6), mat(0x15181c, 0.6)), 0, 0, 0);
+            cart.position.set(-1.6, 0, -3.3); cart.rotation.y = 0.2; room.add(cart);
+            hot(panel, 'hangar_panel', 'Servicepanel för flygplanets hydraulik', -1.6, 'front', 600);
+
+            const pump = new T.Group();
+            const pbody = box(pump, 1.2, 1.9, 0.9, 0, 0.95, 0, mat(0x596a66, 0.5, 0.3));
+            cyl(pump, 0.5, 0.5, 1.6, 1.3, 0.85, 0, yellow, 20).rotation.z = Math.PI / 2;
+            sign(pump, 'FLYGFOTOGEN', 1.0, 0.22, 0, 1.6, 0.46, { bg: '#e0b020', fg: '#15181c', font: 60, border: false, lit: true });
+            const g2 = cyl(pump, 0.2, 0.2, 0.04, 0, 1.15, 0.46, mat(0xf2eedd, 0.4), 18); g2.rotation.x = Math.PI / 2;
+            this.fuelLamp = ball(pump, 0.06, 0.4, 0.7, 0.46, glow(gs.getFlag('hangarFuelReady') ? 0x4ae06a : 0xff4a3a));
+            put(pump, new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-0.5, 0.9, 0), new T.Vector3(-1.3, 0.2, -0.6), new T.Vector3(-1.9, 0.15, -2.0), new T.Vector3(-1.6, 1.7, -3.4)]), 20, 0.05, 6), mat(0x15181c, 0.6)), 0, 0, 0);
+            pump.position.set(4.4, 0, -3.0); room.add(pump);
+            hot(pbody, 'hangar_fuel', 'Bränsleaggregat och slang', 4.2, 'front', 600);
+
+            // Stegen upp till huven
+            const lad = new T.Group();
+            [-0.3, 0.3].forEach(x => box(lad, 0.06, 3.0, 0.06, x, 1.5, 0, yellow));
+            for (let i = 0; i < 8; i++) box(lad, 0.6, 0.05, 0.06, 0, 0.3 + i * 0.36, 0, yellow);
+            box(lad, 0.8, 0.06, 0.7, 0, 2.9, -0.4, yellow);
+            const cx = JET_POS[0] + DIR[0] * 3.5, cz = JET_POS[2] + DIR[1] * 3.5;       // huvens mitt i världen
+            lad.position.set(cx + 0.95, 0, cz + 0.95); lad.rotation.y = -Math.PI / 4; lad.rotation.x = 0; room.add(lad);
+            hotBox(room, 2.2, 3.6, 2.2, cx + 0.5, 2.2, cz + 0.5, 'hangar_cockpit', 'J 35X Tors Vrede: stegen upp till cockpit', 2.6, 'right', 590);
+
+            // Höger: ritbord med Ragnaröks ritningar, elskåpet för portarna, servicedörr
+            const desk = new T.Group();
+            const top = box(desk, 1.5, 0.06, 1.0, 0, 1.15, 0, mat(0xd8d2bc, 0.8)); top.rotation.x = -0.35;
+            box(desk, 0.1, 1.1, 0.1, -0.6, 0.55, -0.2, grey); box(desk, 0.1, 1.1, 0.1, 0.6, 0.55, -0.2, grey); box(desk, 1.3, 0.06, 0.5, 0, 0.05, 0, grey);
+            const sheet = painted(desk, 1.2, 0.8, 0, 1.2, 0.06, (g, w, h) => {
+                g.fillStyle = '#e8ecf4'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2a4a8a'; g.lineWidth = 2;
+                g.beginPath(); g.arc(w * 0.3, h * 0.5, h * 0.28, 0, 7); g.stroke(); g.beginPath(); g.arc(w * 0.3, h * 0.5, h * 0.12, 0, 7); g.stroke();
+                for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; g.beginPath(); g.moveTo(w * 0.3 + Math.cos(a) * h * 0.28, h * 0.5 + Math.sin(a) * h * 0.28); g.lineTo(w * 0.3 + Math.cos(a) * h * 0.36, h * 0.5 + Math.sin(a) * h * 0.36); g.stroke(); }
+                g.fillStyle = '#2a4a8a'; g.font = 'bold 22px sans-serif'; g.fillText('BALDER', w * 0.58, h * 0.3); g.font = '15px sans-serif'; ['Läge 3: service', 'Bryt MIDGÅRD', 'Återställ', 'Läge 9: ALDRIG inne'].forEach((s, i) => g.fillText(s, w * 0.58, h * 0.46 + i * 22));
+            }, { rx: -0.35 - Math.PI / 2 + Math.PI / 2 });
+            sheet.rotation.x = -0.35 - Math.PI / 2; sheet.position.set(0, 1.19, 0.0);
+            desk.position.set(7.0, 0, -3.2); desk.rotation.y = -0.3; room.add(desk);
+            hot(top, 'hangar_schematics', 'Dr Ragnaröks bortglömda ritningar', 6.6, 'right', 600);
+
+            // Elskåp H: huvudström till portarna + säkringshållare med porslinssäkring
+            const cab = new T.Group();
+            box(cab, 0.8, 6, 0.8, 0, 3, -0.45, mat(0x4a525c, 0.9));
+            const cabBody = box(cab, 1.5, 1.9, 0.4, 0, 1.75, 0.1, mat(0x5a6570, 0.5, 0.35));
+            sign(cab, 'SKÅP H\nPORTAR · HUVUDSTRÖM', 1.3, 0.34, 0, 2.48, 0.31, { bg: '#e0b020', fg: '#15181c', font: 42, border: false, lit: true });
+            // knivbrytare
+            box(cab, 0.3, 0.7, 0.06, -0.38, 1.7, 0.32, mat(0x1a1c20));
+            this.switchArm = new T.Group(); box(this.switchArm, 0.08, 0.6, 0.08, 0, 0.3, 0, mat(0xc47d38, 0.3, 0.7)); ball(this.switchArm, 0.09, 0, 0.62, 0, mat(0xb81e1e, 0.4)).castShadow = false;
+            this.switchArm.position.set(-0.38, 1.42, 0.38); this.switchArm.rotation.x = gs.getFlag('hangarDoorsOpen') ? -0.2 : 1.1; cab.add(this.switchArm);
+            const swHit = box(cab, 0.5, 0.95, 0.3, -0.38, 1.75, 0.42, new T.MeshBasicMaterial({ visible: false }));
+            // säkringspanel: tre porslinssäkringar, den mittersta är portarnas
+            box(cab, 0.62, 0.7, 0.06, 0.36, 1.7, 0.32, mat(0x1a1c20));
+            this.fuses = [-0.2, 0, 0.2].map((dx, i) => {
+                const f = cyl(cab, 0.075, 0.085, 0.16, 0.36 + dx, 1.72, 0.42, mat(0xf2eedd, 0.3, 0.05), 14); f.rotation.x = Math.PI / 2; f.castShadow = false;
+                return f;
+            });
+            this.foil = cyl(cab, 0.05, 0.05, 0.2, 0.36, 1.72, 0.44, mat(0xd8dde2, 0.25, 0.85), 10); this.foil.rotation.x = Math.PI / 2; this.foil.castShadow = false;
+            this.soot = new T.Mesh(new T.CircleGeometry(0.2, 16), new T.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.75 })); this.soot.position.set(0.36, 1.86, 0.36); cab.add(this.soot);
+            const fuHit = box(cab, 0.66, 0.8, 0.3, 0.36, 1.7, 0.42, new T.MeshBasicMaterial({ visible: false }));
+            this.sparkLight = new T.PointLight(0x9fd8ff, 0, 10); this.sparkLight.position.set(0.3, 1.8, 1.0); cab.add(this.sparkLight);
+            this.sparks = [0, 1, 2, 3, 4, 5].map(() => { const s = glowSprite(0xbfe4ff, 0.3, 0); cab.add(s); return s; });
+            cab.position.set(9.3, 0, -4.4); room.add(cab);
+            hot(swHit, 'hangar_huvudstrom', 'Knivbrytare: huvudström till pansarportarna', 8.6, 'right', 600);
+            hot(fuHit, 'hangar_sakring', 'Säkringshållare med porslinssäkringar', 8.9, 'right', 600);
+            fuseLook(this, gs);
+
+            const sdoor = box(room, 1.5, 2.8, 0.2, 12.6, 1.4, -5.6, mat(0x39434c, 0.6, 0.3)); sdoor.rotation.y = -0.5;
+            sign(room, 'KORRIDOR C', 1.2, 0.24, 12.5, 3.05, -5.5, { bg: '#15181c', fg: '#d8dde2', font: 60, border: false, lit: true, ry: -0.5 });
+            hot(sdoor, 'hangar_exit', 'Servicedörr mot korridoren', 9.0, 'right', 600);
+
+            // Portarna som klickyta
+            hotBox(room, 14, 8.8, 0.6, 8, 4.4, -14.0, 'hangar_portar', 'Bergrummets pansarportar', 6.2, 'right', 590);
+            // Planet som klickyta (för TITTA PÅ)
+            hotBox(room, 6.5, 2.6, 5.0, -1.4, 2.4, -5.4, 'hangar_draken', 'J 35X Draken "Tors Vrede"', -0.6, 'front', 590);
+
+            // Dr Ragnarök
+            this.visitor = person(R, 'ragnarok', RAGNAROK, 7.9, 0, -2.2, -0.9, 1.0);
+            this.visitStarted = gs.getFlag('hangarVisitorTriggered') && !gs.getFlag('hangarVisitorHandled');
+            this.visitorTimer = this.visitStarted ? 6 : 0;
+            this.visitorDialoguePlayed = false;
+            this.visitor.group.visible = false;
+            clockUpd(this, gs);
+        },
+        intro: [
+            ['lasse', 'Conny... är det där verkligen ett flygplan?'],
+            ['conny', 'Nä, Lasse. Dä ä en katedral som har fått vingar. Herregud, titta på henne!'],
+            ['lasse', 'J trettiofem X. Tors Vrede. Och vi tänker flyga hela vägen till Afrika med den där.'],
+            ['conny', 'Om vi får loss servicelåsen å får igång maskineriet först. Dä står ju verktyg överallt, å väggklocka visar snart fyra!']
+        ],
+        update(dt, t) {
+            const gs = window.GameState, H = this.H;
+            this.reveal += dt;
+            const broken = gs.getFlag('hangarBalderFault') && !gs.getFlag('hangarBalderFixed');
+            H.setLamps(i => broken ? (Math.sin(t * 18 + i * 1.9) > 0.3 ? 0.16 : 0) : (this.reveal - i * 0.17) / 1.15);
+            if (this.flash > 0) { this.flash -= dt; H.setLamps(i => (Math.sin(t * 60 + i) > 0 ? 0.25 : 0.9)); }
+            this.coilLight.intensity = broken ? 2.4 + Math.sin(t * 40) * 1.7 : 0.25;
+            this.core.material.emissiveIntensity = broken ? 2.2 + Math.sin(t * 40) * 1.2 : 1.0 + Math.sin(t * 2) * 0.2;
+            this.coilHalo.material.opacity = broken ? 0.7 : 0.22;
+            // portarna glider mot sitt mål
+            if (Math.abs(H.doorK - this.doorTarget) > 0.001) {
+                const k = H.doorK + Math.sign(this.doorTarget - H.doorK) * Math.min(Math.abs(this.doorTarget - H.doorK), dt * 0.16);
+                H.setDoors(k);
+                gs.webgl.cameraShake = 0.012;
+            }
+            const moving = Math.abs(H.doorK - this.doorTarget) > 0.001;
+            H.beacons.forEach((b, i) => { const on = moving && Math.sin(t * 7 + i * Math.PI) > 0; b.l.intensity = on ? 1.6 : 0; b.b.material.color.setHex(on ? 0xffb040 : 0x6a3a10); });
+            // gnistor vid säkringen
+            const sp = this.sparkT > 0;
+            if (sp) this.sparkT -= dt;
+            this.sparkLight.intensity = sp ? 2 + Math.random() * 5 : 0;
+            this.sparks.forEach((s, i) => {
+                if (!sp) { s.material.opacity = 0; return; }
+                const a = t * 9 + i * 1.3, r = ((t * 2.2 + i * 0.37) % 1);
+                s.position.set(0.36 + Math.cos(a) * r * 0.9, 1.72 + Math.sin(a * 1.7) * r * 0.7 - r * r * 0.6, 0.5 + r * 0.6);
+                s.material.opacity = 1 - r; s.scale.setScalar(0.12 + Math.random() * 0.25);
+            });
+            // Ragnarök dyker upp
+            if (this.visitStarted && !gs.getFlag('hangarVisitorHandled')) {
+                this.visitorTimer += dt;
+                if (this.visitorTimer > 5) {
+                    this.visitor.group.visible = true;
+                    if (!this.visitorDialoguePlayed) {
+                        this.visitorDialoguePlayed = true;
+                        window.VoiceEngine.speakSequence([
+                            { speaker: 'ragnarok', text: 'Sigvard Ragnarök, teknologie doktor. Var är nu ritningarna till Balder? Jag lade dem på ett ställe där ingen skulle hitta dem. Det har fungerat.' },
+                            { speaker: 'ragnarok', text: 'Ett fullständigt ofarligt ljusrelä. Bortsett från att det ibland släcker hela hangaren.' },
+                            { speaker: 'ragnarok', text: 'Jag vrider upp kalibreringen ett snäpp. Vad skulle möjligen kunna gå fel?' }
+                        ]);
+                    }
+                }
+            }
+            if (H.jet) H.jet.position.y = JET_POS[1] + Math.sin(t * 0.45) * 0.006;
+        },
+        interact(c, id, verb, item) {
+            const gs = c.gs, say = c.say, look = verb === 'TITTA PÅ';
+            const done = () => clockUpd(this, gs);
+            switch (id) {
+            case 'hangar_draken':
+                c.seq([['lasse', 'Dubbeldelta, femton meter lång, tre kronor på vingarna och en gul blixt vid nosen. Och två säten under huven. Farsan din har byggt henne för två.'],
+                       ['conny', 'Han sa alltid att X står för experiment. Ja tror dä står för "extra allt".']]);
+                return true;
+            case 'hangar_tools':
+                if (!c.flag('hangarToolsFound')) {
+                    c.set('hangarToolsFound'); c.sfx('pickup'); done();
+                    say('conny', 'En momentnyckel! Å en servicelapp: "Säkra hydrauliken innan start." Ja visste att min praktik på cykelverkstan skulle komma till nytta!');
+                } else say('lasse', 'Vi har redan verktygen. Conny ser farligt självsäker ut.');
+                return true;
+            case 'hangar_panel':
+                if (!c.flag('hangarToolsFound')) say('lasse', 'Panelen är lös och en röd lampa lyser. Vi behöver nog en ordentlig nyckel, inte Connys fickkniv.');
+                else if (!c.flag('hangarHydraulicsFixed')) {
+                    c.set('hangarHydraulicsFixed'); c.sfx('relay_clack'); this.panelLamp.material.color.setHex(0x4ae06a); done();
+                    say('conny', 'Så! Servicepanelen sitter å lampa slog om till grönt. Hydrauliken ä säkrad. Dä här ä nästan som å skruva på en Crescent, fast mä dödligare konsekvenser.');
+                } else say('lasse', 'Hydrauliken är redan klar. Grön lampa.');
+                return true;
+            case 'hangar_fuel':
+                if (!c.flag('hangarHydraulicsFixed')) say('lasse', 'Vi ska nog inte röra bränslet innan hydrauliken är säkrad.');
+                else if (!c.flag('hangarFuelReady')) {
+                    c.set('hangarFuelReady'); this.fuelLamp.material.color.setHex(0x4ae06a); done();
+                    if (!this.visitStarted && !c.flag('hangarVisitorHandled')) {
+                        this.visitStarted = true; this.visitorTimer = 0; c.set('hangarVisitorTriggered');
+                        c.seq([['conny', 'Bränsleaggregatet går! Om nån frågar ä vi två väldit kortväxta flygtekniker.'],
+                               ['lasse', 'Vänta. Hör du? Någon kommer genom korridoren!'],
+                               ['conny', 'In bakom förrådsskåpen! Nu!']]);
+                    } else say('conny', 'Bränsleaggregatet går! Om nån frågar ä vi två väldit kortväxta flygtekniker.');
+                } else say('lasse', 'Tankarna är fulla. Mätaren står på "mer går inte".');
+                return true;
+            case 'hangar_hide':
+                if (this.visitStarted && !c.flag('hangarVisitorHandled')) {
+                    c.set('hangarVisitorHandled'); c.set('hangarBalderFault'); c.sfx('relay_clack');
+                    this.visitor.group.visible = false; done();
+                    c.seq([['ragnarok', 'Ritningarna! Där är de ju, på ritbordet. Så fantasilöst. Nu ska jag bara justera Balder till läge nio. Det finns ingen anledning till oro.'],
+                           ['conny', 'Han gick! Men varför blinkar alla lampera som ett tivoli?'],
+                           ['lasse', 'Han lämnade ett fel efter sig. Och sina ritningar. Vi får reda ut det innan vi flyger.']]);
+                } else say('lasse', 'En mörk nisch bakom förrådsskåpen. Bra gömställe, om någon kommer.');
+                return true;
+            case 'hangar_balder':
+                say('lasse', c.flag('hangarBalderFault') && !c.flag('hangarBalderFixed')
+                    ? 'BALDER. Det står: belysningsautomat, konstruktör S. Ragnarök. Hela systemet verkar ha fått storhetsvansinne.'
+                    : 'BALDER. Ett experimentellt ljusrelä. Varför behöver ett flygplan ett eget soluppgångsprogram?');
+                return true;
+            case 'hangar_schematics':
+                c.set('hangarBalderClue'); c.set('balderNoseKnown');
+                c.seq([['lasse', 'Ragnaröks ritning: "Vid okontrollerad gryning, ställ BALDER i läge tre. Bryt därefter MIDGÅRD. Återställ sist kalibreringen."'],
+                       ['conny', 'Varför heter säkringa Midgård?'],
+                       ['lasse', 'Här står: "för att universum ska förstå allvaret". Och längst ner, med rödpenna: "BALDER två sitter i 35X nos. Läge nio ger full gryning. ALDRIG inomhus."'],
+                       ['conny', 'Å utomhus?'], ['lasse', 'Det står inte.']]);
+                return true;
+            case 'hangar_balder_dial':
+                if (!c.flag('hangarBalderFault')) say('conny', 'Ett vred mä nie lägen. Vi kanske ska låta bli innan dä händer nåt.');
+                else if (!c.flag('hangarBalderClue')) say('lasse', 'Nio lägen och inget vettigt schema. Vi måste hitta ritningen.');
+                else if (!c.flag('hangarBalderDialSet')) { c.set('hangarBalderDialSet'); c.sfx('relay_clack'); this.dialMark.rotation.z = -1.0; say('conny', 'Läge tre, som dä stod på ritninga. Nu låter dä som en arg dammsugare.'); }
+                else if (c.flag('hangarBalderBreakerSet') && !c.flag('hangarBalderFixed')) { c.set('hangarBalderFixed'); c.sfx('relay_clack'); this.dialMark.rotation.z = 0; done(); say('lasse', 'Kalibreringen återställd! Balder är stabil och lamporna lyser som de ska. Ragnarök borde förbjudas att namnge strömbrytare.'); }
+                else if (c.flag('hangarBalderFixed')) say('lasse', 'Balder mår bra nu. Vi rör inte vredet mer.');
+                else say('conny', 'Vredet står redan på tre. Nu måste vi bryta Midgård.');
+                return true;
+            case 'hangar_breaker':
+                if (!c.flag('hangarBalderFault')) say('lasse', 'MIDGÅRD. Vi låter den vara tills vidare.');
+                else if (!c.flag('hangarBalderDialSet')) say('conny', 'Ritninga säjer att vi måste ställa Balder rätt först.');
+                else if (!c.flag('hangarBalderBreakerSet')) { c.set('hangarBalderBreakerSet'); c.sfx('relay_clack'); this.breakerArm.rotation.x = 0.9; say('lasse', 'Midgård bruten. Nu återställer vi kalibreringsvredet!'); }
+                else say('conny', 'Midgård ä redan bruten. Tillbaks till Balder-vredet!');
+                return true;
+            case 'hangar_cockpit':
+                if (look && !c.flag('hangarChecklist')) { say('lasse', 'En gul stege upp till huven. Två säten, fyrahundra reglage och en ratt som ser ut att komma från en traktor.'); return true; }
+                if (!c.flag('hangarHydraulicsFixed') || !c.flag('hangarFuelReady')) say('lasse', 'Tors Vrede är inte startklar. Vi måste göra klart servicen först: hydrauliken och bränslet.');
+                else if (this.visitStarted && !c.flag('hangarVisitorHandled')) say('conny', 'Vi kan inte klättra in när en doktor står här å letar efter sina papper! Göm dej!');
+                else if (c.flag('hangarBalderFault') && !c.flag('hangarBalderFixed')) say('lasse', 'BALDER:s relä blinkar fortfarande. Vi måste få ordning på Ragnaröks experiment innan start.');
+                else if (!c.has('messing_nyckel')) say('lasse', 'Vi saknar mässingsnyckeln till prototypen!');
+                else if (!c.flag('hangarChecklist')) {
+                    c.set('hangarChecklist'); done();
+                    c.seq([['conny', 'Ja sitter i framsits, Lasse. Fyrahundra reglage å inte ett enda som dä står START på.'],
+                           ['lasse', c.has('sfi_j35x') ? 'Lugn. Jag slår upp förarinstruktionen. "Kapitel ett, Start. Punkt ett: Öppna bergrummets pansarportar. Punkt två: Glöm inte punkt ett."' : 'Farsan din har klistrat en lapp på instrumentbrädan: "Punkt ett: Öppna bergrummets pansarportar. Punkt två: Glöm inte punkt ett."'],
+                           ['conny', 'Portera! Dom ä ju stängda! Huvudströmmen sitter i elskåpet borta vid högra pelarn. Ner igen!']]);
+                } else if (!c.flag('hangarDoorsOpen')) say('conny', c.flag('hangarFuseBlown') ? 'Dä går inte å flyga ut genom en halvöppen port, Lasse. Vingera ä nie å en halv meter breda. Fixa säkringa!' : 'Först portera. Knivbrytarn i skåp H!');
+                else {
+                    c.set('hangarReadyForTakeoff');
+                    c.seq([['lasse', 'Conny. Vi sitter faktiskt i Tors Vrede. Och portarna står öppna.'],
+                           ['conny', 'Nyckeln i låset. Om dä finns en knapp märkt Katanga, tryck på den.'],
+                           ['lasse', 'Håll i hatten!']], () => c.go('scene3_start'));
+                }
+                return true;
+            case 'hangar_portar':
+                if (c.flag('hangarDoorsOpen')) say('lasse', 'Pansarportarna står vidöppna. Därute ligger rullbanan och en strimma gryning över slätten.');
+                else if (c.flag('hangarFuseBlown')) say('lasse', 'Portarna har stannat halvvägs. Springan är fyra meter bred och Draken är nio och en halv.');
+                else c.seq([['lasse', 'Bergrummets pansarportar. Tjugo ton stål per blad, och någon har målat trettiofem på dem med meterhöga siffror.'], ['conny', 'Dom går på el. Ingen orkar veva dom.']]);
+                return true;
+            case 'hangar_huvudstrom':
+                if (look) { say('lasse', 'En knivbrytare av koppar, stor som en yxa. "Portar, huvudström. Får endast manövreras av behörig." Vi är två obehöriga.'); return true; }
+                if (c.flag('hangarDoorsOpen')) { say('conny', 'Portera ä öppna. Rör inte brytarn mer, Lasse!'); return true; }
+                if (!c.flag('hangarChecklist')) { say('lasse', 'Portarnas huvudström. Vi öppnar inte förrän planet är klart, annars syns ljuset ända till vaktkuren.'); return true; }
+                if (!c.flag('hangarFuseBlown')) {
+                    c.set('hangarFuseBlown'); this.doorTarget = 0.42; this.switchArm.rotation.x = -0.2; c.sfx('door_heavy');
+                    setTimeout(() => { c.sfx('fuse_blow'); this.flash = 0.7; this.sparkT = 0.6; fuseLook(this, gs); this.switchArm.rotation.x = 1.1; gs.webgl.cameraShake = 0.09; }, 2300);
+                    done();
+                    c.seq([['conny', 'Ja slår till huvudströmmen! Hör hur hydraulika maler! Portera går isär!'],
+                           ['conny', 'PANG! Säkringa gick! Portera stannade halvvägs! Vi kommer inte ut!'],
+                           ['lasse', 'Överbelastning. Porslinssäkringen i skåpet är svart som en bränd korv. Det måste i något som leder ström.']]);
+                    return true;
+                }
+                if (!c.flag('hangarFuseFixed')) { c.sfx('relay_clack'); say('conny', 'Dä händer ingenting. Dö som en sill. Säkringa måste lagas först.'); return true; }
+                c.set('hangarDoorsOpen'); this.doorTarget = 1; this.switchArm.rotation.x = -0.2; this.sparkT = 2.6; c.sfx('spark_buzz'); c.sfx('door_heavy'); done();
+                c.seq([['conny', 'Ja slår till igen... Gnistregn! Dä fräser som en nyårsraket!'],
+                       ['lasse', 'Men hydrauliken maler! Portarna går isär, hela vägen! Jag ser rullbanan!'],
+                       ['conny', 'Väggklocka visar fjorton över fyra. Upp i planet, Lasse!']]);
+                return true;
+            case 'hangar_sakring':
+                if (c.flag('hangarFuseFixed')) { say('lasse', 'En cylinder av folie från en Skogaholmslimpa, där det borde sitta en porslinssäkring på sextiotre ampere. Säg inget till Elverket.'); return true; }
+                if (!c.flag('hangarFuseBlown')) { say('lasse', 'Tre porslinssäkringar på rad. Den mittersta är märkt "Portar, sextiotre ampere".'); return true; }
+                if (verb === 'ANVÄND' && item === 'skogaholms_messmor') {
+                    c.set('hangarFuseFixed'); c.sfx('pickup'); fuseLook(this, gs); done();
+                    c.seq([['lasse', 'Jag sliter av foliepapperet runt Skogaholmslimpan, rullar ihop det till en stenhård cylinder och trycker in den i säkringshållaren.'],
+                           ['conny', 'Folie i en säkring! Dä ä så villor brinner ner, Lasse!'],
+                           ['lasse', 'Det här är ett bergrum, Conny. Det brinner inte. Slå till brytaren igen!']]);
+                    return true;
+                }
+                if (verb === 'ANVÄND' && item === 'pilsner_tom') { say('lasse', 'Glas leder inte ström. Det vet till och med jag, och jag har Ba i fysik.'); return true; }
+                if (verb === 'ANVÄND' && item === 'messing_nyckel') { say('conny', 'Inte nyckeln! Den ska sitta i tändningslåset, inte smälta i ett elskåp!'); return true; }
+                if (verb === 'ANVÄND' && item === 'tiooring') { say('lasse', 'En tioöring bakom säkringen är ett gammalt knep, men den här hållaren är för djup. Det behövs något som går att forma.'); return true; }
+                if (verb === 'ANVÄND' && item) { say('lasse', 'Det där leder ingen ström. Jag behöver något av metall som går att rulla ihop.'); return true; }
+                c.seq([['lasse', 'Portarnas porslinssäkring. Smälttråden är av och porslinet är svart av sot. Och reservsäkringarna är förstås inlåsta på förrådet.'],
+                       ['conny', 'Vi behöver nåt av metall som går å stoppa i hållarn. Nåt tunt. Va har vi i väska?']]);
+                return true;
+            case 'hangar_exit':
+                say('conny', 'Tillbaks ut? Efter att vi hittat Sveriges hemligaste flygplan? Inte en chans!');
+                return true;
+            }
+            return false;
+        }
+    });
+
+    // ==================================================================
+    // MELLANSEKVENS: STARTEN 04.15
+    // ==================================================================
+    makeScene({
+        id: 'scene3_start', mode: 'cutscene',
+        fog: [0x0a1020, 0.004],
+        grade: { exposure: 1.8, bloom: 0.9, bloomThreshold: 0.8, vignette: 0.5, saturation: 1.08, shadowTint: [0.7, 0.86, 1.18], highTint: [1.16, 1.06, 0.88] },
+        minTime: 17,
+        camera(t) {
+            const j = this.H ? this.H.jet.position : { x: 0, y: 2, z: -7 };
+            if (t < 5.5) {          // bakom planet, ut mot gryningen
+                const k = t / 5.5;
+                return { pos: [-6.5 + k * 1.2, 2.2 + k * 0.4, 1.5 - k * 1.5], look: [j.x + 2.5, 2.6, j.z - 3], fov: 46, sway: 0.03 };
+            }
+            if (t < 10.5) {         // vid portarna, planet rullar förbi
+                return { pos: [15.5, 1.3, -11.5], look: [j.x, j.y + 0.3, j.z], fov: 50, sway: 0.02 };
+            }
+            // utifrån vid rullbanan: planet kommer ur berget, lättar och försvinner mot gryningen
+            return { pos: [JET_POS[0] + DIR[0] * 112 + 7.5, 1.5, JET_POS[2] + DIR[1] * 112 + 7.5], look: [j.x, j.y + 0.5, j.z], fov: 40, sway: 0.03 };
+        },
+        build(R, gs) {
+            const room = R.roomGroup;
+            const H = this.H = buildHangar(room, R);
+            H.setDoors(1); H.setLamps(() => 1); H.setClock(4, 15);
+            this.smoke = [];
+            for (let i = 0; i < 14; i++) { const p = puff(0xd8dde8, 2, 0); room.add(p); this.smoke.push(p); }
+            this.sfxDone = {};
+        },
+        sequence: [
+            ['berattare', 'Klockan fyra och fjorton, tisdagen den nittonde september nittonhundrasextioett.'],
+            ['conny', 'Nyckeln i låset. Bränslepump. Tändning. Lasse... vilken ä efterbrännkammarn?'],
+            ['lasse', 'Enligt instruktionen: den stora röda spaken som det står RÖR EJ på.'],
+            ['conny', 'Då rör vi den.'],
+            ['berattare', 'Klockan fyra och femton dånade Tors Vrede ut i gryningen. I en villa i Linköping ringde en väckarklocka, dovt och kladdigt, utan att någon hörde den.']
+        ],
+        onDone(c) { c.go('scene5_amalienborg'); },
+        update(dt, t) {
+            const H = this.H, gs = window.GameState, A = window.AudioEngine;
+            const once = (k, at, fn) => { if (t >= at && !this.sfxDone[k]) { this.sfxDone[k] = 1; fn(); } };
+            once('roar', 2.6, () => A && A.playSFX('jet_roar'));
+            once('roar2', 9.5, () => A && A.playSFX('jet_roar'));
+            // motorn tänder, planet rullar, lyfter
+            const burn = t > 2.6;
+            H.jet.userData.setBurner(burn, Math.min(1.25, 0.4 + (t - 2.6) * 0.25));
+            let d = 0, y = JET_POS[1], pitch = 0;
+            if (t > 4) { const u = t - 4; d = 0.5 * 2.6 * u * u; }                 // rullsträcka
+            if (d > 95) { const over = d - 95; y += over * 0.22; pitch = -Math.min(0.3, over * 0.006); }
+            H.jet.position.set(JET_POS[0] + DIR[0] * d, y, JET_POS[2] + DIR[1] * d);
+            H.jet.rotation.x = pitch;
+            H.jetShadow.position.set(H.jet.position.x, 0.02, H.jet.position.z); H.jetShadow.material.opacity = Math.max(0, 0.34 - (y - JET_POS[1]) * 0.03);
+            gs.webgl.cameraShake = burn && t < 10.5 ? 0.03 + Math.min(0.05, (t - 2.6) * 0.01) : 0;
+            // avgasrök som blir kvar i hangaren
+            this.smoke.forEach((p, i) => {
+                const born = 2.8 + i * 0.45, age = t - born;
+                if (age < 0 || age > 7) { p.material.opacity = 0; return; }
+                const bx = JET_POS[0] - DIR[0] * (8.5 + age * 1.8), bz = JET_POS[2] - DIR[1] * (8.5 + age * 1.8);
+                p.position.set(bx + Math.sin(i * 2.1) * age * 0.5, 1.6 + age * 0.5, bz + Math.cos(i * 1.7) * age * 0.4);
+                p.scale.setScalar(1.5 + age * 1.3); p.material.opacity = 0.5 * (1 - age / 7);
+            });
+            H.beacons.forEach((b, i) => { const on = Math.sin(t * 7 + i * Math.PI) > 0; b.l.intensity = on ? 1.6 : 0; b.b.material.color.setHex(on ? 0xffb040 : 0x6a3a10); });
+            H.hills.visible = t >= 10.5;
+        }
+    });
+})();

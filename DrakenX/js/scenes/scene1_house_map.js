@@ -385,15 +385,15 @@ window.HouseMap = {
             gs.addItem('sfi_j35x'); gs.setFlag('sfiTaken', true);
             if (this._sfiMesh) this._sfiMesh.visible = false;
             V.speakSequence([
-                { speaker: 'lasse', text: 'Jag tar farsans förarinstruktion. Kapitel ett: Start. Kapitel två: Flygning. Kapitel tre: Landning... "skrivs vid tillfälle".' },
+                { speaker: 'lasse', text: 'Jag tar din farsas förarinstruktion. Kapitel ett: Start. Kapitel två: Flygning. Kapitel tre: Landning... "skrivs vid tillfälle".' },
                 { speaker: 'conny', text: 'Då får vi helt enkelt låta bli å landa tills han skrivit klart. Stoppa ner pärmen, Lasse!' }
             ]);
             return true;
         }
         if (hotspotId === 'pannrum_almanacka') {
             V.speakSequence([
-                { speaker: 'lasse', text: 'Farsans almanacka. Tisdagen den nittonde september är inringad med rödpenna, och bredvid står bara ett klockslag: noll fyra femton.' },
-                { speaker: 'conny', text: 'Kvart över fyra i morrn bitti? Samma tid som väckarklockan i hallen står på. Vad ska gubben upp å göra mitt i natten?' }
+                { speaker: 'conny', text: 'Farsans almanacka. Tisdan den nittonde september ä inringad me rödpenna, å breve står bara ett klockslag: noll fyra femton.' },
+                { speaker: 'lasse', text: 'Kvart över fyra i morgon bitti? Samma tid som väckarklockan i hallen står på. Vad ska din farsa upp och göra mitt i natten?' }
             ]);
             return true;
         }

@@ -274,6 +274,11 @@
         return a;
     }
     const SIT = { thigh: -1.5, knee: 1.5, arm: -0.35, elbow: -0.9 };
+    /** Sittande figur. seatH = sitsens höjd över golvet (0,48 ger fötterna i golvet på en vuxen). */
+    function seated(R, id, style, x, seatH, z, ry = 0, scale = 1, hotspot) {
+        const st = Object.assign({}, style, { pose: Object.assign({}, SIT, style && style.pose) });
+        return person(R, id, st, x, seatH - 0.9 * scale * ((style && style.heightScale) || 1), z, ry, scale, hotspot);
+    }
 
     /** Byt ut Lasse mot en annan spelbar figur (med egen väska) och göm Conny. */
     function playAs(R, gs, id, style) {
@@ -604,9 +609,10 @@
                     gs.companion.direction = start[2] || 'right';
                 }
                 if (def.pan) R.panLimits = { min: def.pan[0], max: def.pan[1] };
+                if (def.cam25 && mode === 'room') { R.cameraDistanceZ = def.cam25.dist || 8.2; R.cameraHeightY = def.cam25.height || 1.65; R.cameraLookY = def.cam25.lookY === undefined ? 1.32 : def.cam25.lookY; }
                 if (def.dust === false || mode !== 'room') R.dustEnabled = false;
                 this.fx = {};
-                this.t = 0; this._t0 = null;
+                this.t = 0; this._t0 = null; this._pendingDone = null;
                 def.build.call(this, R, gs);
                 if (mode === 'room') R.spawnMainActors(def.conny !== false && !def.playAs);
                 if (def.playAs) {
@@ -632,8 +638,9 @@
                 if (def.sequence && (def.always || !gs.getFlag(doneFlag))) {
                     const seq = typeof def.sequence === 'function' ? def.sequence.call(this, ctx) : def.sequence;
                     Vo.speakSequence(toLines(seq), () => {
-                        gs.setFlag(doneFlag);
-                        if (def.onDone) def.onDone.call(this, ctx);
+                        const fin = () => { gs.setFlag(doneFlag); if (def.onDone) def.onDone.call(this, ctx); };
+                        // minTime: låt bildberättandet gå klart även om replikerna tar slut fort (eller rösten är avstängd)
+                        if (def.minTime && !window.__FAST && this.t < def.minTime) this._pendingDone = fin; else fin();
                     });
                     return;
                 }
@@ -648,6 +655,7 @@
                 this.t = (ts - this._t0) * 0.001;          // sekunder sedan scenen började
                 this._cam(this.t);
                 if (def.update) def.update.call(this, dt, this.t);
+                if (this._pendingDone && this.t >= def.minTime) { const f = this._pendingDone; this._pendingDone = null; f(); }
             },
             onInteract(id, verb, item) {
                 const ctx = makeCtx();
@@ -668,6 +676,6 @@
 
     window.GoTo = goTo;
     window.SceneKit = { T, mat, glow, px, put, box, cyl, ball, cone, canvasTexture, sign, painted, windowLit, makeCar, lampPost, hot, hotBox,
-        skyDome, glowSprite, puff, stars, person, SIT, makeScene, goTo, makeCtx, toLines, playAs, VOICES,
+        skyDome, glowSprite, puff, stars, person, seated, SIT, makeScene, goTo, makeCtx, toLines, playAs, VOICES,
         tree, bush, table, chair, armchair, rug, framed, flag, waveFlag, column, makeDraken, makeTunnan };
 })();

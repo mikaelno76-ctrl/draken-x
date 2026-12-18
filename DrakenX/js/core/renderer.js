@@ -106,6 +106,7 @@ window.Renderer = {
         // Mellansekvenser kan ha ändrat brännvidd, rumsgräns och dammkorn – återställ inför nästa rum
         if (this.camera.fov !== 34) { this.camera.fov = 34; this.camera.updateProjectionMatrix(); }
         this.panLimits = { min: -4.2, max: 4.2 };
+        this.cameraDistanceZ = 8.2; this.cameraHeightY = 1.65; this.cameraLookY = 1.32;
         this.dustEnabled = true;
         this.roomGroup.position.set(0, 0, 0);
     },
@@ -121,6 +122,25 @@ window.Renderer = {
     viewportToRoomX(viewportX) {
         const panOffsetPx = (this.cameraPanX / 6.8) * 640;
         return viewportX + panOffsetPx;
+    },
+
+    /** Klick i 3D-vyn -> rumskoordinater för gång: strålen mot golvet, så att figuren går dit man pekar oavsett kamera. */
+    viewportToRoom(viewportX, viewportY) {
+        if (!this.camera || !this.raycaster) return { x: this.viewportToRoomX(viewportX), y: viewportY };
+        this.mouse.x = (viewportX / 1280) * 2 - 1;
+        this.mouse.y = -(viewportY / 760) * 2 + 1;
+        this.raycaster.setFromCamera(this.mouse, this.camera);
+        const o = this.raycaster.ray.origin, d = this.raycaster.ray.direction;
+        const zMin = ((510 - 585) / 180) * 2.1, zMax = ((715 - 585) / 180) * 2.1;
+        let wx, wz;
+        if (d.y < -0.01) {
+            const t = -o.y / d.y;
+            wx = o.x + d.x * t; wz = o.z + d.z * t;
+        } else { wz = zMin - 1; }
+        if (wz < zMin && d.z < -0.01) { const t = (zMin - o.z) / d.z; wx = o.x + d.x * t; wz = zMin; }   // klick på väggen: gå till bakkanten rakt nedanför
+        if (wz > zMax) wz = zMax;
+        if (!Number.isFinite(wx)) return { x: this.viewportToRoomX(viewportX), y: viewportY };
+        return { x: 640 + (wx / 6.8) * 640, y: 585 + (wz / 2.1) * 180 };
     },
 
     buildStandardRoom(options = {}) {
@@ -532,7 +552,7 @@ window.Renderer = {
             );
             this.cameraPanX += (this.targetCameraPanX - this.cameraPanX) * 0.10;
             this.camera.position.set(this.cameraPanX, this.cameraHeightY, this.cameraDistanceZ);
-            this.camera.lookAt(this.cameraPanX, 1.32, 0);
+            this.camera.lookAt(this.cameraPanX, this.cameraLookY === undefined ? 1.32 : this.cameraLookY, 0);
 
             let faceYaw = gs.player.direction === 'left' ? -0.65 : gs.player.direction === 'right' ? 0.65 : 0;
             const conny = this.connyActor;
