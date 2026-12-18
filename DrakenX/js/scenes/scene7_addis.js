@@ -52,6 +52,7 @@
         ambience: 'hall',
         onEnter(c) {
             window.SceneKitEnsureBag(c.gs);
+            if (c.has('selassie_amulett') && c.flag('addisAte') && !c.flag('addisLeft')) { this._depart(c); return true; }
             if (c.flag('addisIntro')) return true;
             c.set('addisIntro');
             c.seq([['berattare', 'Onsdag eftermiddag, Addis Abeba. Marskalken hade hållit ord: på flygfältet väntade en svart limousin, och i Jubileumspalatset väntade Hans Kejserliga Majestät Haile Selassie den förste på två pojkar med sot i ansiktet.'],
@@ -104,6 +105,15 @@
             hot(dk, 'dorr_kok', 'Dörren till palatsköket', -7.4, 'left', 600);
             const dg = box(room, 1.6, 2.8, 0.12, 8.3, 1.4, -4.0, mat(0x4a2a1a, 0.6)); box(room, 1.2, 2.2, 0.14, 8.3, 1.4, -3.98, glow(0xf0a868)); sign(room, 'TRÄDGÅRDEN', 1.3, 0.22, 8.3, 3.0, -3.9, { bg: '#d4af37', fg: '#2a1a10', font: 50, border: false, lit: true });
             hot(dg, 'dorr_tradgard', 'Dörren ut till trädgården', 7.5, 'right', 600);
+        },
+        afterSpawn(R, gs) {
+            this._depart = (c) => {
+                c.set('addisLeft');
+                c.seq([['conny', 'LASSE! Där ä du! Dä rör sej i magen! Dunderböna slår volter! Vi måste upp i lufta NU!'],
+                       ['lasse', 'Ers Majestät, tack för allt! Vi måste lyfta innan det händer något i ert palats!'],
+                       ['kejsare', 'Flyg väl, mina unga vänner. Var hövliga när ni kommer fram, även mot dem som inte förtjänar det. Det förvirrar dem. Och hälsa Katanga att världen ser på.'],
+                       ['berattare', 'Med dunderbönorna bubblande i buken dundrade Conny söderut genom natten. Och långt uppe i norr lyfte allt som Sverige hade som kunde flyga.']], () => c.go('scene4_katanga'));
+            };
         },
         interact(c, id, verb, item) {
             const fx = this.fx, act = ACT.includes(verb);
@@ -172,11 +182,7 @@
             case 'dorr_kok': if (!phoned) { c.say('hovmastare', 'Köket kan vänta, unge herre. Telefonen kan det inte.'); return true; } c.go('scene7_kok', 'tron'); return true;
             case 'dorr_tradgard':
                 if (!ate) { c.say('hovmastare', 'Trädgården visas efter måltiden, unge herre. Hans Majestät håller på ordningen: först maten, sedan skönheten.'); return true; }
-                if (c.has('selassie_amulett')) {
-                    c.seq([['conny', 'LASSE! Nu! Planet! Dunderböna slår volter!'], ['lasse', 'Ers Majestät, tack för allt! Vi måste lyfta innan det händer något i ert palats!'], ['kejsare', 'Flyg väl, mina unga vänner. Och hälsa Katanga att världen ser på.'],
-                           ['berattare', 'Med dunderbönorna bubblande i buken dundrade Conny söderut i natten. Och bakom dem, långt uppe i norr, lyfte allt som Sverige hade som kunde flyga.']], () => c.go('scene4_katanga'));
-                    return true;
-                }
+                if (c.has('selassie_amulett')) { this._depart(c); return true; }
                 c.go('scene7_tradgard', 'tron'); return true;
             }
             return false;

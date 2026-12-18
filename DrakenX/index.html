@@ -44,21 +44,29 @@
                 <option value="scene2_shell">Scen 2: Shell-macken (natt)</option>
                 <option value="scene2_centrum">Scen 2: Stora Torget, Linköping</option>
                 <option value="scene2_verkstad">Scen 2: Bultens verkstad</option>
-                <option value="scene3_hangar">Scen 3: Berghangaren — Tors Vrede</option>
-                <option value="scene5_amalienborg">Vardag: Prinsessan, Amalienborg</option>
-                <option value="scene5_harpsund">Vardag: Tage Erlander, Harpsund</option>
-                <option value="scene5_ambassad">Vardag: Ambassadörens flickvän, Bryssel</option>
-                <option value="scene5_brysselkvall">Vardag: Bryssel på kvällen (DAG)</option>
-                <option value="scene5_ovala">Vardag: JFK, Ovala rummet</option>
-                <option value="scene4_harpsund">Epilog: Harpsund</option>
-                <option value="scene4_nordsjon">Akt III: Cockpit över Nordsjön</option>
-                <option value="scene4_bryssel">Akt III: Cockpit över Bryssel (rökskrift)</option>
-                <option value="scene4_fantomer">Akt IV: Phantomplanen (radion)</option>
-                <option value="scene4_belgrad">Akt IV: Belgrad, Titos trädgård</option>
-                <option value="scene4_medelhavet">Akt V: Medelhavet (ajvar)</option>
-                <option value="scene4_addis">Akt V: Addis Abeba, kejsarpalatset</option>
-                <option value="scene4_katanga">Akt VI: Katanga, hovern</option>
-                <option value="scene4_gransen">Akt VII: Nordrhodesias gräns</option>
+                <option value="scene3_hangar">Kap 3: Berghangaren — Tors Vrede</option>
+                <option value="scene3_start">Kap 3: Starten 04.15 (mellansekvens)</option>
+                <option value="scene5_amalienborg">Kap 4: Prinsessan på Amalienborg</option>
+                <option value="scene5_kampmann">Kap 4: Statsminister Kampmann (mellansekvens)</option>
+                <option value="scene5_harpsund">Kap 5: Tage Erlander, Harpsund i regn</option>
+                <option value="scene5_harpsund_inne">Kap 5: Harpsund, telefonen och äppelskålen</option>
+                <option value="scene4_nordsjon">Kap 5: Vilse över Nordsjön (mellansekvens)</option>
+                <option value="scene5_ambassad">Kap 6: June och Walter, residenset i Bryssel</option>
+                <option value="scene5_brysselkvall">Kap 6: Grand-Place i skymningen (DAG)</option>
+                <option value="scene4_bryssel">Kap 6: Rökskriften från luften (mellansekvens)</option>
+                <option value="scene5_ovala">Kap 7: JFK i Ovala rummet</option>
+                <option value="scene4_fantomer">Kap 7: Phantomplanen (mellansekvens)</option>
+                <option value="scene4_belgrad">Kap 8: Belgrad, flygfältet och Dragan</option>
+                <option value="scene6_terrass">Kap 8: Marskalk Titos fest</option>
+                <option value="scene6_kok">Kap 8: Milicas kök</option>
+                <option value="scene4_medelhavet">Kap 9: Medelhavet (cockpit)</option>
+                <option value="scene4_addis">Kap 9: Addis Abeba, tronsalen</option>
+                <option value="scene7_kok">Kap 9: Palatsköket</option>
+                <option value="scene7_tradgard">Kap 9: Trädgården i skymningen</option>
+                <option value="scene4_katanga">Kap 10: Katanga (cockpit)</option>
+                <option value="scene8_lotteri">Kap 11: Polislotteriet (mellansekvens)</option>
+                <option value="scene4_gransen">Kap 11: Gränsen (kvarterspolis Johansson)</option>
+                <option value="scene8_epilog">Epilog</option>
             </select>
         </div>
     </header>
@@ -82,6 +90,7 @@
                         <span><strong>3D-MOTOR:</strong> Three.js WebGL (Komplett 1961-Villa, Märklin-tågbana, Mörkrum, Gillestuga & Taxen Sputnik)</span>
                         <span><strong>RÖSTMOTOR:</strong> Flerspråkig Dialekt-TTS & WebAudio Syntetisator</span>
                         <span><strong>SPELSTIL:</strong> Klassiskt Peka & Klicka (LucasArts SCUMM-stil)</span>
+                        <span><strong>OMFATTNING:</strong> Elva kapitel, från villan i Linköping till Katanga och hem igen. Spelet sparar av sig självt.</span>
                     </div>
                     <button id="btn-launch-game" class="launch-button">FÄLL NER VISIRET & STARTA PROLOGEN (1961)</button>
                     <button id="btn-continue-game" class="launch-button launch-secondary" style="display:none">FORTSÄTT DÄR DU SLUTADE</button>
@@ -123,5 +132,7 @@
     <script src="js/scenes/scene5_ovala.js"></script>
     <script src="js/scenes/scene6_belgrad.js"></script>
     <script src="js/scenes/scene7_addis.js"></script>
+    <script src="js/scenes/scene8_slut.js"></script>
+    <script src="js/scenes/mal.js"></script>
 </body>
 </html>
