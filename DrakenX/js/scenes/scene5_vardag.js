@@ -1,469 +1,559 @@
 /**
  * ============================================================================
- * DRAKEN X — VARDAGSKAPITLET (första utkast)
+ * DRAKEN X — VARDAGSKAPITLEN, DEL 1: KÖPENHAMN
  *
- * Medan Lasse och Conny dånar fram i Tors Vrede spelar man istället tre andra
- * människor mitt i en alldeles vanlig dag. Sysslor ska bockas av, sedan vänds
- * världen upp och ner:
- *   scene5_amalienborg  En (påhittad) dansk prinsessa på Amalienborg
- *   scene5_harpsund     Statsminister Tage Erlander på Harpsund
- *   scene5_ovala        President John F. Kennedy i Ovala rummet
- * Alla tre skildras med värme och respekt. Detaljerna är ett utkast att faktagranska.
+ * Efter starten spelar man inte grabbarna. Man spelar människor mitt i en helt
+ * vanlig dag, tills två sextonåringar i ett lånat jaktplan vänder upp och ner
+ * på den:
+ *   scene5_amalienborg  En (påhittad, namnlös) ung dansk prinsessa en tidig
+ *                       morgon: fem småsysslor, sedan ljudbangen över Strøget,
+ *                       och efterspelet bland glasskärvorna.
+ *   scene5_kampmann     Mellansekvens: statsminister Kampmann, kaffet,
+ *                       nattskjortan och den röda telefonen.
+ *
+ * Filen delar också ut en liten rumsverktygslåda (window.Vardag) som Harpsund,
+ * Bryssel och Ovala rummet bygger med. Verkliga personer (Kampmann, Erlander,
+ * Kennedy m.fl.) är framlidna och skildras med värme: det är situationen som
+ * är komisk, inte människorna.
  * ============================================================================
  */
 (function () {
     'use strict';
     const K = window.SceneKit;
     const T = THREE;
-    const { mat, glow, px, put, box, cyl, ball, canvasTexture, sign, skyDome, glowSprite, person, makeScene, hot } = K;
+    const { mat, glow, px, put, box, cyl, ball, cone, canvasTexture, sign, painted, hot, hotBox, glowSprite, puff, person, seated, makeDraken, makeScene } = K;
 
-    const GRADE = (e) => ({ exposure: e, bloom: 0.35, bloomThreshold: 0.9, vignette: 0.38, saturation: 1.1, shadowTint: [0.92, 0.97, 1.08], highTint: [1.1, 1.0, 0.88] });
     const ACT = ['ANVÄND', 'PLOCKA UPP', 'ÖPPNA', 'PRATA MED'];
+    const GRADE = (e, o) => Object.assign({ exposure: e, bloom: 0.4, bloomThreshold: 0.9, vignette: 0.38, saturation: 1.1, shadowTint: [0.92, 0.97, 1.08], highTint: [1.1, 1.0, 0.88] }, o || {});
 
-    // Gemensam rumsbas: golv, bakvägg, ljus
-    function hall(R, o) {
+    // ------------------------------------------------------------------
+    // Rumsverktyg
+    // ------------------------------------------------------------------
+    function texParquet(c1 = '#8a5a34', c2 = '#74482a') {
+        const t = canvasTexture(256, 256, (g, w, h) => {
+            g.fillStyle = c1; g.fillRect(0, 0, w, h);
+            for (let y = -1; y < 9; y++) for (let x = -1; x < 9; x++) {
+                g.save(); g.translate(x * 32 + (y % 2) * 16, y * 32); g.rotate(((x + y) % 2 ? 1 : -1) * Math.PI / 4);
+                g.fillStyle = Math.random() > 0.5 ? c1 : c2; g.globalAlpha = 0.55 + Math.random() * 0.45; g.fillRect(-21, -6, 42, 12);
+                g.globalAlpha = 0.35; g.strokeStyle = '#2a1a0e'; g.strokeRect(-21, -6, 42, 12); g.restore();
+            }
+        });
+        t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(16, 8);
+        return t;
+    }
+    function texDamask(bg, fg) {
+        const t = canvasTexture(128, 128, (g, w, h) => {
+            g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.globalAlpha = 0.5;
+            const motif = (x, y) => { g.beginPath(); g.ellipse(x, y, 9, 18, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(x - 14, y + 8, 5, 10, 0.6, 0, 7); g.fill(); g.beginPath(); g.ellipse(x + 14, y + 8, 5, 10, -0.6, 0, 7); g.fill(); g.beginPath(); g.arc(x, y - 24, 4, 0, 7); g.fill(); };
+            motif(32, 40); motif(96, 104); motif(96, -24); motif(-32, 104); motif(160, 104);
+        });
+        t.wrapS = t.wrapT = T.RepeatWrapping;
+        return t;
+    }
+    /**
+     * Rum: golv, bakvägg (z = -5), bröstpanel, taklist och ljus.
+     * o: floorTex | floor (färg), wallTex [tex, rx, ry] | wall (färg), panel, hemi, key, keyI, hemiI, cornice
+     */
+    function interior(R, o) {
         const room = R.roomGroup;
-        room.add(new T.HemisphereLight(o.hemi || 0xfff0d8, o.ground || 0x6a5036, o.hemiI || 1.0));
-        const key = new T.DirectionalLight(o.key || 0xffe6c0, o.keyI || 1.2);
-        key.position.set(-4, 9, 6); key.castShadow = true;
-        key.shadow.camera.left = -12; key.shadow.camera.right = 12; key.shadow.camera.top = 9; key.shadow.camera.bottom = -6;
+        room.add(new T.HemisphereLight(o.hemi || 0xfff0d8, o.ground || 0x6a5036, o.hemiI === undefined ? 0.85 : o.hemiI));
+        const key = new T.DirectionalLight(o.key || 0xffe6c0, o.keyI === undefined ? 1.0 : o.keyI);
+        key.position.set(o.keyX === undefined ? -4 : o.keyX, 9, 7); key.castShadow = true;
+        key.shadow.camera.left = -12; key.shadow.camera.right = 12; key.shadow.camera.top = 9; key.shadow.camera.bottom = -6; key.shadow.mapSize.set(1024, 1024);
         room.add(key);
-        const floor = new T.Mesh(new T.PlaneGeometry(40, 20), o.floorMat || mat(o.floor, 0.6, 0.1));
+        const fm = o.floorTex ? new T.MeshStandardMaterial({ map: o.floorTex, roughness: o.floorRough || 0.5, metalness: 0.05 }) : mat(o.floor || 0x8a5a3a, 0.6, 0.1);
+        const floor = new T.Mesh(new T.PlaneGeometry(40, 20), fm);
         floor.rotation.x = -Math.PI / 2; floor.position.z = -2; floor.receiveShadow = true; room.add(floor);
-        box(room, 40, 9, 0.3, 0, 4.5, -5.2, mat(o.wall, 0.9));
-        if (o.panel) box(room, 40, 1.6, 0.12, 0, 0.8, -5.0, mat(o.panel, 0.7));
+        let wm;
+        if (o.wallTex) { const t = o.wallTex[0]; t.repeat.set(o.wallTex[1] || 14, o.wallTex[2] || 4); wm = new T.MeshStandardMaterial({ map: t, roughness: 0.92 }); }
+        else wm = mat(o.wall || 0xd8c898, 0.92);
+        const wall = new T.Mesh(new T.PlaneGeometry(40, 9), wm); wall.position.set(0, 4.5, -5.05); wall.receiveShadow = true; room.add(wall);
+        if (o.panel) { box(room, 40, 1.3, 0.1, 0, 0.65, -5.0, mat(o.panel, 0.7)); box(room, 40, 0.08, 0.16, 0, 1.33, -4.97, mat(o.panelTrim || o.panel, 0.5)); box(room, 40, 0.22, 0.14, 0, 0.11, -4.96, mat(o.panelTrim || o.panel, 0.6)); }
+        if (o.cornice !== false) box(room, 40, 0.3, 0.3, 0, 6.6, -4.9, mat(o.cornice || 0xf2ead8, 0.8)).castShadow = false;
         return room;
     }
-    function windowSky(room, x, y, w, h, stops) {
-        const tex = canvasTexture(16, 128, (g, ww, hh) => { const gr = g.createLinearGradient(0, 0, 0, hh); stops.forEach(([p, c]) => gr.addColorStop(p, c)); g.fillStyle = gr; g.fillRect(0, 0, ww, hh); });
-        const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, fog: false }));
-        m.position.set(x, y, -5.0); room.add(m);
-        const f = mat(0xefe6d0, 0.7);
-        box(room, w + 0.3, 0.15, 0.25, x, y + h / 2, -4.95, f); box(room, w + 0.3, 0.15, 0.25, x, y - h / 2, -4.95, f);
-        box(room, 0.15, h, 0.25, x - w / 2, y, -4.95, f); box(room, 0.15, h, 0.25, x + w / 2, y, -4.95, f);
-        box(room, 0.08, h, 0.2, x, y, -4.95, f); box(room, w, 0.08, 0.2, x, y, -4.95, f);
+    /** Målad utsikt bakom fönstren. */
+    function backdrop(room, w, h, x, y, z, draw, res = 512) {
+        const m = painted(room, w, h, x, y, z, draw, { glow: true, res });
+        m.userData.noContact = true;
         return m;
     }
-    // Plan som flyger förbi bakom fönstret (siluett)
-    function flyer(room, y, z) {
-        const g = new T.Group(); const m = mat(0x2a2f36, 0.5, 0.2);
-        const f = new T.Mesh(new T.CylinderGeometry(0.28, 0.22, 3.2, 10), m); f.rotation.z = Math.PI / 2; g.add(f);
-        box(g, 0.9, 0.05, 3.0, 0.1, 0, 0, m); box(g, 0.5, 0.7, 0.05, -1.5, 0.35, 0, m);
-        g.position.set(-14, y, z); g.visible = false; room.add(g); return g;
+    /**
+     * Högt fönster i bakväggen: hål i väggen fejkas med utsikten bakom en mörk nisch.
+     * Returnerar { panes, group }. Rutorna är egna maskor så att de kan spricka.
+     */
+    function tallWindow(room, x, sill, w, h, o = {}) {
+        const g = new T.Group(), frame = mat(o.frame || 0xf2ead8, 0.6), nx = o.nx || 2, ny = o.ny || 4, panes = [];
+        // utsikten: ett utsnitt av en gemensam canvas eller en egen yta
+        if (o.view) { const v = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: o.view, fog: false })); v.position.set(0, h / 2, -0.02); g.add(v); }
+        box(g, w + 0.36, 0.16, 0.3, 0, h + 0.08, 0.06, frame); box(g, w + 0.5, 0.14, 0.42, 0, -0.07, 0.1, frame);
+        [-1, 1].forEach(s => box(g, 0.16, h + 0.2, 0.3, s * (w / 2 + 0.08), h / 2, 0.06, frame));
+        for (let i = 1; i < nx; i++) box(g, 0.07, h, 0.1, -w / 2 + i * w / nx, h / 2, 0.06, frame).castShadow = false;
+        for (let j = 1; j < ny; j++) box(g, w, 0.06, 0.1, 0, j * h / ny, 0.06, frame).castShadow = false;
+        const glass = new T.MeshStandardMaterial({ color: 0xcfe6f4, transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.3 });
+        for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+            const p = new T.Mesh(new T.PlaneGeometry(w / nx - 0.08, h / ny - 0.07), glass.clone());
+            p.position.set(-w / 2 + (i + 0.5) * w / nx, (j + 0.5) * h / ny, 0.07); g.add(p); panes.push(p);
+        }
+        if (o.curtain) [-1, 1].forEach(s => {
+            const c = box(g, 0.55, h + 0.5, 0.16, s * (w / 2 + 0.42), h / 2 + 0.1, 0.22, mat(o.curtain, 0.85));
+            for (let k = 0; k < 3; k++) box(g, 0.05, h + 0.5, 0.18, s * (w / 2 + 0.25 + k * 0.17), h / 2 + 0.1, 0.24, mat(o.curtainDark || o.curtain, 0.9)).castShadow = false;
+            c.userData.curtain = s;
+        });
+        if (o.curtain) box(g, w + 1.5, 0.28, 0.3, 0, h + 0.42, 0.24, mat(o.pelmet || o.curtain, 0.7));
+        // blänk i glaset (försvinner när rutorna spricker)
+        const sheen = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: sheenTex(), transparent: true, opacity: 0.5, depthWrite: false, fog: false }));
+        sheen.position.set(0, h / 2, 0.075); g.add(sheen);
+        g.position.set(x, sill, -4.98);
+        room.add(g);
+        return { group: g, panes, x, sill, w, h, sheen };
+    }
+    let _sheen = null;
+    function sheenTex() {
+        if (!_sheen) _sheen = canvasTexture(64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); const gr = g.createLinearGradient(0, h, w, 0); gr.addColorStop(0.3, 'rgba(255,255,255,0)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.35)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.05)'); gr.addColorStop(0.62, 'rgba(255,255,255,0.22)'); gr.addColorStop(0.7, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+        return _sheen;
+    }
+    /** Sprucket fönster: de flesta rutor försvinner, några hänger kvar som taggiga skärvor, och sprickor strålar ut. */
+    function shatter(win, keep = 0.25) {
+        if (win.broken) return; win.broken = true;
+        if (win.sheen) win.sheen.visible = false;
+        const cr = new T.Mesh(new T.PlaneGeometry(win.w, win.h), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, map: canvasTexture(128, 256, (g, w, h) => {
+            g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 1.4;
+            for (let k = 0; k < 3; k++) { const cx = Math.random() * w, cy = Math.random() * h; for (let i = 0; i < 9; i++) { const a = Math.random() * 6.283, r = 20 + Math.random() * 70; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r * 0.5 + (Math.random() - 0.5) * 8, cy + Math.sin(a) * r * 0.5 + (Math.random() - 0.5) * 8); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.stroke(); } }
+            // hålen: mörkare, taggiga fält där glaset är borta
+            g.fillStyle = 'rgba(20,24,34,0.28)';
+            for (let k = 0; k < 4; k++) { const cx = Math.random() * w, cy = Math.random() * h; g.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, r = 12 + Math.random() * 26; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.closePath(); g.fill(); }
+        }) }));
+        cr.position.set(0, win.h / 2, 0.08); win.group.add(cr);
+        win.panes.forEach(p => {
+            if (Math.random() > keep) { p.visible = false; return; }
+            const s = new T.Shape(); const a = p.geometry.parameters.width / 2, b = p.geometry.parameters.height / 2;
+            s.moveTo(-a, -b); s.lineTo(a * (Math.random() - 0.2), -b); s.lineTo(-a * 0.2, b * (Math.random() * 0.8)); s.lineTo(-a, b * (0.2 + Math.random() * 0.8)); s.closePath();
+            p.geometry = new T.ShapeGeometry(s); p.material.opacity = 0.35;
+            if (Math.random() > 0.5) p.scale.x = -1;
+        });
+    }
+    /** Liten hund av klot: kropp, huvud, öron, svans som viftar (userData.tail). */
+    function makeDog(col = 0xd8b070, ear = 0x8a5a30) {
+        const d = new T.Group(), m = mat(col, 0.9), em = mat(ear, 0.9), bl = mat(0x15110e, 0.5);
+        const body = ball(d, 0.2, 0, 0.26, 0, m); body.scale.set(1.5, 0.85, 0.9);
+        const head = new T.Group(); ball(head, 0.15, 0, 0, 0, m); const sn = ball(head, 0.08, 0.13, -0.03, 0, m); sn.scale.set(1.2, 0.8, 0.8);
+        ball(head, 0.03, 0.22, -0.02, 0, bl); [-1, 1].forEach(s => { ball(head, 0.022, 0.1, 0.05, s * 0.07, bl); const e = ball(head, 0.07, -0.03, 0.06, s * 0.13, em); e.scale.set(0.7, 1.3, 0.4); });
+        head.position.set(0.3, 0.42, 0); d.add(head);
+        [[0.18, 0.09], [0.18, -0.09], [-0.2, 0.09], [-0.2, -0.09]].forEach(([x, z]) => cyl(d, 0.035, 0.03, 0.18, x, 0.09, z, m, 6));
+        const tail = cyl(d, 0.02, 0.03, 0.22, -0.32, 0.4, 0, m, 6); tail.rotation.z = 0.7;
+        d.userData = { head, tail, body };
+        d.traverse(o => { if (o.isMesh) o.castShadow = true; });
+        return d;
+    }
+    /** Kristallkrona: arm, ljus och prismor. userData.swing styr gungningen. */
+    function chandelier(room, x, y, z, n = 8) {
+        const g = new T.Group(), brass = mat(0xd4af37, 0.3, 0.6);
+        cyl(g, 0.015, 0.015, 1.4, 0, 0.9, 0, brass, 5).castShadow = false;
+        ball(g, 0.14, 0, 0.1, 0, brass).castShadow = false;
+        for (let i = 0; i < n; i++) {
+            const a = i / n * Math.PI * 2, r = 0.62;
+            const arm = cyl(g, 0.012, 0.012, r, Math.cos(a) * r / 2, 0.05, Math.sin(a) * r / 2, brass, 4); arm.rotation.z = Math.PI / 2; arm.rotation.y = -a; arm.castShadow = false;
+            ball(g, 0.045, Math.cos(a) * r, 0.2, Math.sin(a) * r, glow(0xfff2c8)).castShadow = false;
+            const pr = cone(g, 0.035, 0.16, Math.cos(a) * r, -0.08, Math.sin(a) * r, mat(0xe8f4ff, 0.05, 0.3, { transparent: true, opacity: 0.7 }), 4); pr.rotation.x = Math.PI; pr.castShadow = false;
+        }
+        const halo = glowSprite(0xffe9b0, 2.6, 0.35); halo.position.y = 0.15; g.add(halo);
+        const l = new T.PointLight(0xffe2a8, 0.55, 12); l.position.y = 0.1; g.add(l);
+        g.position.set(x, y, z); room.add(g);
+        return g;
+    }
+    /** Tavla med guldram: draw ritar motivet. */
+    function picture(room, x, y, w, h, draw, z = -4.98) {
+        const g = new T.Group();
+        box(g, w + 0.22, h + 0.22, 0.08, 0, 0, 0, mat(0xc9a23a, 0.35, 0.6));
+        const p = painted(g, w, h, 0, 0, 0.05, draw, { res: 128 });
+        g.position.set(x, y, z); room.add(g);
+        return g;
     }
 
-    // Sysslor: markerar en klar, räknar och kör finalen när allt är gjort
+    /**
+     * Sysslor: this.chores[id] = { who, look, again, needs, notyet, item, noitem, lines, fx }.
+     * När alla är klara körs finale en gång.
+     */
     function chores(prefix, total, finale) {
         return function (c, id, verb, item) {
-            const spec = this.chores[id];
+            const spec = this.chores && this.chores[id];
             if (!spec) return false;
-            if (!ACT.includes(verb)) { c.say(spec.who, spec.look || 'Det där hör till dagens sysslor. Jag borde ta itu med det.'); return true; }
             const flag = prefix + '_' + id;
+            if (!ACT.includes(verb)) { c.say(spec.who, c.flag(flag) ? spec.again : (spec.look || 'Det där hör till dagens sysslor.')); return true; }
             if (c.flag(flag)) { c.say(spec.who, spec.again); return true; }
             if (spec.needs && !c.flag(prefix + '_' + spec.needs)) { c.say(spec.who, spec.notyet); return true; }
+            if (spec.item && !(c.has(spec.item))) { c.say(spec.who, spec.noitem); return true; }
+            if (spec.item) c.take(spec.item);
             c.set(flag);
             if (spec.fx) spec.fx.call(this, c);
-            const n = (c.gs.flags[prefix + 'Count'] || 0) + 1;
-            c.gs.flags[prefix + 'Count'] = n;
+            const n = c.inc(prefix + 'Count');
             c.seq(spec.lines, () => {
                 if (n >= total && !c.flag(prefix + 'Finale')) { c.set(prefix + 'Finale'); finale.call(this, c); }
             });
             return true;
         };
     }
-    function todo(c, prefix, total) { return (c.gs.flags[prefix + 'Count'] || 0) + '/' + total; }
+
+    window.Vardag = { GRADE, ACT, texParquet, texDamask, interior, backdrop, tallWindow, shatter, makeDog, chandelier, picture, chores };
 
     // ==================================================================
-    // 1. AMALIENBORG — prinsessans förmiddag
+    // 1. AMALIENBORG — prinsessans morgon
     // ==================================================================
     const P = 'amal';
+    const PRINCESS = { kind: 'woman', dress: 'long', jacketColor: 0x7fa8d8, skirtColor: 0x6f98c8, hairColor: 0xd8b878, hairStyle: 'bob', band: 0xf2efe6, apron: false, pearls: false, heightScale: 0.98, eyeColor: 0x4a7ab0 };
+    const MORTENSEN = { kind: 'woman', jacketColor: 0x2a2a32, skirtColor: 0x2a2a32, hairColor: 0xa8a8a4, hairStyle: 'updo', glasses: true, pearls: false, heightScale: 1.02 };
+
+    function slotsplads(g, w, h) {
+        const gr = g.createLinearGradient(0, 0, 0, h);
+        gr.addColorStop(0, '#6f8fc4'); gr.addColorStop(0.38, '#e8b48a'); gr.addColorStop(0.52, '#ffd9a0'); gr.addColorStop(0.56, '#b8a890');
+        g.fillStyle = gr; g.fillRect(0, 0, w, h);
+        // solen bakom palatset mitt emot
+        const sun = g.createRadialGradient(w * 0.62, h * 0.5, 4, w * 0.62, h * 0.5, 120); sun.addColorStop(0, 'rgba(255,244,200,1)'); sun.addColorStop(1, 'rgba(255,220,150,0)');
+        g.fillStyle = sun; g.fillRect(0, 0, w, h);
+        // palatset mitt emot: rokokofasad med fönsterrader och balustrad
+        g.fillStyle = '#8e8676'; g.fillRect(0, h * 0.36, w, h * 0.3);
+        g.fillStyle = '#7a7264'; g.fillRect(w * 0.36, h * 0.3, w * 0.28, h * 0.36);
+        g.fillStyle = '#5a5448'; g.fillRect(0, h * 0.345, w, 5);
+        for (let x = 6; x < w; x += 9) { g.fillStyle = '#6a6458'; g.fillRect(x, h * 0.33, 3, 8); }
+        for (let r = 0; r < 2; r++) for (let x = 10; x < w; x += 26) { g.fillStyle = Math.random() > 0.8 ? '#ffe2a0' : '#3d3a36'; g.fillRect(x, h * (0.41 + r * 0.11), 10, 17); }
+        // torget
+        g.fillStyle = '#8a8478'; g.fillRect(0, h * 0.66, w, h * 0.34);
+        for (let i = 0; i < 400; i++) { g.fillStyle = 'rgba(40,36,30,' + (0.05 + Math.random() * 0.1) + ')'; g.fillRect(Math.random() * w, h * 0.66 + Math.random() * h * 0.34, 5, 2); }
+        // ryttarstatyn mitt på torget
+        g.fillStyle = '#4a5a50'; g.fillRect(w * 0.47, h * 0.6, w * 0.06, h * 0.12);
+        g.beginPath(); g.ellipse(w * 0.5, h * 0.56, 22, 10, 0, 0, 7); g.fill(); g.fillRect(w * 0.488, h * 0.49, 9, 22); g.beginPath(); g.arc(w * 0.497, h * 0.48, 5, 0, 7); g.fill();
+        g.fillRect(w * 0.515, h * 0.52, 12, 6); g.fillRect(w * 0.47, h * 0.57, 3, 14); g.fillRect(w * 0.525, h * 0.57, 3, 14);
+    }
+
     makeScene({
-        id: 'scene5_amalienborg', fog: [0x2a2418, 0.01], grade: GRADE(2.0),
-        playAs: ['prinsessen', { kind: 'woman', jacketColor: 0x6a8fc0, hairColor: 0xd8b878, heightScale: 1.0 }],
-        starts: { default: [260, 640, 'right'] },
+        id: 'scene5_amalienborg', fog: [0x2a2418, 0.008], grade: GRADE(1.75, { bloom: 0.55, highTint: [1.14, 1.02, 0.86] }),
+        playAs: ['prinsessen', PRINCESS],
+        starts: { default: [330, 640, 'right'] },
+        ambience: 'garden',
         intro: [
-            { speaker: 'berattare', text: 'Amalienborg, Köpenhamn. Den femtonde september 1961, en onsdag? Ingen vet längre. Men klockan är halv tolv och dagen är precis så stillsam som en kunglig dag kan vara.' },
-            { speaker: 'prinsessen', text: 'Mor har bett mig sköta några småsaker före middagen. Pelargonierna, pianot, breven och Fido. I den ordningen, eller en annan. Det kommer ändå ingen att märka.' }
+            ['berattare', 'Amalienborg, Köpenhamn. Tisdagen den nittonde september 1961, kvart i sju på morgonen. Solen går upp bakom ryttarstatyn på Slotspladsen och hela hovet sover.'],
+            ['prinsessen', 'Utom jag. Jag har fem småsaker att sköta före frukost: mors pelargonier, skalorna, tackbreven, golvuret och Fido. Ingen har någonsin märkt om jag har gjort dem. Det är det som är så rogivande.']
         ],
         build(R, gs) {
-            const room = hall(R, { floor: 0x8a5a3a, wall: 0xd8c898, panel: 0x6a4a2a, hemi: 0xfff0d0, key: 0xffe2b0 });
-            this.fx.win = windowSky(room, 0.2, 3.4, 4.4, 3.0, [[0, '#7aa8d8'], [1, '#cfe0ee']]);
-            this.fx.plane = flyer(room, 3.5, -4.6);
-            // Gardiner och kristallkrona
-            [-2.4, 2.8].forEach(x => box(room, 0.7, 3.6, 0.3, x, 3.3, -4.8, mat(0x8a1a22, 0.8)));
-            const chand = ball(room, 0.45, 0.2, 6.6, -2, glow(0xfff0c0)); this.fx.chand = chand;
-            cyl(room, 0.02, 0.02, 1.6, 0.2, 7.5, -2, mat(0x333333, 0.5));
-            // Tavlor
-            [-5, 5.5].forEach((x, i) => { box(room, 1.3, 1.7, 0.1, x, 3.4, -5.0, mat(0xd4af37, 0.4, 0.5)); box(room, 1.1, 1.5, 0.12, x, 3.4, -4.95, mat(i ? 0x2a4a3a : 0x3a2a4a, 0.9)); });
-            // Pelargoner (syssla 1)
-            const pot = box(room, 1.6, 0.5, 0.5, -2.8, 0.7, -4.3, mat(0xb06a3a, 0.8));
-            this.fx.flowers = [];
-            for (let i = 0; i < 5; i++) { const f = ball(room, 0.3, -3.4 + i * 0.35, 1.2, -4.3, mat(0xd23a4a, 0.8)); f.scale.y = 0.7; this.fx.flowers.push(f); }
-            hot(pot, 'pelargoner', 'Mors pelargoner', -2.8);
-            // Piano (syssla 2)
-            const piano = box(room, 2.6, 1.5, 1.2, 3.8, 0.75, -3.6, mat(0x15110e, 0.2, 0.4));
-            box(room, 2.4, 0.08, 0.5, 3.8, 1.2, -2.95, mat(0xf0ead8, 0.6));
-            hot(piano, 'piano', 'Flygeln', 3.8);
-            // Skrivbord (syssla 3)
-            const desk = box(room, 2.0, 1.0, 1.0, -0.2, 0.5, -3.8, mat(0x5a3a1a, 0.5, 0.1));
-            box(room, 0.7, 0.04, 0.5, -0.2, 1.03, -3.8, mat(0xf4f0e0, 0.9));
-            hot(desk, 'brev', 'Skrivbordet med breven', -0.2);
-            // Hund + korg (syssla 4)
-            const dog = new T.Group();
-            ball(dog, 0.28, 0, 0.28, 0, mat(0xc89a5a, 0.9)); ball(dog, 0.17, 0.3, 0.42, 0, mat(0xc89a5a, 0.9)); box(dog, 0.1, 0.1, 0.1, 0.44, 0.38, 0, mat(0x222222));
-            dog.position.set(6.0, 0, -2.3); room.add(dog); this.fx.dog = dog;
-            const dogHit = box(room, 1.0, 0.8, 0.8, 6.0, 0.4, -2.3, mat(0xc89a5a, 0.9)); dogHit.material.transparent = true; dogHit.material.opacity = 0;
-            hot(dogHit, 'hund', 'Fido', 6.0);
-            // Klocka
-            const clock = box(room, 0.6, 1.4, 0.4, -6.0, 0.7, -4.3, mat(0x6a3a1a, 0.5));
-            hot(clock, 'klocka', 'Golvuret', -6.0);
-            this.chores = {
-                pelargoner: { who: 'prinsessen', again: 'De är redan så nöjda att de nästan hör hemma i Fredensborg.', lines: [
-                    ['prinsessen', 'Pelargonierna ska ha vatten varannan dag, mor säger. Utom när hon själv glömt det i en vecka.'],
-                    ['prinsessen', 'Så. De ser nästan tacksamma ut.']] },
-                piano: { who: 'prinsessen', again: 'Fader säger att musik ska man öva tills grannarna blir rörda. Eller flyttar.', lines: [
-                    ['prinsessen', 'Skalor. Tre gånger. Dur och moll. Pappa slår takten med foten i rummet intill och låtsas att han inte lyssnar.'],
-                    ['prinsessen', 'Sist ett litet stycke av Carl Nielsen. Det är ju ändå vårt.']] },
-                brev: { who: 'prinsessen', again: 'Breven är klara. Det finns alltid fler, men de får vänta till i morgon.', lines: [
-                    ['prinsessen', 'Tackbrev, fyra stycken. En skolklass i Odense har ritat Amalienborg med tolv fönster för lite.'],
-                    ['prinsessen', 'Jag skriver: Kære alle sammen, tusind tak. Och så klistrar jag på frimærket med fars profil. Han får en tunga för det.']] },
-                hund: { who: 'prinsessen', again: 'Fido har redan ätit. Han ser ändå uttråkat anklagande ut.', lines: [
-                    ['prinsessen', 'Fido! En kex, men inte två. Doktorn har sagt det.'],
-                    ['prinsessen', 'Han tittar som om jag hade lovat honom hela Jylland.']] },
-            };
-        },
-        interact: chores(P, 4, function (c) {
-            const fx = this.fx;
-            c.seq([
-                ['prinsessen', 'Så, det var det. Nu hinner jag stå i fönstret och se på vaktavlösningen, innan middagen.'],
-                ['berattare', 'Och då, ovanför Slotsholmen, hörs ett ljud som inte hör hemma i en kunglig förmiddag.']
-            ], () => {
-                fx.flyStart = fx.t || 0; fx.flyOn = true; fx.plane.visible = true;
-                c.seq([
-                    ['prinsessen', 'Vad i hela...?'],
-                    ['berattare', 'Ett litet, tjutande flygplan med svenska kokarder drar fram över Amalienborgs Slotsplads, så lågt att pelargonierna lägger sig ner. Kristallkronan sjunger. Fido gömmer sig under flygeln.'],
-                    ['prinsessen', 'Det flyger... upp och ner? Och där, i hytten, sitter två pojkar. Den ene ger mig en liten vinkning.'],
-                    ['prinsessen', 'Mor kommer att få en synkope. Och far, far kommer att vilja prova.']
-                ], () => { c.set('amalDone'); c.go('scene5_harpsund'); });
+            const dam = texDamask('#b9c4b4', '#a3b09e');
+            const room = interior(R, { floorTex: texParquet(), wallTex: [dam, 16, 5], panel: 0xe6e0cc, panelTrim: 0xc9a23a, hemi: 0xfff0d8, key: 0xffe2b8, keyI: 0.8, hemiI: 0.75 });
+            this.bangDone = gs.getFlag('amalBang');
+            // gryningsljus in genom fönstren
+            const dawn = new T.DirectionalLight(0xffc890, 0.7); dawn.position.set(3, 4, -9); room.add(dawn);
+            // utsikten och tre höga fönster
+            const view = canvasTexture(1024, 512, slotsplads);
+            const viewPart = (u0, u1) => { const t = view.clone(); t.needsUpdate = true; t.repeat.set(u1 - u0, 1); t.offset.set(u0, 0); return t; };
+            this.wins = [[-4.6, 0.0, 0.3], [0, 0.35, 0.65], [4.6, 0.7, 1.0]].map(([x, u0, u1]) =>
+                tallWindow(room, x, 0.75, 2.2, 4.6, { view: viewPart(u0, u1), curtain: 0x8a1a26, curtainDark: 0x6a1420, pelmet: 0xc9a23a, frame: 0xf4eedd }));
+            if (this.bangDone) this.wins.forEach(w => shatter(w));
+            hotBox(room, 2.3, 4.6, 0.5, 0, 3.0, -4.7, 'fonster', 'Fönstret mot Slotspladsen', 0, 'front', 590);
+            // speglar och tavlor mellan fönstren
+            this.pics = [
+                picture(room, -2.3, 3.6, 0.9, 1.3, (g, w, h) => { g.fillStyle = '#3a3040'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8c8a8'; g.beginPath(); g.ellipse(w / 2, h * 0.4, 18, 24, 0, 0, 7); g.fill(); g.fillStyle = '#7a1c2c'; g.fillRect(w * 0.2, h * 0.62, w * 0.6, h * 0.4); }),
+                picture(room, 2.3, 3.6, 0.9, 1.3, (g, w, h) => { g.fillStyle = '#28384a'; g.fillRect(0, 0, w, h); g.fillStyle = '#dfe8ee'; g.fillRect(0, h * 0.55, w, h * 0.1); g.fillStyle = '#f0e8d0'; g.beginPath(); g.moveTo(w * 0.5, h * 0.15); g.lineTo(w * 0.7, h * 0.55); g.lineTo(w * 0.35, h * 0.55); g.fill(); }),
+                picture(room, -7.2, 3.9, 1.3, 1.0, (g, w, h) => { g.fillStyle = '#5a7a4a'; g.fillRect(0, 0, w, h); g.fillStyle = '#a8c8e0'; g.fillRect(0, 0, w, h * 0.45); g.fillStyle = '#f2ead8'; g.fillRect(w * 0.3, h * 0.3, w * 0.4, h * 0.3); })
+            ];
+            this.chand = chandelier(room, 2.3, 4.15, -2.9, 10);
+            // matta
+            const rug = new T.Mesh(new T.PlaneGeometry(9, 3.6), new T.MeshStandardMaterial({ map: canvasTexture(256, 128, (g, w, h) => {
+                g.fillStyle = '#7a2230'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d8b878'; g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16); g.lineWidth = 2; g.strokeRect(18, 18, w - 36, h - 36);
+                g.fillStyle = '#d8b878'; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(w * (0.18 + i * 0.16), h / 2, 12, 20, 0, 0, 7); g.fill(); }
+                g.fillStyle = '#2a3a5a'; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(w * (0.18 + i * 0.16), h / 2, 6, 11, 0, 0, 7); g.fill(); }
+            }), roughness: 0.95 }));
+            rug.rotation.x = -Math.PI / 2; rug.position.set(0.3, 0.012, -1.4); rug.receiveShadow = true; room.add(rug);
+
+            // 1. Pelargonier på en blombänk under vänstra fönstret + kanna
+            const bench = box(room, 2.3, 0.08, 0.5, -4.6, 0.82, -4.45, mat(0xf2ead8, 0.6));
+            [-1, 1].forEach(s => box(room, 0.08, 0.8, 0.4, -4.6 + s * 1.0, 0.4, -4.45, mat(0xf2ead8, 0.6)));
+            this.pots = [-0.8, -0.27, 0.27, 0.8].map((dx, i) => {
+                const g = new T.Group();
+                cyl(g, 0.16, 0.12, 0.26, 0, 0.13, 0, mat(0xb0623a, 0.85), 12);
+                for (let k = 0; k < 6; k++) { const l = ball(g, 0.11, Math.cos(k) * 0.12, 0.36 + (k % 2) * 0.07, Math.sin(k) * 0.1, mat(0x3f7a34, 0.9)); l.scale.y = 0.6; }
+                for (let k = 0; k < 4; k++) ball(g, 0.075, Math.cos(k * 1.7) * 0.11, 0.52 + (k % 2) * 0.06, Math.sin(k * 1.7) * 0.08, mat([0xd23a4a, 0xe86a8a, 0xd23a4a, 0xf2efe6][(i + k) % 4], 0.8));
+                g.position.set(-4.6 + dx, 0.86, -4.45); room.add(g); return g;
             });
-        }),
-        update(dt, t) {
-            const fx = this.fx, R = window.Renderer;
-            fx.t = t;
-            if (fx.flyOn) {
-                const k = (t - fx.flyStart) / 5.5;
-                fx.plane.position.x = -14 + k * 28; fx.plane.rotation.z = -0.25 + Math.sin(k * 6) * 0.3;
-                if (k > 1) { fx.flyOn = false; fx.plane.visible = false; }
-                const sh = k < 1 ? 0.06 : 0; R.roomGroup.position.set(Math.sin(t * 55) * sh, Math.cos(t * 61) * sh, 0);
-                if (fx.chand) fx.chand.position.x = 0.2 + Math.sin(t * 40) * 0.12 * (k < 1 ? 1 : 0);
-                fx.flowers.forEach((f, i) => { f.position.y = 1.2 - Math.min(0.5, k) * 0.5; });
-            } else if (R.roomGroup.position.x !== 0 && !fx.flyOn) R.roomGroup.position.set(0, 0, 0);
-        },
-        hotspots: {
-            klocka: { look: ['prinsessen', 'Golvuret går fem minuter efter. Det har det gjort sedan min farfar. Då hinner man alltid dit i tid.'] }
-        }
-    });
+            const can = new T.Group();
+            cyl(can, 0.16, 0.18, 0.3, 0, 0.15, 0, mat(0x4a8a6a, 0.4, 0.4), 14); const sp = cyl(can, 0.025, 0.04, 0.36, 0.26, 0.24, 0, mat(0x4a8a6a, 0.4, 0.4), 6); sp.rotation.z = -0.9;
+            put(can, new T.Mesh(new T.TorusGeometry(0.1, 0.018, 6, 12, Math.PI), mat(0x4a8a6a, 0.4, 0.4)), -0.16, 0.17, 0).rotation.z = Math.PI / 2;
+            can.position.set(-6.0, 0, -4.2); room.add(can);
+            hotBox(room, 2.5, 1.3, 0.8, -4.6, 1.0, -4.35, 'pelargoner', 'Mors pelargonier', -4.6, 'front', 590);
+            // 2. Flygeln
+            const piano = new T.Group(), black = mat(0x0e0c0b, 0.18, 0.3);
+            const ps = new T.Shape(); ps.moveTo(-1.0, -0.75); ps.lineTo(1.0, -0.75); ps.lineTo(1.0, 0.3); ps.quadraticCurveTo(0.9, 1.3, 0.1, 1.45); ps.quadraticCurveTo(-0.9, 1.5, -1.0, 0.5); ps.closePath();
+            const pbody = new T.Mesh(new T.ExtrudeGeometry(ps, { depth: 0.36, bevelEnabled: false }), black); pbody.rotation.x = -Math.PI / 2; pbody.position.y = 0.72; pbody.castShadow = true; piano.add(pbody);
+            const lid = new T.Mesh(new T.ExtrudeGeometry(ps, { depth: 0.04, bevelEnabled: false }), black); lid.rotation.x = -Math.PI / 2 + 0.5; lid.position.set(0, 1.1, -0.75); piano.add(lid);
+            box(piano, 1.8, 0.06, 0.28, 0, 0.98, 0.86, mat(0xf4f0e2, 0.5)); for (let i = 0; i < 14; i++) box(piano, 0.05, 0.03, 0.16, -0.82 + i * 0.126, 1.02, 0.8, black).castShadow = false;
+            [[-0.85, 0.6], [0.85, 0.6], [0, -1.2]].forEach(([x, z]) => cyl(piano, 0.06, 0.04, 0.72, x, 0.36, z, black, 8));
+            box(piano, 0.9, 0.06, 0.4, 0, 0.5, 1.35, mat(0x4a1a22, 0.8)); [-0.38, 0.38].forEach(x => box(piano, 0.06, 0.5, 0.34, x, 0.25, 1.35, black));
+            piano.position.set(4.6, 0, -2.9); piano.rotation.y = -0.35; room.add(piano);
+            hotBox(room, 2.4, 1.3, 2.0, 4.6, 0.65, -2.6, 'piano', 'Flygeln', 4.2, 'right', 600);
+            // 3. Skrivbord med tackbreven
+            const desk = new T.Group(), wal = mat(0x6a3f22, 0.45, 0.1);
+            box(desk, 1.7, 0.08, 0.8, 0, 0.86, 0, wal); box(desk, 1.6, 0.2, 0.7, 0, 0.74, 0, wal);
+            [[-0.75, 0.3], [0.75, 0.3], [-0.75, -0.3], [0.75, -0.3]].forEach(([x, z]) => { const l = cyl(desk, 0.035, 0.02, 0.64, x, 0.32, z, wal, 8); });
+            for (let i = 0; i < 4; i++) box(desk, 0.3, 0.012, 0.22, -0.4 + i * 0.09, 0.91 + i * 0.012, 0.05 - i * 0.03, mat(0xf4f0e0, 0.9)).rotation.y = i * 0.2;
+            cyl(desk, 0.05, 0.06, 0.1, 0.5, 0.95, -0.15, mat(0x1a2a5a, 0.3, 0.3), 10); cyl(desk, 0.008, 0.008, 0.34, 0.53, 1.1, -0.15, mat(0xf2efe6, 0.7), 4).rotation.z = -0.4;
+            box(desk, 0.5, 0.5, 0.06, 0, 0.5, 0.42, mat(0x4a1a22, 0.8)); box(desk, 0.5, 0.06, 0.46, 0, 0.48, 0.62, mat(0x4a1a22, 0.8));
+            desk.position.set(-1.9, 0, -3.6); room.add(desk);
+            hotBox(room, 1.8, 1.1, 0.9, -1.9, 0.6, -3.6, 'brev', 'Skrivbordet med tackbreven', -1.9, 'front', 595);
+            // 4. Golvuret
+            const clock = new T.Group();
+            box(clock, 0.6, 2.4, 0.4, 0, 1.2, 0, mat(0x5a3418, 0.45, 0.1)); box(clock, 0.72, 0.16, 0.48, 0, 2.48, 0, mat(0x4a2a12, 0.45)); box(clock, 0.7, 0.2, 0.46, 0, 0.1, 0, mat(0x4a2a12, 0.45));
+            this.clockFace = painted(clock, 0.44, 0.44, 0, 2.05, 0.21, (g, w, h) => { g.fillStyle = '#f2ead0'; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 2, 0, 7); g.fill(); g.strokeStyle = '#2a1a10'; g.lineWidth = 4; g.stroke(); g.lineWidth = 6; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w / 2 - 22, h / 2 + 40); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w / 2 - 62, h / 2 - 12); g.stroke(); }, { res: 128 });
+            box(clock, 0.3, 0.9, 0.02, 0, 1.2, 0.21, mat(0x1a1410, 0.2, 0.2, { transparent: true, opacity: 0.6 }));
+            this.pend = new T.Group(); cyl(this.pend, 0.008, 0.008, 0.6, 0, -0.3, 0, mat(0xd4af37, 0.3, 0.6), 4); const bobm = cyl(this.pend, 0.07, 0.07, 0.02, 0, -0.62, 0, mat(0xd4af37, 0.3, 0.6), 14); bobm.rotation.x = Math.PI / 2;
+            this.pend.position.set(0, 1.62, 0.18); clock.add(this.pend);
+            clock.position.set(-7.4, 0, -4.4); room.add(clock);
+            hotBox(room, 0.8, 2.6, 0.6, -7.4, 1.3, -4.3, 'klocka', 'Golvuret', -6.6, 'left', 595);
+            // 5. Kexburken på ett litet bord + Fido i sin korg
+            const side = new T.Group();
+            cyl(side, 0.4, 0.4, 0.04, 0, 0.72, 0, mat(0x6a3f22, 0.45), 20); cyl(side, 0.04, 0.04, 0.7, 0, 0.36, 0, mat(0x6a3f22, 0.45), 8); cyl(side, 0.24, 0.26, 0.04, 0, 0.02, 0, mat(0x6a3f22, 0.45), 14);
+            const tin = cyl(side, 0.14, 0.14, 0.22, 0, 0.86, 0, mat(0x1d4e89, 0.35, 0.5), 16); cyl(side, 0.145, 0.145, 0.04, 0, 0.99, 0, mat(0xd4af37, 0.3, 0.6), 16);
+            side.position.set(1.9, 0, -3.9); room.add(side);
+            hot(tin, 'kexburk', 'Kexburken (Fidos)', 1.9, 'front', 595);
+            const basket = new T.Group();
+            const bk = cyl(basket, 0.5, 0.42, 0.24, 0, 0.12, 0, mat(0xb08a4a, 0.9), 16); cyl(basket, 0.44, 0.4, 0.06, 0, 0.2, 0, mat(0xc8405a, 0.9), 16);
+            basket.position.set(7.0, 0, -2.2); room.add(basket);
+            this.dog = makeDog(); this.dogHome = [7.0, 0.14, -2.2]; this.dogHide = [4.9, 0, -2.9];
+            const safe = !this.bangDone || gs.getFlag('amalFidoSafe');
+            this.dog.position.set(...(safe ? this.dogHome : this.dogHide)); this.dog.rotation.y = Math.PI * 0.85; room.add(this.dog);
+            this.dogTo = null;
+            this.dogHit = hotBox(room, 1.1, 0.9, 1.0, 7.0, 0.45, -2.2, 'hund', 'Fido', 6.4, 'right', 610);
+            this.dogHit2 = hotBox(room, 1.4, 0.7, 1.2, 4.9, 0.35, -2.6, 'hund_gomd', 'Fido (under flygeln)', 4.4, 'right', 610);
+            this.dogHit.visible = safe; this.dogHit2.visible = !safe;
+            // kakelugn i hörnet
+            const stove = new T.Group(); cyl(stove, 0.55, 0.55, 3.6, 0, 1.8, 0, mat(0xf2f0e6, 0.3, 0.1), 16); cyl(stove, 0.62, 0.62, 0.3, 0, 0.15, 0, mat(0xe4e0d2, 0.4), 16); cyl(stove, 0.6, 0.5, 0.3, 0, 3.75, 0, mat(0xe4e0d2, 0.4), 16);
+            box(stove, 0.4, 0.5, 0.06, 0, 0.9, 0.54, mat(0xb8944a, 0.3, 0.6));
+            stove.position.set(7.6, 0, -4.4); room.add(stove);
 
-    // ==================================================================
-    // 2. HARPSUND — statsministerns dag
-    // ==================================================================
-    const H = 'harp';
-    makeScene({
-        id: 'scene5_harpsund', fog: [0x6a7a50, 0.012], grade: GRADE(2.0),
-        playAs: ['erlander', { kind: 'teen', portrait: 'erlander', tie: 0x7a1c22, jacketColor: 0x4a4036, shirtColor: 0xf0ecdf, pantsColor: 0x23262c, hairColor: 0xb8b8b8, heightScale: 1.0, shoulderScale: 1.12, jawWidth: 1.12 }],
-        starts: { default: [240, 640, 'right'] },
-        intro: [
-            { speaker: 'berattare', text: 'Harpsund, vid Hallsjön i Södermanland. Statsministern har lämnat Stockholm för att tänka klart. Det är nästan tyst. Nästan.' },
-            { speaker: 'erlander', text: 'Några ärenden före middagen: betänkandena, pipan, fisket och dagboken. Samhället kan inte styras utan pipa.' }
-        ],
-        build(R, gs) {
-            const room = R.roomGroup;
-            room.add(skyDome([[0, '#6a9ac8'], [0.6, '#bcd8e6'], [1, '#e8ecd8']]));
-            room.add(new T.HemisphereLight(0xe8f0d8, 0x4a5a30, 1.0));
-            const sun = new T.DirectionalLight(0xfff0cc, 1.3); sun.position.set(-4, 9, 5); sun.castShadow = true; room.add(sun);
-            const gr = new T.Mesh(new T.PlaneGeometry(50, 22), mat(0x5a8a3a, 0.95)); gr.rotation.x = -Math.PI / 2; gr.position.z = -3; gr.receiveShadow = true; room.add(gr);
-            // Sjön
-            this.fx.lake = new T.Mesh(new T.PlaneGeometry(40, 9), new T.MeshStandardMaterial({ color: 0x4a7a9a, roughness: 0.15, metalness: 0.3 }));
-            this.fx.lake.rotation.x = -Math.PI / 2; this.fx.lake.position.set(0, 0.02, -8.5); room.add(this.fx.lake);
-            // Skogsridå
-            for (let i = 0; i < 14; i++) { const s = 2.4 + Math.random() * 1.4; cyl(room, 0.2, 0.3, 1.2, -12 + i * 1.9, 0.6, -13, mat(0x4a3220, 0.9)); put(room, new T.Mesh(new T.ConeGeometry(s * 0.6, s * 2.2, 8), mat(0x2a5a30, 0.9)), -12 + i * 1.9, s * 1.2, -13); }
-            // Huvudbyggnad (gul träveranda)
-            const house = new T.Group();
-            box(house, 9, 3.6, 3.2, 0, 1.8, 0, mat(0xe8d49a, 0.9));
-            box(house, 9.6, 0.4, 3.8, 0, 3.8, 0, mat(0x6a2a22, 0.7));
-            for (let i = 0; i < 4; i++) box(house, 1.2, 1.4, 0.1, -3.3 + i * 2.2, 2.0, 1.62, glow(0xffe8a8));
-            box(house, 9.4, 0.15, 1.4, 0, 0.8, 2.2, mat(0x8a6a3a, 0.8));
-            house.position.set(-1.2, 0, -5.0); room.add(house);
-            // Veranda: bord med papper (1), pipa (2)
-            const tab = box(room, 2.2, 0.15, 1.0, -1.0, 1.0, -2.2, mat(0x7a5a30, 0.7));
-            [-1.9, -0.1].forEach(x => { box(room, 0.1, 1.0, 0.1, x, 0.5, -2.45, mat(0x5a3a1a, 0.8)); box(room, 0.1, 1.0, 0.1, x, 0.5, -1.95, mat(0x5a3a1a, 0.8)); });
-            const papers = box(room, 0.8, 0.22, 0.6, -1.5, 1.2, -2.2, mat(0xf4f0e0, 0.9));
-            const pipe = box(room, 0.4, 0.08, 0.1, -0.4, 1.12, -2.2, mat(0x2a1a10, 0.4, 0.2));
-            ball(room, 0.1, -0.2, 1.16, -2.2, mat(0x2a1a10, 0.4, 0.2));
-            hot(papers, 'papper', 'Betänkandena', -1.5); hot(pipe, 'pipa', 'Pipan', -0.4);
-            // Brygga + fiskespö (3)
-            const pier = box(room, 3.4, 0.2, 1.2, 4.4, 0.2, -5.6, mat(0x8a6a3a, 0.8));
-            const rod = cyl(room, 0.025, 0.04, 2.6, 5.4, 1.4, -5.3, mat(0x6a4a20, 0.6), 8); rod.rotation.z = -0.5;
-            hot(rod, 'fiske', 'Fiskespöt på bryggan', 4.4); hot(pier, 'brygga', 'Bryggan', 4.4);
-            this.fx.bob = ball(room, 0.07, 6.5, 0.1, -5.0, mat(0xd23a4a, 0.5));
-            // Skrivbord inne på verandan: dagbok (4)
-            const dbook = box(room, 0.7, 0.1, 0.5, -3.4, 1.05, -3.2, mat(0x3a2a22, 0.6));
-            box(room, 1.6, 1.0, 0.8, -3.4, 0.5, -3.2, mat(0x6a4a2a, 0.6));
-            hot(dbook, 'dagbok', 'Dagboken', -3.4);
-            // Telefon (finalen), kanna
-            const phone = box(room, 0.4, 0.25, 0.3, -1.9, 1.15, -2.2, mat(0x111111, 0.3, 0.5)); hot(phone, 'harp_telefon', 'Telefonen', -1.9);
-            this.chores = {
-                papper: { who: 'erlander', again: 'Betänkandena är avverkade. Nästa utredning börjar i morgon.', lines: [
-                    ['erlander', 'Ett betänkande om trafiken, ett om skolan, ett om var vi ska gräva för de nya bostäderna. Det är mycket Sverige i en hög.'],
-                    ['erlander', 'Jag lägger det på högen "Tänker på det". Den är väldigt hög.']] },
-                pipa: { who: 'erlander', again: 'Pipan brinner så fint. Inga regeringskriser före fyra.', lines: [
-                    ['erlander', 'Pipan. En statsminister utan pipa är bara en man med ett problem.'],
-                    ['erlander', 'Tre drag. Lugnet kommer. Folkhemmet också, med lite tur.']] },
-                fiske: { who: 'erlander', again: 'Flötet ligger stilla. En gädda som funderar. Jag respekterar det.', lines: [
-                    ['erlander', 'Jag sätter mig på bryggan med spöet. Hallsjön ligger blank. Det är bara jag och en eventuell abborre.'],
-                    ['erlander', 'Inget nappar. Det är underbart. Ingen ringer, ingen kräver.']] },
-                dagbok: { who: 'erlander', again: 'Dagboken är skriven. Historien får vänta på mig.', lines: [
-                    ['erlander', 'Dagboken. Jag skriver ner det viktiga: vem sa vad, och vem som skulle ha sagt något annat.'],
-                    ['erlander', 'Idag skriver jag bara: "Stilla dag. Fridfullt. Misstänkt."']] },
-            };
-        },
-        interact: chores(H, 4, function (c) {
-            const fx = this.fx;
-            c.seq([
-                ['erlander', 'Fyra ärenden, noll krig. Jag tror jag förtjänar en kopp kaffe.'],
-                ['berattare', 'Och då ringer telefonen. Inte den vanliga signalen, utan den långa, den som betyder Stockholm eller Köpenhamn.']
-            ], () => {
-                fx.rumble = 5;
-                c.seq([
-                    ['kampmann', 'Tage? Det er Viggo. Et svensk flyvemaskine har lige fløjet under bølgerne i Øresund. Og vores konge vil gerne vide, om det er en militær aktion.'],
-                    ['erlander', 'Svenskt, säger du? Från Saab? Utan flygvapnets vetskap? Då är det en tonårig ungdom, Viggo. De är farligare än kärnvapen.'],
-                    ['kampmann', 'Skal vi bringe dem ned?'],
-                    ['erlander', 'Nej. Låt dem flyga. Jag har aldrig kunnat stoppa en tonåring. Det kan ingen. Men vi kan alltid se till att det finns kaffe när de landar.'],
-                    ['berattare', 'Från Hallsjön hörs, långt borta, ett dovt åskliknande dån. Flötet gungar. En abborre rycker till.']
-                ], () => { c.set('harpDone'); c.go('scene4_nordsjon'); });
-            });
-        }),
-        update(dt, t) {
-            const fx = this.fx;
-            if (fx.bob) fx.bob.position.y = 0.1 + Math.sin(t * 1.4) * 0.015 + (fx.rumble ? Math.sin(t * 30) * 0.04 : 0);
-            if (fx.lake) fx.lake.material.color.setHex(0x4a7a9a);
-        },
-        hotspots: {
-            harp_telefon: { look: ['erlander', 'Telefonen. Så länge den tiger, är landet i gott skick.'] },
-            brygga: { look: ['erlander', 'Bryggan har sett fler stora beslut än riksdagen. Fast inget av dem har lett till något.'] }
-        }
-    });
-
-    // ==================================================================
-    // 3. OVALA RUMMET — presidentens dag
-    // ==================================================================
-    const O = 'oval';
-    makeScene({
-        id: 'scene5_ovala', fog: [0x20283a, 0.008], grade: GRADE(1.9),
-        playAs: ['kennedy', { kind: 'teen', portrait: 'kennedy', tie: 0x1a1a22, jacketColor: 0x23283a, shirtColor: 0xffffff, pantsColor: 0x23283a, hairColor: 0x9a5a34, heightScale: 1.08, shoulderScale: 1.0, jawWidth: 1.0 }],
-        starts: { default: [260, 640, 'right'] },
-        intro: [
-            { speaker: 'berattare', text: 'Ovala rummet, Vita huset. President Kennedy har några minuter mellan två möten. Det är något han sällan har.' },
-            { speaker: 'kennedy', text: 'Först ryggen, sedan pärmen, sedan globen. Och så kokosnöten. Kokosnöten måste alltid kollas.' }
-        ],
-        build(R, gs) {
-            const room = hall(R, { floor: 0x2a3a5a, wall: 0xe8e0c4, panel: 0xc8b890, key: 0xffffff, hemi: 0xfff8e8 });
-            // Fönster mot Rosenträdgården
-            this.fx.win = windowSky(room, -1.2, 3.2, 4.6, 3.0, [[0, '#8ab4e0'], [0.6, '#cfe4f0'], [1, '#8aa860']]);
-            sign(room, 'THE WHITE HOUSE', 2.8, 0.4, 3.6, 4.7, -5.0, { bg: '#1a2a5a', fg: '#ffffff', font: 30 });
-            // Flagga
-            box(room, 0.1, 3.4, 0.1, 5.8, 1.7, -4.4, mat(0x6a5030, 0.6)); box(room, 1.3, 0.9, 0.05, 5.8 + 0.7, 3.0, -4.4, mat(0x1a2a8a, 0.7));
-            // Skrivbord (kokosnöt, pärm)
-            const desk = box(room, 3.6, 1.1, 1.6, 0.8, 0.55, -3.0, mat(0x5a3a1a, 0.5, 0.1));
-            const coco = ball(room, 0.17, 2.0, 1.28, -3.0, mat(0x6a4a2a, 0.9)); coco.scale.set(1, 0.8, 0.8);
-            const binder = box(room, 0.8, 0.12, 0.6, -0.2, 1.16, -3.0, mat(0x6a1a22, 0.7));
-            hot(coco, 'kokos', 'Kokosnöten (PT-109)', 2.0); hot(binder, 'parm', 'Briefingpärmen', -0.2);
-            // Gungstol
-            const rock = new T.Group();
-            box(rock, 0.9, 0.12, 0.8, 0, 0.55, 0, mat(0x7a2a22, 0.8)); box(rock, 0.9, 1.0, 0.1, 0, 1.1, -0.4, mat(0x7a2a22, 0.8));
-            [-0.4, 0.4].forEach(x => cyl(rock, 0.05, 0.05, 0.9, x, 0.15, 0, mat(0x3a2a18, 0.7), 8).rotation.x = Math.PI / 2);
-            rock.position.set(-4.0, 0, -2.2); room.add(rock); this.fx.rock = rock;
-            hot(rock.children[0], 'gungstol', 'Gungstolen', -4.0);
-            // Glob
-            const globe = ball(room, 0.55, -6.2, 1.3, -3.4, mat(0x3a6aa0, 0.5));
-            box(room, 0.1, 1.0, 0.1, -6.2, 0.6, -3.4, mat(0x6a4a20, 0.6));
-            hot(globe, 'glob', 'Globen', -6.2);
-            // Röd telefon
-            const phone = box(room, 0.5, 0.25, 0.4, -1.2, 1.24, -3.0, mat(0xc01818, 0.4, 0.3));
-            hot(phone, 'ovala_telefon', 'Den röda telefonen', -1.2);
-            // Kennedys scenpojke
-            person(R, 'sekreterare', { kind: 'woman', jacketColor: 0x4a4a6a, hairColor: 0x5a3a22 }, 4.2, 0, -2.6, -0.4, 1.0, { id: 'sekreterare_npc', name: 'Sekreteraren', walkX: px(4.2), walkY: 600 });
-            this.chores = {
-                gungstol: { who: 'kennedy', again: 'Ryggen säger tack. Eller åtminstone mindre nej än annars.', lines: [
-                    ['kennedy', 'Gungstolen. Läkaren säger att den är bra för ryggen. Jag säger att den är bra för sinnet. Vi har olika bevisbörda.'],
-                    ['kennedy', 'Tjugo gungningar. Världen kan vänta. Den gör ändå det.']] },
-                parm: { who: 'kennedy', again: 'Pärmen är genomläst. Resten av världen är det inte.', lines: [
-                    ['kennedy', 'Dagens PM: Berlin, Laos, Kuba och jordbrukspolitik. Fyra problem på ett papper. Det är nästan effektivt.'],
-                    ['kennedy', 'Jag skriver i marginalen: "Fråga Bobby." Det gör jag på varje sida.']] },
-                glob: { who: 'kennedy', again: 'Världen är stor. Och just nu på väg att bli mycket mindre.', lines: [
-                    ['kennedy', 'Jag snurrar på globen och sätter fingret på måfå. Stilla havet. Där finns åtminstone inga ministrar.'],
-                    ['kennedy', 'En dag ska jag fråga varför man alltid hamnar i Afrika.']] },
-                kokos: { who: 'kennedy', again: 'Kokosnöten är trygg. En liten påminnelse om att alla kan bli räddade.', lines: [
-                    ['kennedy', 'Kokosnöten från Salomonöarna. Skal, snöre och ett meddelande, ristat med en kniv. Den räddade mig en gång.'],
-                    ['kennedy', 'Nu räddar den mig varje dag från att ta mig själv på allvar.']] },
-            };
-        },
-        interact: chores(O, 4, function (c) {
-            const fx = this.fx;
-            c.seq([
-                ['kennedy', 'Fyra saker och ingen kris. Det måste vara rekord.'],
-                ['berattare', 'Och då lyfter den röda telefonen av sig själv. Så säger i alla fall alla som varit med om det.']
-            ], () => {
-                c.seq([
-                    ['baudouin', 'Monsieur le Président! Un avion suédois a écrit DAG au-dessus de mon palais!'],
-                    ['kennedy', 'Baudouin, take it easy. DAG means day. In Swedish. It is positive.'],
-                    ['baudouin', 'Il y avait deux garçons. Et un moteur de soixante et un!'],
-                    ['kennedy', 'Two boys, one engine and a lot of smoke. Honestly, I envy them. Fine. Send two Phantoms. Escort them. And find me a Swede who understands English, because I would like to meet them.'],
-                    ['sekreterare', 'Mr. President, the Secretary of State is calling about Berlin.'],
-                    ['kennedy', 'Tell him to hold. There are two kids over Belgium and I am winning the day.']
-                ], () => { c.set('ovalDone'); c.go('scene4_fantomer'); });
-            });
-        }),
-        update(dt, t) { if (this.fx.rock) this.fx.rock.rotation.z = Math.sin(t * 1.6) * 0.04; },
-        hotspots: {
-            sekreterare_npc: { look: ['kennedy', 'Min sekreterare vet allt. Hon kan fråga mig vad jag ska göra. Det gör hon inte, vilket är ännu bättre.'], other: ['sekreterare', 'Mr. President, Berlin is waiting.'] },
-            ovala_telefon: { look: ['kennedy', 'Den röda telefonen. Tyvärr kopplad till alla som inte vill ha mig lugn.'] }
-        }
-    });
-
-    // ==================================================================
-    // 4. BRYSSEL — ambassadörens flickvän (påhittade personer)
-    // ==================================================================
-    const AM = 'amb';
-    const AMB_STYLE = { kind: 'teen', jacketColor: 0x2a2c33, shirtColor: 0xe8e6de, pantsColor: 0x2a2c33, hairColor: 0x6a5a48, tie: 0x30303a, heightScale: 1.08, shoulderScale: 0.95, jawWidth: 1.0 };
-    const JUNE = { kind: 'woman', jacketColor: 0xc86a7a, hairColor: 0x7a4a2a, heightScale: 1.0 };
-    makeScene({
-        id: 'scene5_ambassad', fog: [0x2a2030, 0.01], grade: GRADE(2.0),
-        playAs: ['june', JUNE], starts: { default: [240, 640, 'right'] },
-        intro: [
-            { speaker: 'berattare', text: 'Brysselsiden av 1961. Den amerikanske ambassadörens residens, sen eftermiddag. Ambassadör Walter Hale har sett för många telegram och för få soluppgångar.' },
-            { speaker: 'june', text: 'Walter sitter i fåtöljen och stirrar på en vägg. Jag ska få honom att le före middagen. Eller åtminstone att blinka.' }
-        ],
-        build(R, gs) {
-            const room = hall(R, { floor: 0x4a3426, wall: 0x8a7a68, panel: 0x4a3a2a, hemi: 0xffe6c8, key: 0xffd9a0 });
-            this.fx.win = windowSky(room, 1.2, 3.3, 4.4, 3.0, [[0, '#3a3a6a'], [0.6, '#c88a70'], [1, '#e8b078']]);
-            // Hustak i fönstret
-            [-1.4, -0.4, 0.8, 2.0, 3.0].forEach((x, i) => box(room, 0.9, 0.5 + (i % 3) * 0.3, 0.1, x + 0.4, 2.1 + (i % 3) * 0.15, -4.98, mat(0x2a2430, 0.9)));
-            // Fåtölj + ambassadören
-            const chair = box(room, 1.4, 1.0, 1.3, -1.2, 0.5, -2.8, mat(0x4a2a22, 0.8)); box(room, 1.4, 1.4, 0.25, -1.2, 1.2, -3.4, mat(0x4a2a22, 0.8));
-            person(R, 'ambassador', AMB_STYLE, -1.2, 0.45, -2.7, 0.1, 0.95, { id: 'amb_npc', name: 'Ambassadör Walter Hale', walkX: px(-1.2), walkY: 600 });
-            // Skrivbord med telegram
-            const desk = box(room, 2.4, 1.0, 1.1, 3.2, 0.5, -3.8, mat(0x3a2a1a, 0.5, 0.1));
-            for (let i = 0; i < 6; i++) box(room, 0.5, 0.01, 0.35, 2.6 + i * 0.12, 1.02 + i * 0.012, -3.8, mat(0xf0ecd8, 0.9));
-            // Grammofon (1), blommor (2), tidning (3), chokladask (4)
-            const gram = box(room, 0.9, 0.5, 0.7, -5.0, 0.95, -3.4, mat(0x2a1a10, 0.4, 0.2)); box(room, 1.0, 1.0, 0.8, -5.0, 0.45, -3.4, mat(0x5a3a22, 0.7));
-            hot(gram, 'gramofon', 'Grammofonen', -5.0);
-            const vase = cyl(room, 0.2, 0.15, 0.4, 0.9, 1.2, -3.6, mat(0x9ac8d0, 0.2, 0.3)); [0, 1, 2, 3].forEach(i => ball(room, 0.14, 0.75 + i * 0.12, 1.6 + (i % 2) * 0.1, -3.6, mat([0xd23a4a, 0xf0c030, 0xe07ab0, 0xf0f0f0][i], 0.8)));
-            hot(vase, 'blommor', 'Blommorna', 0.9);
-            const paper = box(room, 0.7, 0.04, 0.5, 3.4, 1.06, -3.6, mat(0xe8e0c8, 0.9)); hot(paper, 'tidning', 'Dagens tidning', 3.4);
-            const pr = box(room, 0.6, 0.2, 0.45, 2.6, 1.1, -3.6, mat(0x7a1c22, 0.6)); hot(pr, 'praliner', 'Chokladasken', 2.6);
-            this.chores = {
-                gramofon: { who: 'june', again: 'Skivan har redan snurrat färdigt. Walter har knappt märkt det.', lines: [
-                    ['june', 'Jag lägger på en glad skiva. Trumpeter, saxofoner, solsken i vinyl. Walter, lyssna: livet!'],
-                    ['ambassador', 'Det är en trumpet, June. Såna spelar även vid begravningar. De spelar bara fortare.']] },
-                blommor: { who: 'june', again: 'Blommorna står där och väntar på sin lyckliga slutpunkt.', lines: [
-                    ['june', 'Jag ställer ett knippe tulpaner framför honom. Gula. De är nästan oförskämt hoppfulla.'],
-                    ['ambassador', 'Fina. Om en vecka är de bruna. Precis som alla allianser jag har varit med om.']] },
-                tidning: { who: 'june', again: 'Det finns bara en god nyhet i tidningen. Den är väder.', lines: [
-                    ['june', 'Walter, titta! En liten nyhet: Belgiska skolbarn samlar ihop pengar till en sjuk hund. Och den överlevde!'],
-                    ['ambassador', 'Hunden lever, men ägaren har gjort konkurs. Man får aldrig hela nyheten i tidningen.']] },
-                praliner: { who: 'june', again: 'Tomma ask. En liten tragedi, men en söt sådan.', lines: [
-                    ['june', 'Praliner från Neuhaus. Jag matar dig själv om det behövs, Walter.'],
-                    ['ambassador', 'Belgisk choklad är bara socker med pass. Men jag tar en. Jag är inte ett monster.']] },
-            };
-        },
-        interact: chores(AM, 4, function (c) {
-            c.seq([
-                ['june', 'Walter, jag har försökt allt. Musik, blommor, nyheter och choklad. Hur kan någon vara så... uppgiven?'],
-                ['ambassador', 'Jag tror inte att världen är ond, June. Jag tror bara att den inte bryr sig. Små länder får sina skyltar nerslagna av stora elefanter. Hjältar blir skjutna. Godhet är en kommentar i marginalen.'],
-                ['june', 'Kom. Vi går ut på stan i kväll. Ingen ska få hindra en ambassadörs kväll av annat än regn.'],
-                ['ambassador', 'Om det regnar, har jag rätt. Och jag älskar att ha rätt. Jag hatar det, men jag älskar det.']
-            ], () => { c.set('ambDone'); c.go('scene4_bryssel'); });
-        }),
-        hotspots: {
-            amb_npc: { look: ['june', 'Walter ser ut som en man som har läst slutet på boken och inte gillar det.'], other: ['ambassador', 'Fråga mig inte om hopp. Jag har rapporterat hem att det är slut.'] }
-        }
-    });
-
-    makeScene({
-        id: 'scene5_brysselkvall', fog: [0x1a1830, 0.012], grade: GRADE(1.8),
-        playAs: ['june', JUNE], starts: { default: [240, 640, 'right'] },
-        intro: [
-            { speaker: 'berattare', text: 'Brysselkvällen. Grand-Place lyser guld i skymningen. June och Walter går arm i arm, eller snarare: June går, och Walter hänger med.' },
-            { speaker: 'june', text: 'En sista chans att få honom att tro på något. Vafflor eller violin. Eller bådadera.' }
-        ],
-        build(R, gs) {
-            const room = R.roomGroup;
-            room.add(skyDome([[0, '#0e1230'], [0.5, '#3a3a6a'], [0.8, '#c86a58'], [1, '#e8a060']]));
-            room.add(new T.HemisphereLight(0xb8b0e0, 0x3a2a2a, 0.9));
-            const moon = new T.DirectionalLight(0xc8c0ff, 0.9); moon.position.set(-4, 8, 5); room.add(moon);
-            const gr = new T.Mesh(new T.PlaneGeometry(50, 22), mat(0x4a4448, 0.9)); gr.rotation.x = -Math.PI / 2; gr.position.z = -3; room.add(gr);
-            // Gillehus med guldfasader
-            for (let i = 0; i < 7; i++) {
-                const h = 4.2 + (i % 3) * 0.9, w = 2.0;
-                box(room, w, h, 1.4, -8 + i * 2.55, h / 2, -6.2, mat([0x6a5a3a, 0x5a4a3a, 0x6a4a3a][i % 3], 0.8));
-                box(room, w * 0.7, 0.4, 0.2, -8 + i * 2.55, h + 0.2, -5.5, mat(0xd4af37, 0.3, 0.5));
-                for (let j = 0; j < 3; j++) windowLitSafe(room, -8 + i * 2.55 - 0.5 + (j % 2) * 1, 1.3 + j * 1.0, -5.45);
+            // Glasskärvor på golvet (syns efter bangen)
+            this.shards = new T.Group();
+            for (let i = 0; i < 46; i++) {
+                const s = new T.Mesh(new T.CircleGeometry(0.05 + Math.random() * 0.09, 3), new T.MeshBasicMaterial({ color: 0xdff3ff, transparent: true, opacity: 0.55 + Math.random() * 0.4, side: T.DoubleSide }));
+                s.rotation.x = -Math.PI / 2; s.rotation.z = Math.random() * 6;
+                const wx = [-4.6, 0, 4.6][i % 3]; s.position.set(wx + (Math.random() - 0.5) * 2.6, 0.015 + Math.random() * 0.01, -4.5 + Math.random() * 1.9);
+                this.shards.add(s);
             }
-            // Rådhustorn
-            box(room, 2.2, 7, 2, 0, 3.5, -8.2, mat(0x7a6a50, 0.8));
-            put(room, new T.Mesh(new T.ConeGeometry(1.4, 3.4, 4), mat(0x3a3a46, 0.8)), 0, 8.5, -8.2).rotation.y = Math.PI / 4;
-            // Lyktor
-            [-5, 0, 5].forEach(x => { cyl(room, 0.05, 0.05, 3, x, 1.5, -2.8, mat(0x222222, 0.5), 8); const b = ball(room, 0.22, x, 3.1, -2.8, glow(0xffd88a)); b.scale.y = 1.2; const l = new T.PointLight(0xffd88a, 0.9, 8); l.position.set(x, 3.1, -2.6); room.add(l); });
-            person(R, 'ambassador', AMB_STYLE, 1.4, 0, -2.4, -0.3, 0.95, { id: 'amb_npc', name: 'Ambassadör Walter Hale', walkX: px(1.4), walkY: 600 });
-            // Violinist (1) och vaffelstånd (2)
-            const vio = person(R, 'violinist', { kind: 'teen', jacketColor: 0x5a2a3a, hairColor: 0x2a1a10, heightScale: 0.98 }, -5.0, 0, -2.2, 0.35, 0.95, { id: 'violinist', name: 'Gatumusikanten', walkX: px(-5.0), walkY: 600 });
-            const stand = box(room, 2.2, 1.4, 1.2, 6.0, 0.7, -2.6, mat(0xd8d0b8, 0.8)); box(room, 2.6, 0.2, 1.6, 6.0, 1.9, -2.6, mat(0xc02a2a, 0.7));
-            hot(stand, 'vaffla', 'Vaffelståndet', 6.0);
-            this.letters = ['D', 'A', 'G'].map((ch, i) => {
-                const tex = canvasTexture(256, 256, (g, w, h) => { g.shadowColor = 'rgba(255,255,255,0.95)'; g.shadowBlur = 30; g.fillStyle = 'rgba(255,255,255,0.95)'; g.font = 'bold 190px Impact, Arial Black, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 128, 140); });
-                const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, fog: false }));
-                sp.scale.set(4, 4, 1); sp.position.set(-4 + i * 4, 6.6, -9); room.add(sp); return sp;
-            });
-            this.fx.plane = flyer(room, 8.5, -9);
+            this.shards.visible = this.bangDone; room.add(this.shards);
+            this.shardHit = hotBox(room, 2.4, 0.3, 1.6, 0.9, 0.15, -3.3, 'skarvor', 'Glasskärvor på golvet', 0.9, 'front', 600);
+            this.shardHit.visible = this.bangDone;
+
+            // Frøken Mortensen (kommer inrusande efter bangen)
+            this.mort = person(R, 'kammarfru', MORTENSEN, -0.9, 0, -2.2, 0.5, 1.0, { id: 'mortensen', name: 'Frøken Mortensen, kammarfru', walkX: px(-1.9), walkY: 620, lookAt: 'right' });
+            this.mort.group.visible = this.bangDone && !gs.getFlag('amalMortensenGone');
+
+            // Tors Vrede utanför fönstret
+            this.jet = makeDraken({ gear: false }); this.jet.scale.setScalar(0.14); this.jet.position.set(-20, 5, -6.3); this.jet.rotation.y = Math.PI / 2; this.jet.visible = false; room.add(this.jet);
+            this.fly = null; this.shake = 0; this.blink = glowSprite(0xffffff, 1.6, 0); this.blink.position.set(0, 3.2, -4.6); room.add(this.blink);
+
+            const who = 'prinsessen';
             this.chores = {
-                violinist: { who: 'june', again: 'Den musikanten spelar nu bara för oss. Och för en duva.', lines: [
-                    ['june', 'Herr musikant, vill ni spela något hoppfullt? Något som man vågar tro på?'],
-                    ['violinist', 'Madame, jag spelar bara moll. Men jag kan spela moll mycket hoppfullt.'],
-                    ['ambassador', 'Det är poängen med hela Europa, i en mening.']] },
-                vaffla: { who: 'june', again: 'Vi har ätit upp. Det är det närmaste Walter kommit lycka på dagen.', lines: [
-                    ['june', 'Två vafflor, mycket socker, ingen sylt. Walter, öppna munnen.'],
-                    ['ambassador', 'Sockerchock. Det är så de tar knäcken på oss. Men den var god.']] },
+                pelargoner: { who, look: 'Mors pelargonier på blombänken. Kannan står bredvid. Varannan dag, säger mor, utom de veckor hon själv glömmer det.', again: 'De har fått sitt. De ser nästan tacksamma ut.',
+                    lines: [[who, 'Jag tar kannan och ger varje kruka en skvätt. Inte på bladen, säger mor. Det säger hon om allt.'], [who, 'Så. Fyra krukor, fyra nöjda pelargonier. Det är mer än man kan säga om regeringen, säger far.']] },
+                piano: { who, look: 'Flygeln. Skalor före frukost, med dämparpedalen nere så att hovet får sova.', again: 'Skalorna är spelade. Flygeln behöver vila. Jag också.',
+                    lines: [[who, 'Dämparpedalen ända ner. C-dur, a-moll, och så den där i Ess som alltid snubblar på lillfingret.'], [who, 'Sist några takter Carl Nielsen. Far slår takten med foten i rummet intill och låtsas att han sover.']] },
+                brev: { who, look: 'Fyra tackbrev som ska vara skrivna före frukost. En skolklass i Odense har ritat Amalienborg.', again: 'Breven är klara och frimärkena sitter rakt. Nästan.',
+                    lines: [[who, 'En skolklass i Odense har ritat Amalienborg med tolv fönster för lite. Jag skriver: Kære alle sammen, tusind tak, kom gärna och räkna dem själva.'], [who, 'Och så frimärket med fars profil. Han får en tunga för det, säger han alltid. Det är den äldsta vitsen i Danmark.']] },
+                klocka: { who, look: 'Golvuret från farfars tid. Det ska dras upp varje tisdag och går ändå fem minuter efter.', again: 'Uppdraget. Det går fem minuter efter, som det ska.',
+                    lines: [[who, 'Nyckeln sitter bakom luckan. Sju varv, inte åtta, annars blir det sorg i huset.'], [who, 'Det går fem minuter efter. Det har det gjort sedan min farfar. På Amalienborg kommer man aldrig för sent, man kommer i fars tid.']] },
+                hund: { who, look: 'Fido ligger i sin korg och ser ut som en hund som aldrig har fått mat i hela sitt liv.', again: 'Fido har fått sitt kex. Han ser ändå uttråkat anklagande ut.',
+                    item: 'hundkex', noitem: 'Fido vill ha sitt morgonkex. Burken står på det lilla bordet.',
+                    lines: [[who, 'Sitt, Fido! Fint. Ett kex, men inte två. Det har doktorn sagt.'], [who, 'Han tittar på mig som om jag hade lovat honom hela Jylland.']] }
             };
         },
-        interact: chores(AM + 'K', 2, function (c) {
-            const sc = this;
-            c.seq([
-                ['june', 'Walter, du lyssnar inte. Du tittar upp. Va?'],
-                ['berattare', 'Från väster, över hustaken, hörs ett litet, skrikigt flygplan. Det stiger, svänger och lämnar en vit rök efter sig.']
-            ], () => {
-                sc.fx.plane.visible = true; sc.fx.flyOn = true; sc.fx.flyStart = sc.t;
-                sc.fx.reveal = true; sc.fx.revealStart = sc.t;
-                c.seq([
-                    ['june', 'Det... skriver något. D. A. G. Walter, det står DAG!'],
-                    ['ambassador', 'Dag. På svenska. Som i morgondag, ljusning, dagsljus.'],
-                    ['ambassador', 'Två pojkar i ett plan skriver DAG över Bryssel, bara för att de kan. Jag har arbetat med diplomati i tolv år och aldrig sett någon bry sig så lite om att göra rätt, och så mycket om att göra något.'],
-                    ['june', 'Så världen är inte helt ond, Walter?'],
-                    ['ambassador', 'Världen är... jag har haft fel. Det har hänt två gånger i mitt liv. Båda gångerna var du med.'],
-                    ['ambassador', 'June, gifta dig med mig. Jag vågar tro på morgondagen om du står bredvid.'],
-                    ['june', 'Ja. Ja, tusen gånger ja!'],
-                    ['berattare', 'Och uppe i luften svänger ett litet plan av med en vingvinkning. Nere på gatan skålar två människor i belgisk vafflekaffe.']
-                ], () => { c.set('ambKvallDone'); c.go('scene5_ovala'); });
-            });
-        }),
-        update(dt, t) {
-            const fx = this.fx; this.t = t;
-            if (fx.flyOn) { const k = (t - fx.flyStart) / 6; fx.plane.position.x = -16 + k * 32; if (k > 1) { fx.flyOn = false; fx.plane.visible = false; } }
-            if (fx.reveal) this.letters.forEach((L, i) => { L.material.opacity = Math.max(0, Math.min(1, (t - fx.revealStart - 1 - i * 1.3) * 1.1)); });
+        interact(c, id, verb, item) {
+            const sc = this, who = 'prinsessen', gs = c.gs, act = ACT.includes(verb);
+            // ---- kexburken (före och efter) ----
+            if (id === 'kexburk') {
+                if (!act) { c.say(who, 'En blå plåtburk med guldlock. Fidos kex. Doktorn har bestämt att han får ett om dagen.'); return true; }
+                if (c.has('hundkex')) { c.say(who, 'Jag har redan ett kex i handen.'); return true; }
+                if (!c.flag('amalBang')) {
+                    if (c.flag(P + '_hund')) { c.say(who, 'Ett kex om dagen, har doktorn sagt. Fido har fått sitt.'); return true; }
+                    c.give('hundkex'); c.sfx('pickup'); c.say(who, 'Ett kex till Fido. Han hör locket på trettio meters håll.'); return true;
+                }
+                if (c.flag('amalFidoSafe')) { c.say(who, 'Fido har fått två kex i dag. Det får stanna mellan oss.'); return true; }
+                c.give('hundkex'); c.sfx('pickup'); c.say(who, 'Doktorn har sagt ett kex om dagen. Men doktorn har aldrig varit med om en ljudbang. Det här är en två-kex-morgon.'); return true;
+            }
+            // ---- efter bangen ----
+            if (c.flag('amalBang')) {
+                if (id === 'mortensen') {
+                    if (!act) { c.say(who, 'Frøken Mortensen har varit kammarfru sedan före kriget. Hon står mellan mig och fönstret som en dörr som har bestämt sig.'); return true; }
+                    c.choose([
+                        ['"Frøken Mortensen, se efter hur mor har det!"', () => c.seq([[who, 'Frøken Mortensen, spring och se efter hur mor har det!'], ['kammarfru', 'Hennes Majestät sover med vax i öronen, prinsesse. Hon sov sig igenom hela ockupationen. Jag stannar här.']])],
+                        ['"Frøken Mortensen, hämta sopborste och skyffel!"', () => {
+                            c.set('amalMortensenGone');
+                            c.seq([[who, 'Frøken Mortensen, golvet är fullt av glas. Hämta sopborste och skyffel!'], ['kammarfru', 'En prinsessa sopar inte glas!'], [who, 'Nej. Men en kammarfru hämtar en sopborste.'], ['kammarfru', 'Det... är korrekt. Rör er inte ur fläcken, prinsesse. Jag är tillbaka om fem minuter.']],
+                                () => { sc.mortLeave = sc.t; });
+                        }],
+                        ['"Frøken Mortensen, vi går ner i källaren."', () => c.seq([['kammarfru', 'Äntligen ett förnuftigt ord! Kom, prinsesse!'], [who, 'Nej, vänta. Då missar jag ju alltihop. Jag ångrar mig.'], ['kammarfru', 'Ungdomen.']])]
+                    ]);
+                    return true;
+                }
+                if (id === 'hund_gomd') {
+                    if (item === 'hundkex' || (act && c.has('hundkex'))) {
+                        c.take('hundkex'); c.set('amalFidoSafe'); c.sfx('dog_bark');
+                        sc.dogTo = { from: sc.dogHide, to: sc.dogHome, t0: sc.t }; sc.dogHit.visible = true; sc.dogHit2.visible = false;
+                        c.seq([[who, 'Fido! Titta vad jag har. Kom fram, lilla vän. Försiktigt, förbi glaset...'], [who, 'Så! Raka vägen till korgen med kexet i munnen. Stanna där, så skär du dig inte.']]);
+                    } else c.seq([[who, 'Fido ligger under flygeln och darrar så att strängarna sjunger. Han kommer inte fram för vänliga ord.'], [who, 'Och golvet är fullt av glas. Han måste lockas raka vägen till korgen.']]);
+                    return true;
+                }
+                if (id === 'hund') { c.say(who, 'Fido ligger i korgen med kexet mellan tassarna och tittar på fönstret som om det hade bitit honom.'); return true; }
+                if (id === 'skarvor') {
+                    if (c.has('glasskarva')) { c.say(who, 'En skärva räcker. Resten får Frøken Mortensen och sopborsten göra upp om.'); return true; }
+                    if (!act) { c.say(who, 'Glas över hela parketten. Tvåhundra år gamla rutor, och varenda en har bestämt sig samma morgon.'); return true; }
+                    c.give('glasskarva'); c.sfx('pickup');
+                    c.say(who, 'Försiktigt. En stor skärva, blank som en spegel på ena sidan. Den här tänker jag behålla.');
+                    return true;
+                }
+                if (id === 'fonster') {
+                    if (!c.flag('amalMortensenGone')) { c.seq([['kammarfru', 'Prinsesse! Bort från fönstret! Det kan komma fler!'], [who, 'Jag kommer inte förbi henne. Hon måste ha något viktigare att göra.']]); return true; }
+                    if (!c.flag('amalFidoSafe')) { c.say(who, 'Jag kan inte stå och titta på himlen medan Fido darrar bland glasskärvorna. Först han.'); return true; }
+                    if (item === 'glasskarva' || (act && c.has('glasskarva'))) {
+                        c.set('amalSignal');
+                        sc.fly = { t0: sc.t, slow: true }; sc.jet.visible = true; c.sfx('jet_roar');
+                        c.seq([[who, 'Där! Det kommer tillbaka, långsamt den här gången, lågt över taken. Jag håller upp skärvan mot soluppgången...'],
+                               ['berattare', 'En solkatt dansade över Slotspladsen, upp längs en blank nos med tre kronor på, och rakt in i ögonen på en sextonåring från Linköping.'],
+                               [who, 'Det vickar på vingarna! Det såg mig! Två pojkar under huven, och den ene lyfter på handen.'],
+                               [who, 'Trehundra rutor. Mor får en synkope och far kommer att vilja provflyga. Och jag... jag tror att jag just blev förälskad i ett flygplan.'],
+                               ['berattare', 'Och i en våning inte långt från Christiansborg hade Danmarks statsminister just fått sitt morgonkaffe på sängen.']],
+                            () => { c.set('amalDone'); c.take('glasskarva'); gs.setFlag('prinsessanHarSkarvan'); c.go('scene5_kampmann'); });
+                        return true;
+                    }
+                    c.seq([[who, 'Fönstret gapar tomt och morgonluften drar in. Långt borta vänder ett silverfärgat streck över Öresund. Det kommer tillbaka!'], [who, 'Om de bara kunde se mig. Jag skulle behöva något som blänker.']]);
+                    return true;
+                }
+                if (this.chores[id]) { c.say(who, 'Det där har jag redan gjort. Och just nu finns det viktigare saker än ' + ({ pelargoner: 'pelargonier', piano: 'skalor', brev: 'tackbrev', klocka: 'golvur' }[id] || 'det') + '.'); return true; }
+                return false;
+            }
+            // ---- före bangen ----
+            if (id === 'fonster') { c.say(who, 'Solen går upp bakom Frederik den femte till häst. Om en timme byter livgardet vakt. Just nu är det bara jag och duvorna som är vakna.'); return true; }
+            return chores(P, 5, function (c2) {
+                c2.seq([[who, 'Så. Fem sysslor och ingen har märkt någonting, precis som vanligt. Nu hinner jag stå i fönstret en stund och se solen gå upp över Slotspladsen.'],
+                        ['berattare', 'Det var då det hördes. Först som en geting, långt borta över Öresund. Sedan som ingenting någon på Amalienborg hade hört förut.']],
+                    () => {
+                        c2.set('amalBang'); sc.bang = sc.t; c2.sfx('jet_roar');
+                        c2.seq([['berattare', 'Trettio meter över Strøget ville Conny känna på vridet och tryckte gasreglaget i botten. Tors Vrede gick genom ljudvallen, och ljudvallen gick genom Köpenhamn.'],
+                                ['berattare', 'Varenda ruta på Christiansborg och Amalienborg sprack. På Rådhuspladsen lade sig pølsevagnarna på sidan som trötta kor.'],
+                                ['kammarfru', 'PRINSESSE! Ner på golvet! Det är ryssen! Eller gasverket! Eller båda!'],
+                                [who, 'Det var ett flygplan, Frøken Mortensen. Ett silverfärgat, med tre kronor på vingarna. Jag såg det. Och jag vill se det en gång till.']]);
+                    });
+            }).call(this, c, id, verb, item);
         },
-        hotspots: {
-            amb_npc: { look: ['june', 'Walter ser ut som en man som försöker att inte tro att kvällen kan bli bra.'], other: ['ambassador', 'Fråga mig inget. Jag tittar bara på stenarna. De är i alla fall stabila.'] }
+        update(dt, t) {
+            const sc = this, R = window.Renderer, gs = window.GameState;
+            sc.t = t;
+            if (sc.pend) sc.pend.rotation.z = Math.sin(t * 2.6) * 0.16;
+            if (sc.dog) { sc.dog.userData.tail.rotation.x = Math.sin(t * (sc.trembling ? 30 : 9)) * 0.5; }
+            // bangen: 1,3 s efter ljudet kommer smällen
+            if (sc.bang !== undefined && sc.bang !== null) {
+                const k = t - sc.bang;
+                if (k > 1.3 && !sc.bangDone) {
+                    sc.bangDone = true; sc.shake = 1.6;
+                    const A = window.AudioEngine; if (A) { A.playSFX('sonic_boom'); A.playSFX('glass_break'); setTimeout(() => A.playSFX('dog_bark'), 700); }
+                    sc.wins.forEach(w => shatter(w)); sc.shards.visible = true; sc.shardHit.visible = true;
+                    sc.mort.group.visible = true;
+                    sc.dog.position.set(...sc.dogHide); sc.dogHit.visible = false; sc.dogHit2.visible = true;
+                    sc.pots.forEach((p, i) => { if (i % 2) { p.rotation.z = 1.4; p.position.y = 0.95; } });
+                    sc.pics.forEach((p, i) => { p.rotation.z = (i % 2 ? -1 : 1) * (0.12 + i * 0.05); });
+                    sc.jet.visible = true; sc.fly = { t0: t, slow: false };
+                }
+            }
+            sc.trembling = gs.getFlag('amalBang') && !gs.getFlag('amalFidoSafe');
+            if (sc.trembling && sc.dog) sc.dog.position.x = sc.dogHide[0] + Math.sin(t * 40) * 0.008;
+            if (sc.shake > 0) { sc.shake -= dt; const s = Math.max(0, sc.shake) * 0.05; R.roomGroup.position.set(Math.sin(t * 55) * s, Math.cos(t * 61) * s, 0); }
+            else if (R.roomGroup.position.x !== 0) R.roomGroup.position.set(0, 0, 0);
+            const sw = Math.max(0, sc.shake) + (gs.getFlag('amalBang') ? 0.06 : 0.01);
+            if (sc.chand) { sc.chand.rotation.z = Math.sin(t * 3.1) * 0.12 * sw; sc.chand.rotation.x = Math.cos(t * 2.7) * 0.1 * sw; }
+            // planet utanför fönstret
+            if (sc.fly) {
+                const k = (t - sc.fly.t0) / (sc.fly.slow ? 9 : 0.7);
+                sc.jet.position.set(-16 + k * 32, sc.fly.slow ? 4.2 + Math.sin(k * 3.1) * 0.5 : 4.6, -6.3);
+                sc.jet.rotation.z = sc.fly.slow ? Math.sin(t * 5) * 0.5 * (k > 0.35 && k < 0.7 ? 1 : 0.1) : 0;
+                if (sc.fly.slow) sc.blink.material.opacity = k > 0.25 && k < 0.5 ? 0.5 + 0.5 * Math.sin(t * 14) : 0;
+                if (k > 1) { sc.fly = null; sc.jet.visible = false; sc.blink.material.opacity = 0; }
+            }
+            // Fido springer till korgen
+            if (sc.dogTo) {
+                const k = Math.min(1, (t - sc.dogTo.t0) / 1.6), a = sc.dogTo.from, b = sc.dogTo.to;
+                sc.dog.position.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + Math.abs(Math.sin(k * 14)) * 0.06, a[2] + (b[2] - a[2]) * k);
+                sc.dog.rotation.y = 0; if (k >= 1) { sc.dogTo = null; sc.dog.rotation.y = Math.PI * 0.85; }
+            }
+            // Frøken Mortensen går efter sopborsten
+            if (sc.mortLeave !== undefined && sc.mort.group.visible) {
+                const k = (t - sc.mortLeave) / 2.2;
+                sc.mort.group.position.x = -0.9 - k * 8; if (sc.mort.anim) sc.mort.anim.baseYaw = -1.4; sc.mort.group.rotation.y = -1.4;
+                if (k > 1) sc.mort.group.visible = false;
+            }
+        },
+        hotspots: {}
+    });
+
+    // ==================================================================
+    // 2. KAMPMANNS SOVRUM — mellansekvens
+    // ==================================================================
+    makeScene({
+        id: 'scene5_kampmann', mode: 'cutscene', fog: [0x1a1a22, 0.01], grade: GRADE(1.7, { bloom: 0.5 }),
+        minTime: 13,
+        camera(t) { const k = Math.min(1, t / 12); return { pos: [1.5 - k * 0.7, 1.75, 2.6 - k * 0.7], look: [0.0, 1.3, -2.8], fov: 46, sway: 0.012 }; },
+        build(R, gs) {
+            const room = interior(R, { floorTex: texParquet('#6a4a30', '#5a3e28'), wallTex: [texDamask('#6f7f8f', '#62727f'), 16, 5], panel: 0x4a3a2a, hemi: 0xf0e8ff, key: 0xffe2c0, keyI: 0.7, hemiI: 0.6 });
+            const view = canvasTexture(256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6f8fc4'); gr.addColorStop(0.6, '#f0c090'); gr.addColorStop(1, '#8a7a68'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#5a5248'; for (let i = 0; i < 9; i++) g.fillRect(i * 30, h * (0.62 + (i % 3) * 0.05), 26, h); g.fillStyle = '#3a4a44'; g.beginPath(); g.moveTo(150, h * 0.62); g.lineTo(158, h * 0.3); g.lineTo(166, h * 0.62); g.fill(); });
+            this.win = tallWindow(room, 3.0, 1.0, 1.8, 3.2, { view, curtain: 0x3a4a6a, pelmet: 0x2a3650, nx: 2, ny: 3 });
+            // säng
+            const bed = new T.Group(), wood = mat(0x5a3418, 0.45, 0.1);
+            box(bed, 2.2, 0.5, 3.0, 0, 0.45, 0, mat(0xf2efe6, 0.9)); box(bed, 2.3, 1.5, 0.16, 0, 0.9, -1.55, wood); box(bed, 2.3, 0.8, 0.14, 0, 0.5, 1.55, wood);
+            const duv = box(bed, 2.25, 0.2, 1.9, 0, 0.78, 0.5, new T.MeshStandardMaterial({ map: canvasTexture(64, 64, (g, w, h) => { g.fillStyle = '#e8e4d8'; g.fillRect(0, 0, w, h); g.fillStyle = '#5a7ab0'; for (let i = 0; i < 8; i++) g.fillRect(i * 8, 0, 3, h); }), roughness: 0.95 }));
+            [-0.5, 0.5].forEach(x => box(bed, 0.8, 0.2, 0.5, x, 0.82, -1.15, mat(0xffffff, 0.9)));
+            bed.position.set(-0.6, 0, -2.6); room.add(bed);
+            // nattduksbord med den röda telefonen och lampan
+            const nb = box(room, 0.8, 0.8, 0.6, 1.2, 0.4, -3.7, wood);
+            this.phone = new T.Group(); box(this.phone, 0.36, 0.14, 0.26, 0, 0.07, 0, mat(0xc01818, 0.35, 0.3)); const hs = box(this.phone, 0.44, 0.07, 0.09, 0, 0.19, 0, mat(0xc01818, 0.35, 0.3)); this.handset = hs;
+            this.phone.position.set(1.2, 0.8, -3.7); room.add(this.phone);
+            this.phoneLamp = new T.PointLight(0xff3030, 0, 4); this.phoneLamp.position.set(1.2, 1.2, -3.4); room.add(this.phoneLamp);
+            cyl(room, 0.05, 0.1, 0.4, 1.45, 1.0, -3.85, mat(0xb8944a, 0.3, 0.6), 10); const sh = cone(room, 0.26, 0.3, 1.45, 1.32, -3.85, mat(0xf2e2b8, 0.8, 0, { emissive: 0xffd890, emissiveIntensity: 0.6 }), 14); sh.castShadow = false;
+            const bl = new T.PointLight(0xffd890, 0.8, 6); bl.position.set(1.45, 1.4, -3.5); room.add(bl);
+            // brickan med kaffet
+            this.tray = new T.Group(); box(this.tray, 0.6, 0.03, 0.4, 0, 0, 0, mat(0xb8bcc2, 0.3, 0.6));
+            this.cup = new T.Group(); cyl(this.cup, 0.07, 0.05, 0.09, 0, 0.05, 0, mat(0xffffff, 0.3), 12); cyl(this.cup, 0.062, 0.062, 0.01, 0, 0.09, 0, mat(0x3a2414, 0.4), 12);
+            this.cup.position.set(-0.12, 0.02, 0); this.tray.add(this.cup);
+            cyl(this.tray, 0.09, 0.07, 0.2, 0.16, 0.1, 0, mat(0xe8e4d8, 0.3), 12);
+            this.tray.position.set(-0.6, 1.05, -2.0); room.add(this.tray);
+            this.stain = new T.Mesh(new T.CircleGeometry(0.2, 14), new T.MeshBasicMaterial({ color: 0x5a3418, transparent: true, opacity: 0 })); this.stain.position.set(-0.6, 1.5, -2.28); this.stain.scale.set(1, 1.5, 1); room.add(this.stain);
+            this.splash = [0, 1, 2, 3, 4].map(() => { const p = puff(0x5a3418, 0.3, 0); room.add(p); return p; });
+            picture(room, -3.6, 3.6, 1.2, 0.9, (g, w, h) => { g.fillStyle = '#b02a2a'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(w * 0.3, 0, w * 0.12, h); g.fillRect(0, h * 0.42, w, h * 0.16); });
+            // statsministern: sitter i sängen, far upp
+            this.pm = seated(R, 'kampmann', { kind: 'teen', coat: 0xf2efe6, jacketColor: 0xf2efe6, shirtColor: 0xf2efe6, pantsColor: 0xf2efe6, hairColor: 0x4a3a2a, hairStyle: 'slick', glasses: true, heightScale: 1.0, shoulderScale: 1.08, jawWidth: 1.1 }, -0.6, 0.82, -2.6, 0.15, 1.0);
+            this.done = {};
+        },
+        sequence: [
+            ['berattare', 'Statsminister Viggo Kampmann hade arbetat till klockan två med finanslagen. Nu satt han i sängen med sitt morgonkaffe och tänkte att dagen i varje fall inte kunde bli värre än gårdagen.'],
+            ['kampmann', 'Hvad i alverden var DET?!'],
+            ['berattare', 'Statsministern flög ur lakanen, spillde skållhett kaffe över nattskjortan och kastade sig på den röda telefonen till Stockholm.'],
+            ['kampmann', 'Giv mig Erlander! Nej, ikke kontoret! Han er på Harpsund. Det er han altid, når det brænder!'],
+            ['telefonist', 'Köpenhamn söker Harpsund. Ett ögonblick. Det regnar på linjen.']
+        ],
+        onDone(c) { c.go('scene5_harpsund'); },
+        update(dt, t) {
+            const sc = this, A = window.AudioEngine, gs = window.GameState, once = (k, at, fn) => { if (t >= at && !sc.done[k]) { sc.done[k] = 1; fn(); } };
+            once('boom', 4.2, () => { if (A) { A.playSFX('sonic_boom'); A.playSFX('glass_break'); } shatter(sc.win, 0.3); sc.shake = 1.2; });
+            if (sc.shake > 0) { sc.shake -= dt; gs.webgl.cameraShake = 0.06 * Math.max(0, sc.shake); }
+            // far upp ur sängen
+            if (t > 4.4) {
+                const k = Math.min(1, (t - 4.4) / 0.7), a = sc.pm;
+                if (k >= 0.5) a.pose = null;
+                a.baseY = -0.08 * (1 - k) + Math.sin(k * Math.PI) * 0.45;
+                a.group.position.x = -0.6 + k * 1.45; a.group.position.z = -2.6 - k * 0.25;
+                if (k >= 1) { a.group.rotation.y = 0.9; if (a.anim) a.anim.baseYaw = 0.9; }
+                // kaffet flyger
+                const u = Math.min(1, (t - 4.4) / 0.8);
+                sc.cup.position.set(-0.12 + u * 0.1, 0.02 + Math.sin(u * Math.PI) * 0.7, u * 0.4); sc.cup.rotation.z = u * 4;
+                sc.splash.forEach((p, i) => { const v = Math.max(0, Math.min(1, (t - 4.5 - i * 0.05) / 0.7)); p.position.set(-0.6 + (i - 2) * 0.12 * v, 1.2 + Math.sin(v * Math.PI) * 0.5, -1.7 + v * 0.3); p.material.opacity = v > 0 && v < 1 ? 0.7 * (1 - v) : 0; });
+                sc.stain.material.opacity = Math.min(0.85, Math.max(0, (t - 4.9) * 2));
+                sc.stain.position.set(a.group.position.x, 1.18, a.group.position.z + 0.2);
+            }
+            sc.phoneLamp.intensity = t > 6 ? (Math.sin(t * 9) > 0 ? 1.4 : 0.1) : 0;
+            if (t > 7.2) sc.handset.visible = false;
         }
     });
-    function windowLitSafe(room, x, y, z) { box(room, 0.5, 0.7, 0.05, x, y, z, glow(0xffe0a0)); }
 })();

@@ -270,14 +270,19 @@ window.Renderer = {
         this.raycaster.setFromCamera(this.mouse, this.camera);
         const intersects = this.raycaster.intersectObjects(this.clickableMeshes, true);
 
-        if (intersects.length > 0) {
-            let obj = intersects[0].object;
+        // Dolda saker (t.ex. en figur som inte kommit in än) ska inte gå att klicka på
+        for (const hit of intersects) {
+            let shown = true;
+            for (let o = hit.object; o; o = o.parent) if (o.visible === false) { shown = false; break; }
+            if (!shown) continue;
+            let obj = hit.object;
             while (obj && !obj.userData.isInteractive && obj.parent) {
                 obj = obj.parent;
             }
             if (obj && obj.userData && obj.userData.isInteractive) {
                 return obj.userData;
             }
+            return null;
         }
         return null;
     },

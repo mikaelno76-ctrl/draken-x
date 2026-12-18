@@ -469,7 +469,9 @@
         });
 
         // Huv (tvåsits) med ram
-        const canopy = put(jet, new T.Mesh(new T.SphereGeometry(1, 22, 14), new T.MeshStandardMaterial({ color: 0x1a3550, metalness: 0.5, roughness: 0.08, transparent: true, opacity: 0.82 })), 0, 0.72, 3.5, false);
+        // två hjälmar under huven (Conny fram, Lasse bak)
+        [[4.15, 0xf1efe6], [3.05, 0xf1efe6]].forEach(([z, c], i) => { const h = put(jet, new T.Mesh(new T.SphereGeometry(0.2, 12, 10), mat(c, 0.4, 0.1)), 0, 0.92, z, false); const v = put(jet, new T.Mesh(new T.SphereGeometry(0.17, 10, 8), mat(0x1a2c3c, 0.2, 0.4)), 0, 0.9, z + 0.07, false); put(jet, new T.Mesh(new T.BoxGeometry(0.42, 0.3, 0.3), mat(i ? 0x2b5c8f : 0x7c431e, 0.8)), 0, 0.62, z - 0.02, false); });
+        const canopy = put(jet, new T.Mesh(new T.SphereGeometry(1, 22, 14), new T.MeshStandardMaterial({ color: 0x8fb8d8, metalness: 0.4, roughness: 0.06, transparent: true, opacity: o.canopy === undefined ? 0.34 : o.canopy, depthWrite: false })), 0, 0.72, 3.5, false);
         canopy.scale.set(0.5, 0.5, 2.0);
         [2.3, 3.5, 4.7].forEach(z => { const hoop = put(jet, new T.Mesh(new T.TorusGeometry(0.5, 0.03, 6, 18, Math.PI), skin), 0, 0.72, z, false); hoop.scale.y = 1.0 * (z === 3.5 ? 1 : 0.86); hoop.scale.x = z === 3.5 ? 1 : 0.86; });
         const spine = box(jet, 0.5, 0.3, 5.4, 0, 0.82, -0.6, skin); spine.scale.x = 0.9;
