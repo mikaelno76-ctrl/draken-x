@@ -41,6 +41,10 @@ window.Engine = {
 
         gs.currentScene = sceneId;
 
+        // Andra spelbara personer (prinsessan, Erlander ...) har egen väska – Lasses kommer tillbaka här
+        if (gs._mainInventory) { gs.inventory = gs._mainInventory; gs._mainInventory = null; }
+        gs.playerSpeakerId = null;
+
         const selectEl = document.getElementById('dev-scene-select');
         if (selectEl && selectEl.value !== sceneId) {
             selectEl.value = sceneId;
@@ -60,6 +64,16 @@ window.Engine = {
             sceneDef.init();
         }
         if (window.Renderer && window.Renderer.finalizeScene) window.Renderer.finalizeScene(sceneId);
+
+        // Kapitelkort när ett nytt kapitel börjar + automatisk sparning
+        if (window.Chapters) {
+            const ch = window.Chapters.of(sceneId);
+            if (ch && gs.flags._chapter !== ch.id) {
+                gs.flags._chapter = ch.id;
+                if (window.UI && window.UI.showTitleCard && !isInitialBoot) window.UI.showTitleCard(ch.kicker, ch.title);
+            }
+        }
+        if (!isInitialBoot && sceneId !== 'scene0_intro') this.saveGame();
 
         if (!isInitialBoot && window.AudioEngine) {
             window.AudioEngine.startAmbience(sceneId);
@@ -169,7 +183,9 @@ window.Engine = {
         const lookAt = hotspot.lookAt || (walkX < gs.player.x ? 'left' : 'right');
 
         this.walkToAndExecute(walkX, walkY, lookAt, () => {
-            if (verb === 'ANVÄND' && selectedItem && hotspot.id === 'conny_npc') {
+            const usingItemOnConny = verb === 'ANVÄND' && selectedItem && hotspot.id === 'conny_npc';
+            // Scener som själva vill hantera föremål på Conny anmäler det med handlesItemsOnConny
+            if (usingItemOnConny && !(this.activeSceneObj && this.activeSceneObj.handlesItemsOnConny)) {
                 this._handleUseItemOnConny(selectedItem);
                 gs.resetVerb();
                 return;
@@ -181,6 +197,11 @@ window.Engine = {
                     gs.resetVerb();
                     return;
                 }
+            }
+            if (usingItemOnConny) {
+                this._handleUseItemOnConny(selectedItem);
+                gs.resetVerb();
+                return;
             }
 
             this._triggerDefaultResponse(hotspot, verb, selectedItem);
@@ -210,6 +231,22 @@ window.Engine = {
             window.VoiceEngine.speak('conny', 'Håll i nyckeln till Tors Vrede tills vi är redo att dra till bergsrummet, Lasse!');
         } else if (itemId === 'betyg_engelska') {
             window.VoiceEngine.speak('conny', 'En stark trea i engelska! Med det där betyget kommer ju utlänningarna tro att vi är diplomater från UD hela bunten!');
+        } else if (itemId === 'sfi_j35x') {
+            window.VoiceEngine.speak('conny', 'Förarinstruktion? Flipperspel har ingen instruktion, Lasse. Man känner efter i höfterna. Men läs du, så flyger jag.');
+        } else if (itemId === 'kofot') {
+            window.VoiceEngine.speak('conny', 'Ja tar kofoten när dä ä dags å bända. Bulten räknar varenda verktyg han äger, å han äger tre.');
+        } else if (itemId === 'tiooring') {
+            window.VoiceEngine.speak('conny', 'En tioöring! Den ska inte ligga i en ficka, Lasse. Den ska ligga i Space Shot på Shell-macken.');
+        } else if (itemId === 'tidningsbunt') {
+            window.VoiceEngine.speak('conny', 'Du ser ut som ett tidningsbud, Lasse. Ett vilset. Dä ä precis rätt.');
+        } else if (itemId === 'berbere') {
+            window.VoiceEngine.speak('conny', 'Ta bort den dära burken! Magen min känner igen etiketten å försöker lämna kroppen!');
+        } else if (itemId === 'tito_champagne') {
+            window.VoiceEngine.speak('conny', 'Inget bubbel i tjänsten, Lasse. Men behåll flaskan. Den har en botten som en slägga.');
+        } else if (itemId === 'selassie_amulett') {
+            window.VoiceEngine.speak('conny', 'Juda lejon i guld! Å du som inte ens vågade bjuda upp Britt-Marie på skoldansen.');
+        } else if (itemId === 'lokforarbevis') {
+            window.VoiceEngine.speak('conny', 'Lokförarbevis! Då ä du den ende i huset förutom farsan som får röra Krokodilen. Ja ä stolt å lite avundsjuk.');
         } else {
             window.VoiceEngine.speak('conny', 'Nä hörru Lasse, dä dära får du allt behålla i egen ficka.');
         }
@@ -222,12 +259,76 @@ window.Engine = {
                 'lasse',
                 'Med 1954 års världsatlas OCH min starka trea i engelska från magister Karlsson är vi praktiskt taget ostoppbara i utlandet!'
             );
+        } else if (pair === 'sfi_j35x+skolatlas_1954') {
+            window.VoiceEngine.speak('lasse', 'Förarinstruktionen säger "navigera enligt gällande kartunderlag". Atlasen är från 1954. Det får gälla.');
+        } else if (pair === 'kofot+tidningsbunt') {
+            window.VoiceEngine.speak('lasse', 'Ett tidningsbud med kofot ser inte vilset ut. Det ser ut som ett rån. Jag håller isär dem.');
+        } else if (pair === 'pilsner_tom+tiooring') {
+            window.VoiceEngine.speak('lasse', 'Pant på flaskan ger femton öre. Men kiosken är stängd och tioöringen har jag redan.');
+        } else if (pair === 'ajvar_burk+skogaholms_messmor') {
+            window.VoiceEngine.speak('lasse', 'Messmör och ajvar på samma limpa. Det finns gränser även för alliansfrihet.');
+        } else if (pair === 'bridgeblandning+fallkniv') {
+            window.VoiceEngine.speak(window.GameState.playerSpeakerId || 'lasse', 'Det går inte att skära bridgeblandning i fyrtio graders värme. Den flyter undan som kvicksilver.');
         } else {
-            window.VoiceEngine.speak('lasse', 'Nä, jag ser ingen vits med att kladda ihop de där två grejerna.');
+            window.VoiceEngine.speak(window.GameState.playerSpeakerId || 'lasse', 'Nä, jag ser ingen vits med att kladda ihop de där två grejerna.');
         }
     },
 
+    // ------------------------------------------------------------------
+    // SPARA / FORTSÄTT (lagras i webbläsaren)
+    // ------------------------------------------------------------------
+    SAVE_KEY: 'drakenx_spar_v1',
+
+    saveGame() {
+        try {
+            const gs = window.GameState;
+            const data = {
+                scene: gs.currentScene,
+                inventory: (gs._mainInventory || gs.inventory).slice(),
+                alt: gs.altInventories || {},
+                flags: gs.flags,
+                when: Date.now()
+            };
+            window.localStorage.setItem(this.SAVE_KEY, JSON.stringify(data));
+            return true;
+        } catch (e) { return false; }
+    },
+
+    readSave() {
+        try {
+            const raw = window.localStorage.getItem(this.SAVE_KEY);
+            if (!raw) return null;
+            const data = JSON.parse(raw);
+            if (!data || !data.scene || !window.Scenes[data.scene]) return null;
+            return data;
+        } catch (e) { return null; }
+    },
+
+    continueGame() {
+        const data = this.readSave();
+        if (!data) return false;
+        const gs = window.GameState;
+        gs.inventory = (data.inventory || []).filter(id => gs.itemCatalog[id]);
+        gs.altInventories = data.alt || {};
+        gs._mainInventory = null;
+        Object.assign(gs.flags, data.flags || {});
+        this.loadScene(data.scene);
+        return true;
+    },
+
     _triggerDefaultResponse(hotspot, verb, selectedItem) {
+        const who = window.GameState.playerSpeakerId;
+        if (who && who !== 'lasse') {
+            // Andra spelbara personer svarar med egen röst och utan Lasses jargong
+            const n = hotspot.name.toLowerCase();
+            const line = verb === 'TITTA PÅ' ? `Det är ${n}. Inget märkvärdigt med den saken.`
+                : verb === 'PLOCKA UPP' ? `Nej, ${n} får vara kvar där den är.`
+                : verb === 'PRATA MED' ? 'Det tjänar ingenting till att tala med den.'
+                : verb === 'ÖPPNA' ? 'Den går inte att öppna.'
+                : 'Nej, det för ingenstans.';
+            window.VoiceEngine.speak(who, line);
+            return;
+        }
         if (verb === 'TITTA PÅ') {
             window.VoiceEngine.speak('lasse', `Det är ${hotspot.name.toLowerCase()}. Ser helt normalt ut för en höstdag 1961.`);
         } else if (verb === 'PLOCKA UPP') {
@@ -297,6 +398,20 @@ window.Engine = {
                     this.walkToAndExecute(roomTargetX, y, null, null);
                 }
             });
+        }
+
+        const contBtn = document.getElementById('btn-continue-game');
+        if (contBtn) {
+            const save = this.readSave();
+            if (save) {
+                contBtn.style.display = '';
+                contBtn.addEventListener('click', () => {
+                    const overlay = document.getElementById('boot-overlay');
+                    if (overlay) overlay.classList.add('hidden');
+                    if (window.AudioEngine) { window.AudioEngine.init(); window.AudioEngine.playSFX('pickup'); }
+                    this.continueGame();
+                });
+            }
         }
 
         const launchBtn = document.getElementById('btn-launch-game');

@@ -103,6 +103,11 @@ window.Renderer = {
 
         this.camera.position.set(0, this.cameraHeightY, this.cameraDistanceZ);
         this.camera.lookAt(0, 1.35, 0);
+        // Mellansekvenser kan ha ändrat brännvidd, rumsgräns och dammkorn – återställ inför nästa rum
+        if (this.camera.fov !== 34) { this.camera.fov = 34; this.camera.updateProjectionMatrix(); }
+        this.panLimits = { min: -4.2, max: 4.2 };
+        this.dustEnabled = true;
+        this.roomGroup.position.set(0, 0, 0);
     },
 
     screenToWorld(roomX, roomY) {
@@ -564,7 +569,8 @@ window.Renderer = {
                 if (A.anim.baseYaw === undefined) A.anim.baseYaw = A.group.rotation.y;
                 const dx = lasse ? lasse.group.position.x - A.group.position.x : 0;
                 const talking = talkingId === A.id;
-                const faceYaw = talking ? THREE.MathUtils.clamp(dx * 0.3, -0.6, 0.6) : A.anim.baseYaw;
+                // Den som sitter bortvänd (t.ex. i cockpit) ska inte snurra runt när den pratar
+                const faceYaw = (talking && Math.abs(A.anim.baseYaw) < 1.0 && !A.pose) ? THREE.MathUtils.clamp(dx * 0.3, -0.6, 0.6) : A.anim.baseYaw;
                 C.update(A, { t: elapsed, dt, walking: false, speed: 0, talking, faceYaw, lookDx: dx });
             });
         }

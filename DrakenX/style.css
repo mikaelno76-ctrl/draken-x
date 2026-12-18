@@ -237,3 +237,10 @@ html, body {
     border-radius: 4px;
     cursor: pointer;
 }
+/* Fortsätt-knappen på startkortet (visas bara när det finns ett sparat spel) */
+.launch-secondary {
+    margin-top: 10px;
+    background: linear-gradient(180deg, #3d3026 0%, #211914 100%);
+    border-color: #8c6222;
+    color: #ffdd80;
+}

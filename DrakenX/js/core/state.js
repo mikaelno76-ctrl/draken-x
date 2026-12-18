@@ -129,6 +129,100 @@ window.GameState = {
             name: 'Etiopisk lejonamulett',
             description: 'En gyllene amulett med Juda lejon som Lasse fick av den etiopiska prinsessan vid palatsfontänen i Addis Abeba.',
             icon: 'amulet_lion'
+        },
+
+        // ---- Förstärkningsomgången: nya föremål ----
+        'sfi_j35x': {
+            id: 'sfi_j35x',
+            name: 'Förarinstruktion J 35X',
+            description: 'Farsans maskinskrivna utkast: "Speciell förarinstruktion J 35X". Kapitel 1: Start. Kapitel 2: Flygning. Kapitel 3: Landning – "skrivs vid tillfälle". Kapitel 7: BALDER läge nio, endast vid nationell nödsituation eller kräftskiva.',
+            icon: 'manual'
+        },
+        'lokforarbevis': {
+            id: 'lokforarbevis',
+            name: 'Lokförarbevis',
+            description: 'Handtextat diplom från farsans tågbana: "Innehavaren äger rätt att framföra Krokodilen över viadukten. Utfärdat under protest."',
+            icon: 'diploma'
+        },
+        'tiooring': {
+            id: 'tiooring',
+            name: 'Tioöring',
+            description: 'En blank tioöring ur telefonkioskens myntlucka på Stora Torget. Värd exakt ett parti flipper.',
+            icon: 'coin'
+        },
+        'tidningsbunt': {
+            id: 'tidningsbunt',
+            name: 'Tidningsbunt',
+            description: 'En snörad bunt Östgöta Correspondenten, ännu varm från pressen. Med den under armen ser vem som helst ut som ett tidningsbud.',
+            icon: 'newspapers'
+        },
+        'kofot': {
+            id: 'kofot',
+            name: 'Bultens kofot',
+            description: 'En meterlång kofot med inristat "BULTEN". Lånad på hedersord, vilket bland raggare är bindande i upp till en kvart.',
+            icon: 'crowbar'
+        },
+        'rekvisition': {
+            id: 'rekvisition',
+            name: 'Rekvisition R-7',
+            description: 'Jugoslavisk bränslerekvisition, blankett R-7, i tre exemplar med karbonpapper. Gäller endast med marskalkens egen namnteckning. Och stämpel.',
+            icon: 'form'
+        },
+        'ajvar_burk': {
+            id: 'ajvar_burk',
+            name: 'Burk "Ljuti ajvar"',
+            description: 'En glasburk knallröd röra från marskalkens kök. "Ljuti" betyder säkert ljuvlig. Det ser precis ut som lingonsylt.',
+            icon: 'jar_red'
+        },
+        'berbere': {
+            id: 'berbere',
+            name: 'Berbere Explosivo',
+            description: 'Palatskockens heliga kryddburk. På etiketten: en eldsflamma, ett lejon och texten "Smälter armerat stål". Gåva till krigare.',
+            icon: 'spice_tin'
+        },
+
+        // ---- Föremål som hör till andra spelbara personer ----
+        'hundkex': {
+            id: 'hundkex',
+            name: 'Hundkex',
+            description: 'Ett kungligt hundkex ur silverskålen. Doktorn har sagt ett om dagen. Fido har sagt fler.',
+            icon: 'biscuit'
+        },
+        'glasskarva': {
+            id: 'glasskarva',
+            name: 'Glasskärva',
+            description: 'En skärva ur ett av Amalienborgs trehundra spruckna fönster. Den sjunger fortfarande lite.',
+            icon: 'shard'
+        },
+        'laskpapper': {
+            id: 'laskpapper',
+            name: 'Läskpapper',
+            description: 'Ett ark läskpapper från presidentens skrivbordsunderlägg. Suger upp bläck, kaffe och i nödfall statshemligheter.',
+            icon: 'blotter'
+        },
+        'cigarr': {
+            id: 'cigarr',
+            name: 'Cigarr',
+            description: 'En cigarr ur humidoren. Tänds endast när läget är fullständigt under kontroll, eller fullständigt utom.',
+            icon: 'cigar'
+        },
+        'fallkniv': {
+            id: 'fallkniv',
+            name: 'Fällkniv',
+            description: 'Johanssons lilla fällkniv med björkskaft. Har öppnat fler falukorvar än brottsutredningar.',
+            icon: 'knife'
+        },
+        'bridgeblandning': {
+            id: 'bridgeblandning',
+            name: 'Smält bridgeblandning',
+            description: 'En påse bridgeblandning som i fyrtio graders värme gått samman till en enda fredsbevarande klump.',
+            icon: 'candy'
+        },
+        'yale_nyckel': {
+            id: 'yale_nyckel',
+            name: 'Nyckel till Yale-bojorna',
+            description: 'Den lilla nyckeln till de splitter nya Yale-handbojorna. Luktar svettig ylle.',
+            icon: 'key_small'
         }
     },
 

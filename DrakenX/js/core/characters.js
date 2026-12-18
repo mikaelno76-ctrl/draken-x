@@ -198,7 +198,7 @@ window.Characters = (function () {
         const lipMat = std(0xb5584f, { roughness: 0.5, rim: false });
         const mouthDark = basic(0x3a0f10);
         const sclera = basic(0xf4f0e8);
-        const irisHex = id === 'lasse' ? 0x3d7fc4 : id === 'conny' ? 0x5a3a1c : kind === 'woman' ? 0x5b7d5a : 0x4d6a82;
+        const irisHex = style.eyeColor ? style.eyeColor : id === 'lasse' ? 0x3d7fc4 : id === 'conny' ? 0x5a3a1c : kind === 'woman' ? 0x5b7d5a : 0x4d6a82;
         const irisMat = basic(irisHex);
         const pupilMat = basic(0x0a0808);
         const glintMat = basic(0xffffff);
@@ -260,8 +260,11 @@ window.Characters = (function () {
 
         // Kjol för Tant Karin
         if (kind === 'woman') {
-            const skirt = lathe(std(style.pantsColor || 0x3b4d5e, { roughness: 0.85, map: fabric }),
-                [[0.0, 0.50], [0.30, 0.50], [0.33, 0.62], [0.30, 0.78], [0.25, 0.96], [0.0, 0.96]], 26, 1.1, 0.95);
+            const skirtPts = style.dress === 'long'
+                ? [[0.0, 0.07], [0.40, 0.07], [0.41, 0.16], [0.36, 0.5], [0.29, 0.8], [0.25, 0.96], [0.0, 0.96]]
+                : [[0.0, 0.50], [0.30, 0.50], [0.33, 0.62], [0.30, 0.78], [0.25, 0.96], [0.0, 0.96]];
+            const skirt = lathe(std(style.skirtColor || style.pantsColor || 0x3b4d5e, { roughness: 0.85, map: fabric }),
+                skirtPts, 26, 1.1, 0.95);
             skirt.position.y = 0.0;
             outline(skirt, 0.007);
             lower.add(skirt);
@@ -338,12 +341,14 @@ window.Characters = (function () {
             }
         }
 
-        if (kind === 'woman') {
+        if (kind === 'woman' ? style.apron !== false : !!style.apron) {
             // Förkläde med ficka
             const apronGeo = bake(new T.LatheGeometry([[0.325, 0.54], [0.327, 0.62], [0.307, 0.78], [0.262, 0.95], [0.255, 0.97]].map(q => new T.Vector2(q[0] + 0.006, q[1])), 20, -0.62, 1.24), 1.1, 1, 0.95);
             const apron = new T.Mesh(apronGeo, std(0xf3efe2, { roughness: 0.85, rim: false }));
             apron.material.side = T.DoubleSide;
             lower.add(apron);
+        }
+        if (kind === 'woman' && style.pearls !== false) {
             const pearls = new T.Group();
             for (let i = 0; i < 11; i++) {
                 const p = new T.Mesh(new T.SphereGeometry(0.013, 8, 8), std(0xf6f1e6, { roughness: 0.2, metalness: 0.2 }));
@@ -593,6 +598,44 @@ window.Characters = (function () {
             cigTip = new T.Mesh(new T.SphereGeometry(0.0105, 8, 8), basic(0xff5a1a));
             cigTip.position.set(0.045, mouthY - 0.016, mouthZ + 0.07);
             headGroup.add(cigTip);
+        } else if (style.hairStyle) {
+            const hsn = style.hairStyle;
+            if (hsn === 'bald') {
+                addHair(ell(hair, 0.172 * jawW, 0.085, 0.13), 0, -0.075, -0.09);
+                [-1, 1].forEach(s => addHair(ell(hair, 0.03, 0.07, 0.1), s * (0.178 * jawW), -0.02, -0.03));
+            } else if (hsn === 'crew') {
+                hairDome(1.045, -0.52, 0.5);
+                addHair(ell(hair, 0.172 * jawW, 0.1, 0.14), 0, -0.06, -0.08);
+            } else if (hsn === 'slick') {
+                hairDome(1.06, -0.55, 0.5);
+                addHair(ell(hair, 0.176 * jawW, 0.13, 0.15), 0, -0.07, -0.08);
+                addHair(ell(hair, 0.15, 0.045, 0.17), 0, 0.2, 0.02, -0.25, 0, 0);
+                [-1, 1].forEach(s => addHair(ell(hair, 0.03, 0.09, 0.115), s * (0.172 * jawW), -0.03, -0.01));
+            } else if (hsn === 'curly') {
+                hairDome(1.1, -0.5, 0.52);
+                for (let i = 0; i < 16; i++) {
+                    const a1 = (i / 16) * Math.PI * 2, r1 = 0.15 + (i % 3) * 0.012;
+                    addHair(ell(hair, 0.06, 0.055, 0.06, 10, 8), Math.cos(a1) * r1 * jawW, 0.13 + (i % 2) * 0.035, Math.sin(a1) * r1 * 0.95 - 0.02);
+                }
+                addHair(ell(hair, 0.17 * jawW, 0.12, 0.15), 0, -0.05, -0.085);
+            } else if (hsn === 'long') {
+                hairDome(1.08, -0.45, 0.52);
+                addHair(ell(hair, 0.19 * jawW, 0.3, 0.1), 0, -0.2, -0.13);
+                [-1, 1].forEach(s => addHair(ell(hair, 0.05, 0.22, 0.1), s * 0.175 * jawW, -0.13, -0.02));
+                addHair(ell(hair, 0.15, 0.05, 0.1), 0, 0.155, 0.12, 0.45, 0, 0);
+            } else if (hsn === 'bob') {
+                hairDome(1.09, -0.45, 0.53);
+                addHair(ell(hair, 0.2 * jawW, 0.17, 0.14), 0, -0.07, -0.1);
+                [-1, 1].forEach(s => addHair(ell(hair, 0.055, 0.15, 0.13), s * 0.172 * jawW, -0.07, 0.0));
+                addHair(ell(hair, 0.16, 0.05, 0.1), 0, 0.15, 0.125, 0.5, 0, 0);
+            } else if (hsn === 'updo') {
+                hairDome(1.09, -0.45, 0.53);
+                addHair(ell(hair, 0.15, 0.13, 0.15), 0, 0.23, -0.04);
+                [-1, 1].forEach(s => addHair(ell(hair, 0.045, 0.1, 0.12), s * 0.17 * jawW, -0.03, 0.0));
+                addHair(ell(hair, 0.15, 0.05, 0.1), 0, 0.16, 0.12, 0.45, 0, 0);
+            } else {
+                hairDome(1.06, -0.5, 0.5);
+            }
         } else if (kind === 'woman') {
             hairDome(1.08, -0.45, 0.52);
             const bun = ell(hair, 0.085, 0.085, 0.08);
@@ -601,10 +644,12 @@ window.Characters = (function () {
             // Pannlugg
             addHair(ell(hair, 0.15, 0.05, 0.1), 0, 0.155, 0.12, 0.45, 0, 0);
             // Hårband
-            const band = lathe(std(0xd24a3a, { roughness: 0.6 }), [[0.20, 0.0], [0.21, 0.0], [0.21, 0.028], [0.20, 0.028]], 24);
-            band.position.set(0, 0.105, 0.0);
-            band.scale.z = 1.05;
-            hairGroup.add(band);
+            if (style.band !== false) {
+                const band = lathe(std(style.band || 0xd24a3a, { roughness: 0.6 }), [[0.20, 0.0], [0.21, 0.0], [0.21, 0.028], [0.20, 0.028]], 24);
+                band.position.set(0, 0.105, 0.0);
+                band.scale.z = 1.05;
+                hairGroup.add(band);
+            }
         } else if (style.portrait === 'erlander') {
             // Tage Erlander: högt hårfäste, grå tofsar bak och på sidorna, runda mörka glasögon, pipa
             hairDome(1.06, -1.0, 0.30);
@@ -687,6 +732,145 @@ window.Characters = (function () {
             torsoGroup.add(rifle);
         }
 
+        // ================================================================
+        // TILLBEHÖR: hattar, skägg, glasögon, medaljer, rock, mantel
+        // ================================================================
+        if (style.glasses && style.portrait !== 'erlander') {
+            const rimM = std(style.glasses === true ? 0x16181c : style.glasses, { roughness: 0.4, metalness: 0.2, rim: false });
+            [-1, 1].forEach(sx => {
+                const ring = new T.Mesh(new T.TorusGeometry(0.046, 0.0065, 8, 22), rimM);
+                ring.position.set(sx * 0.072, 0.028, skullZ(sx * 0.072, 0.028) + 0.034);
+                headGroup.add(ring);
+                const temple = new T.Mesh(new T.BoxGeometry(0.006, 0.006, 0.19), rimM);
+                temple.position.set(sx * 0.122, 0.034, skullZ(sx * 0.122, 0.034) - 0.05);
+                headGroup.add(temple);
+            });
+            const br = new T.Mesh(new T.BoxGeometry(0.04, 0.007, 0.007), rimM);
+            br.position.set(0, 0.034, skullZ(0, 0.034) + 0.038);
+            headGroup.add(br);
+        }
+        if (style.beard) {
+            const bm = style.beardColor ? std(style.beardColor, { roughness: 0.7 }) : hair;
+            if (style.beard === 'mustache' || style.beard === 'full' || style.beard === 'goatee') {
+                const st2 = ell(bm, style.beard === 'mustache' ? 0.055 : 0.048, 0.015, 0.02);
+                st2.position.set(0, mouthY + 0.028, mouthZ + 0.004);
+                headGroup.add(st2);
+            }
+            if (style.beard === 'goatee' || style.beard === 'full') {
+                const chin = ell(bm, 0.06, 0.055, 0.05);
+                chin.position.set(0, mouthY - 0.07, mouthZ - 0.035);
+                headGroup.add(chin);
+            }
+            if (style.beard === 'full') {
+                [-1, 1].forEach(sx => {
+                    const jaw = ell(bm, 0.035, 0.085, 0.09);
+                    jaw.position.set(sx * 0.125 * jawW, -0.1, 0.045);
+                    jaw.rotation.z = sx * 0.25;
+                    headGroup.add(jaw);
+                });
+            }
+        }
+        if (style.hat) {
+            const hc = style.hatColor || 0x2a3442;
+            const hatMat = std(hc, { roughness: 0.75 });
+            if (style.hat === 'peaked') {
+                const crown = lathe(hatMat, [[0.0, 0.0], [0.205, 0.0], [0.235, 0.06], [0.25, 0.12], [0.0, 0.135]], 26);
+                crown.position.set(0, 0.125, 0.0); outline(crown, 0.007);
+                const band = lathe(std(style.hatBand || 0x7a1c22, { roughness: 0.5 }), [[0.207, 0.0], [0.221, 0.0], [0.224, 0.055], [0.21, 0.055]], 26);
+                band.position.set(0, 0.125, 0.0);
+                const brim = lathe(std(0x07090e, { roughness: 0.25, metalness: 0.1 }), [[0.0, 0.0], [0.2, 0.0], [0.21, 0.01], [0.0, 0.012]], 26, 1, 1);
+                brim.scale.set(1.0, 1.0, 1.15); brim.position.set(0, 0.123, 0.09); brim.rotation.x = 0.28;
+                const badge = new T.Mesh(new T.CircleGeometry(0.03, 14), metal);
+                badge.position.set(0, 0.185, 0.238); badge.rotation.x = -0.25;
+                hairGroup.add(crown, band, brim, badge);
+            } else if (style.hat === 'chef') {
+                const white = std(0xf6f4ee, { roughness: 0.9 });
+                const bandC = lathe(white, [[0.19, 0.0], [0.2, 0.0], [0.2, 0.1], [0.19, 0.1]], 24);
+                bandC.position.set(0, 0.1, 0);
+                const puff = ell(white, 0.24, 0.17, 0.24, 18, 12);
+                puff.position.set(0, 0.3, 0); outline(puff, 0.006);
+                hairGroup.add(bandC, puff);
+            } else if (style.hat === 'flat') {
+                const cap = ell(hatMat, 0.215, 0.075, 0.235, 20, 10);
+                cap.position.set(0, 0.185, 0.02); cap.rotation.x = 0.12; outline(cap, 0.006);
+                const peak = ell(hatMat, 0.12, 0.018, 0.09, 14, 8);
+                peak.position.set(0, 0.14, 0.215);
+                hairGroup.add(cap, peak);
+            } else if (style.hat === 'fedora') {
+                const brimF = lathe(hatMat, [[0.0, 0.0], [0.3, 0.0], [0.31, 0.012], [0.0, 0.02]], 28);
+                brimF.position.set(0, 0.13, 0); brimF.scale.z = 1.08; outline(brimF, 0.005);
+                const crownF = lathe(hatMat, [[0.0, 0.0], [0.2, 0.0], [0.19, 0.12], [0.16, 0.15], [0.0, 0.14]], 24);
+                crownF.position.set(0, 0.14, 0); crownF.scale.z = 1.08; outline(crownF, 0.006);
+                const ribbon = lathe(std(style.hatBand || 0x15171c, { roughness: 0.5 }), [[0.201, 0.0], [0.206, 0.0], [0.2, 0.04], [0.196, 0.04]], 24);
+                ribbon.position.set(0, 0.145, 0); ribbon.scale.z = 1.08;
+                hairGroup.add(brimF, crownF, ribbon);
+            } else if (style.hat === 'tiara') {
+                const gold = std(0xf2d060, { roughness: 0.25, metalness: 0.6 });
+                const ring = new T.Mesh(new T.TorusGeometry(0.17, 0.012, 8, 28, Math.PI), gold);
+                ring.position.set(0, 0.16, 0.02); ring.rotation.x = -0.35;
+                hairGroup.add(ring);
+                [-0.09, 0, 0.09].forEach((xx, i) => {
+                    const gem = ell(std(i === 1 ? 0x5ad0ff : 0xffffff, { roughness: 0.1, metalness: 0.3 }), 0.018, 0.026, 0.014, 8, 8);
+                    gem.position.set(xx, 0.19 + (i === 1 ? 0.14 : 0.115) * 0.9 - Math.abs(xx) * 0.1, 0.065 - Math.abs(xx) * 0.3);
+                    hairGroup.add(gem);
+                });
+            } else if (style.hat === 'helmet') {
+                const shell = new T.Mesh(bake(new T.SphereGeometry(1, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), SK.rx * 1.2, SK.ry * 1.16, SK.rz * 1.22), std(style.hatColor || 0xf1efe6, { roughness: 0.3, metalness: 0.05 }));
+                shell.position.set(0, 0.012, -0.012); shell.rotation.x = -0.32; shell.castShadow = true; outline(shell, 0.007);
+                const visor = new T.Mesh(bake(new T.SphereGeometry(1, 20, 10, -Math.PI * 0.42, Math.PI * 0.84, Math.PI * 0.18, Math.PI * 0.2), SK.rx * 1.25, SK.ry * 1.2, SK.rz * 1.3), std(0x1a2c3c, { roughness: 0.1, metalness: 0.4 }));
+                visor.rotation.y = Math.PI / 2 * 0 ; visor.position.set(0, 0.06, 0.0); visor.rotation.x = -0.5;
+                [-1, 1].forEach(sx => { const cup = ell(std(0x23282e, { roughness: 0.5 }), 0.035, 0.07, 0.07, 10, 10); cup.position.set(sx * (SK.rx + 0.03), -0.01, -0.005); hairGroup.add(cup); });
+                const stripe = new T.Mesh(new T.BoxGeometry(0.04, 0.012, 0.36), std(style.hatBand || 0xf2c200, { roughness: 0.5, rim: false }));
+                stripe.position.set(0, 0.245, -0.03); stripe.rotation.x = -0.1;
+                hairGroup.add(shell, stripe);
+            }
+        }
+        if (style.medals) {
+            const cols = [0xc02020, 0xf2c200, 0x2a5ac0, 0x2a8a4a, 0xffffff, 0x8a2ab0];
+            for (let r = 0; r < (style.medals === true ? 2 : style.medals); r++) {
+                for (let i = 0; i < 4; i++) {
+                    const yy = 0.16 - r * 0.045, hw = halfW(yy);
+                    const m = new T.Mesh(new T.BoxGeometry(0.03, 0.03, 0.008), std(cols[(r * 4 + i) % cols.length], { roughness: 0.5, rim: false }));
+                    m.position.set(-0.17 * sc + i * 0.034, yy, hw[1] * 0.93 + 0.006);
+                    m.rotation.y = -0.35;
+                    torsoGroup.add(m);
+                }
+            }
+        }
+        if (style.epaulettes) {
+            [-1, 1].forEach(sx => {
+                const ep = new T.Mesh(new T.BoxGeometry(0.15, 0.025, 0.1), std(style.epaulettes === true ? 0xe6c767 : style.epaulettes, { roughness: 0.3, metalness: 0.6 }));
+                ep.position.set(sx * 0.27 * sc, 0.31, 0);
+                ep.rotation.z = -sx * 0.18;
+                torsoGroup.add(ep);
+            });
+        }
+        if (style.sash) {
+            const sashM = std(style.sash, { roughness: 0.6, rim: false });
+            const sash = new T.Mesh(new T.BoxGeometry(0.075, 0.78, 0.012), sashM);
+            sash.position.set(0, 0.0, halfW(0)[1] + 0.006); sash.rotation.z = 0.62;
+            torsoGroup.add(sash);
+        }
+        if (style.coat) {
+            // Lång rock (labbrock, överrock) – nedre delen hänger från midjan
+            const coatM = std(style.coat === 'lab' ? 0xf1efe8 : style.coat, { roughness: 0.85, map: fabric });
+            const tail = lathe(coatM, [[0.275, 0.5], [0.29, 0.52], [0.285, 0.8], [0.265, 0.97], [0.26, 0.99]], 24, 1.1 * sc, 0.74);
+            tail.material.side = T.DoubleSide;
+            outline(tail, 0.006);
+            lower.add(tail);
+        }
+        if (style.cape) {
+            const capeM = std(style.cape, { roughness: 0.8, map: fabric });
+            capeM.side = T.DoubleSide;
+            const capeGeo = bake(new T.LatheGeometry([[0.2, 0.58], [0.3, 0.45], [0.36, 0.0], [0.42, -0.62], [0.44, -0.8]].map(q => new T.Vector2(q[0], q[1])), 22, Math.PI * 0.62, Math.PI * 1.76), 1.05 * sc, 1, 0.85);
+            const cape = new T.Mesh(capeGeo, capeM);
+            cape.castShadow = true;
+            upperBody.add(cape);
+            const clasp = ell(metal, 0.03, 0.03, 0.015, 10, 8);
+            clasp.position.set(0, 0.62, 0.13);
+            upperBody.add(clasp);
+        }
+
         // ----- Träffyta för klick -----
         const hitbox = new T.Mesh(
             new T.BoxGeometry(0.85, 2.25, 0.65),
@@ -713,6 +897,8 @@ window.Characters = (function () {
             eyes, eyelids, eyebrows, hairGroup, blob, cigTip,
             leftLeg: legL, rightLeg: legR, leftArm: armL, rightArm: armR,
             hitbox,
+            baseY: 0,
+            pose: style.pose || null,
             blinkOffset: Math.random() * 4.0,
             anim: {
                 phase: Math.random() * 6.28, walkBlend: 0, talkBlend: 0,
@@ -796,10 +982,11 @@ window.Characters = (function () {
         const restBend = 0.05 * idle * Math.max(0, a.shift);
         const restBendR = 0.05 * idle * Math.max(0, -a.shift);
 
-        actor.leftLeg.rotation.x = thL;
-        actor.rightLeg.rotation.x = thR;
-        actor.leftLeg.userData.knee.rotation.x = kL + restBend;
-        actor.rightLeg.userData.knee.rotation.x = kR + restBendR;
+        const P = actor.pose && !st.walking ? actor.pose : null;
+        actor.leftLeg.rotation.x = P ? (P.thighL !== undefined ? P.thighL : P.thigh || 0) : thL;
+        actor.rightLeg.rotation.x = P ? (P.thighR !== undefined ? P.thighR : P.thigh || 0) : thR;
+        actor.leftLeg.userData.knee.rotation.x = P ? (P.knee || 0) : kL + restBend;
+        actor.rightLeg.userData.knee.rotation.x = P ? (P.knee || 0) : kR + restBendR;
         actor.leftLeg.userData.foot.rotation.x = -(thL + kL) * 0.65 + (Math.max(0, Math.cos(ph)) * 0.35 * w);
         actor.rightLeg.userData.foot.rotation.x = -(thR + kR) * 0.65 + (Math.max(0, -Math.cos(ph)) * 0.35 * w);
         actor.leftLeg.rotation.z = 0.012 * a.shift * idle;
@@ -807,12 +994,12 @@ window.Characters = (function () {
 
         // ----- Bål -----
         const bob = (0.024 * Math.cos(2 * ph) + 0.004) * w;
-        actor.group.position.y = bob - 0.012 * Math.abs(a.shift) * idle;
+        actor.group.position.y = (actor.baseY || 0) + (P && P.y ? P.y : 0) + bob - (P ? 0 : 0.012 * Math.abs(a.shift) * idle);
         actor.lower.rotation.y = 0.14 * s * w;
         actor.lower.position.x = 0.012 * a.shift * idle;
         actor.upperBody.rotation.y = -0.20 * s * w + (st.talking ? Math.sin(t * 1.3 + bo) * 0.05 : 0);
         actor.upperBody.rotation.z = -0.018 * a.shift * idle + 0.025 * Math.cos(ph) * w;
-        actor.upperBody.rotation.x = 0.05 * w;                 // lutar lite framåt när man går
+        actor.upperBody.rotation.x = 0.05 * w + (P && P.lean ? P.lean : 0);   // lutar lite framåt när man går
         actor.upperBody.position.y = 0.95 + breath * 0.004 * idle;
         actor.torsoGroup.scale.set(1.0 + breath * 0.012, 1.0 + breath * 0.008, 1.0 + breath * 0.02);
 
@@ -822,6 +1009,7 @@ window.Characters = (function () {
         const setArm = (arm, swing, isGesture, side) => {
             let sh = swing + breath * 0.01 * idle;
             let elbow = -(0.16 + 0.45 * Math.max(0, -swing / 0.52) * w) - 0.05 * breath * idle;
+            if (P && P.arm !== undefined) { sh = (side < 0 && P.armL !== undefined ? P.armL : P.arm) + breath * 0.01; elbow = P.elbow !== undefined ? P.elbow : elbow; }
             let sz = -side * 0.10 - side * 0.03 * breath * idle;
             if (isGesture) {
                 const raise = tk;
@@ -843,7 +1031,7 @@ window.Characters = (function () {
         const wantYaw = clamp(lookDx * 0.16, -0.5, 0.5) * (0.55 + 0.45 * tk) - actor.group.rotation.y * 0.35;
         a.lookYaw = damp(a.lookYaw, wantYaw + Math.sin(t * 0.5 + bo) * 0.05, 4, dt);
         const nod = tk * (Math.sin(t * 7.3 + bo) * 0.035 + Math.max(0, Math.sin(t * 2.2 + bo)) * 0.05);
-        const wantPitch = Math.sin(t * 0.9 + bo) * 0.02 + nod - 0.03 * w;
+        const wantPitch = Math.sin(t * 0.9 + bo) * 0.02 + nod - 0.03 * w + (P && P.head ? P.head : 0);
         a.lookPitch = damp(a.lookPitch, wantPitch, 9, dt);
         actor.headGroup.rotation.y = a.lookYaw - actor.upperBody.rotation.y * 0.6;
         actor.headGroup.rotation.x = a.lookPitch;
@@ -866,7 +1054,7 @@ window.Characters = (function () {
         if (a.nextBlink <= 0) { a.blink = 1; a.nextBlink = 2.2 + Math.random() * 3.6; if (Math.random() < 0.2) a.nextBlink = 0.25; }
         a.blink = Math.max(0, a.blink - dt * 7.5);
         const closure = a.blink > 0.5 ? (1 - (a.blink - 0.5) * 2) : a.blink * 2; // snabbt ner, snabbt upp
-        const lidAngle = -0.38 + 1.83 * clamp(closure, 0, 1);
+        const lidAngle = -0.38 + 1.83 * clamp(P && P.sleep ? 1 : closure, 0, 1);
         actor.eyelids.forEach(l => { l.rotation.x = lidAngle; });
 
         // Ögonbryn
