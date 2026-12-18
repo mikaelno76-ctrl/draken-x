@@ -692,11 +692,11 @@
     // ------------------------------------------------------------------
     // HÄNDELSER: berättelsen (24 volt) och lokförarprovet
     // ------------------------------------------------------------------
-    function checkEvents(gs, inCloseUp) {
+    function checkEvents(gs, inCloseUp, dt) {
         const V = window.VoiceEngine;
         // 1. Chefskonstruktören rusar ut när banan körs på 24 volt
         if (MJ.power === 3 && MJ.moving && !gs.getFlag('pannrumOpen')) {
-            MJ.overdriveT += 1 / 60;
+            MJ.overdriveT += Math.min(dt || 1 / 60, 0.25);
             if (MJ.overdriveT > 3.2) {
                 gs.setFlag('pannrumOpen', true); gs.setFlag('trainOverdrive', true);
                 MJ.power = 1;
@@ -944,7 +944,7 @@
             MJ.step(Math.min(dt, 0.05), gs);
             this.view.sync(timestamp * 0.001);
             if (this.knob) this.knob.rotation.y = -MJ.power * 0.9;
-            checkEvents(gs, false);
+            checkEvents(gs, false, dt);
         },
 
         handleTrainInteraction(hotspotId, verb) {
@@ -1000,7 +1000,7 @@
                 MJ.step(Math.min(dt, 0.05), gs);
                 this.view.sync(t);
                 this.view.syncDesk();
-                checkEvents(gs, true);
+                checkEvents(gs, true, dt);
             },
             interact(c, id, verb) {
                 if (id === 'mj_ner') { c.go('villa_tagbana'); return true; }
