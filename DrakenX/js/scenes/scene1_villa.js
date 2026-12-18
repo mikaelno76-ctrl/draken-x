@@ -89,6 +89,11 @@ window.Engine.registerScene('scene1_villa', {
         if (window.Scene1Props) {
             window.Scene1Props.updateDog(dt, timestamp);
         }
+        if (this.clockGroup && this.clockShake > 0) {
+            this.clockShake -= dt;
+            this.clockGroup.rotation.z = Math.sin(t * 70) * 0.09 * Math.max(0, this.clockShake);
+            if (this.clockHammer) this.clockHammer.position.x = Math.sin(t * 90) * 0.06;
+        } else if (this.clockGroup) { this.clockGroup.rotation.z = 0; if (this.clockHammer) this.clockHammer.position.x = 0; }
     },
 
     _buildCellarDoor(R) {
@@ -224,6 +229,42 @@ window.Engine.registerScene('scene1_villa', {
         this.keyMeshGroup.position.set(0.32, 1.15, 0.18);
         this.keyMeshGroup.visible = !gs.hasItem('messing_nyckel');
         tableGroup.add(this.keyMeshGroup);
+
+        // Farsans väckarklocka står rakt ovanpå nyckelringen (kanon: minsta rörelse väcker hela kvarteret)
+        const clock = new THREE.Group();
+        const brass = new THREE.MeshStandardMaterial({ color: 0xd4a83a, metalness: 0.55, roughness: 0.3 });
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 24), brass);
+        body.rotation.x = Math.PI / 2; body.position.y = 0.2; body.castShadow = true;
+        const faceC = document.createElement('canvas'); faceC.width = faceC.height = 128;
+        const fg = faceC.getContext('2d');
+        fg.fillStyle = '#f7f1dc'; fg.beginPath(); fg.arc(64, 64, 62, 0, 7); fg.fill();
+        fg.fillStyle = '#1a1a1a'; fg.font = 'bold 15px sans-serif'; fg.textAlign = 'center'; fg.textBaseline = 'middle';
+        for (let h = 1; h <= 12; h++) { const a = h / 12 * Math.PI * 2; fg.fillText(String(h), 64 + Math.sin(a) * 48, 64 - Math.cos(a) * 48); }
+        const hand = (ang, len, w, col) => { fg.strokeStyle = col; fg.lineWidth = w; fg.beginPath(); fg.moveTo(64, 64); fg.lineTo(64 + Math.sin(ang) * len, 64 - Math.cos(ang) * len); fg.stroke(); };
+        hand((4 + 15 / 60) / 12 * Math.PI * 2, 30, 3, '#b81e1e');     // larmvisaren: kvart över fyra
+        hand(10.9 / 12 * Math.PI * 2, 26, 5, '#1a1a1a'); hand(54 / 60 * Math.PI * 2, 40, 3, '#1a1a1a');
+        const face = new THREE.Mesh(new THREE.CircleGeometry(0.155, 24), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(faceC) }));
+        face.position.set(0, 0.2, 0.052);
+        [-1, 1].forEach(sx => {
+            const bell = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), brass);
+            bell.position.set(sx * 0.1, 0.36, 0); bell.rotation.z = -sx * 0.4; clock.add(bell);
+            const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.07, 6), brass);
+            foot.position.set(sx * 0.11, 0.03, 0); foot.rotation.z = sx * 0.4; clock.add(foot);
+        });
+        this.clockHammer = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshStandardMaterial({ color: gs.getFlag('clockMuted') ? 0xc47d2b : 0x8a8f96, roughness: 0.4, metalness: 0.5 }));
+        this.clockHammer.position.set(0, 0.4, 0);
+        clock.add(body, face, this.clockHammer);
+        clock.position.set(0.32, 1.13, 0.18);
+        clock.visible = !gs.hasItem('messing_nyckel');
+        tableGroup.add(clock);
+        this.clockGroup = clock;
+        R.registerInteractive(body, {
+            id: 'vackarklocka',
+            name: 'Farsans väckarklocka (står på nyckelringen)',
+            walkX: 650,
+            walkY: 575,
+            lookAt: 'front'
+        });
 
         R.registerInteractive(brassTag, {
             id: 'messingbricka_obj',
@@ -427,17 +468,47 @@ window.Engine.registerScene('scene1_villa', {
 
             case 'messingbricka_obj':
                 if (verb === 'TITTA PÅ') {
-                    V.speak('lasse', 'En tung mässingsbricka med en nyckel på morsans virkade duk. Det står präglat: "Draken X – Tors Vrede"!');
+                    V.speak('lasse', 'En tung mässingsbricka med en nyckel på morsans virkade duk. Det står präglat: "Draken X – Tors Vrede"! Men farsans väckarklocka står rakt ovanpå nyckelringen.');
                     return true;
                 }
                 if (verb === 'PLOCKA UPP' || verb === 'ANVÄND') {
+                    if (!gs.getFlag('clockMuted')) { this._ringClock(); return true; }
                     gs.addItem('messing_nyckel');
                     gs.setFlag('tookKeyAndSandwich', true);
                     if (this.keyMeshGroup) this.keyMeshGroup.visible = false;
-                    V.speak('lasse', 'Jag tar hand om nyckeln till Tors Vrede! Nu har vi bokstavligt talat nyckeln till världens modernaste överljudsplan i fickan.');
+                    if (this.clockGroup) this.clockGroup.visible = false;
+                    if (A) A.playSFX('alarm_muffled');
+                    V.speakSequence([
+                        { speaker: 'lasse', text: 'Jag lyfter klockan en millimeter i taget. Kläppen slår... men det låter bara som en groda i en gummistövel. Nyckeln är vår!' },
+                        { speaker: 'conny', text: 'Messmör, Lasse. Dä första som nånsin varit bra me dä. Nu har vi nyckeln till världens modernaste överljudsplan i fickan!' }
+                    ]);
                     return true;
                 }
                 break;
+
+            case 'vackarklocka':
+                if (verb === 'ANVÄND' && selectedItem === 'skogaholms_messmor') {
+                    if (gs.getFlag('clockMuted')) { V.speak('conny', 'Kläppen ä redan inbäddad. Mer messmör å klockan börjar lukta fjällstuga.'); return true; }
+                    gs.setFlag('clockMuted', true);
+                    if (this.clockHammer) this.clockHammer.material.color.setHex(0xc47d2b);
+                    if (A) A.playSFX('pickup');
+                    V.speakSequence([
+                        { speaker: 'lasse', text: 'Conny, håll i limpan. Jag klämmer en seg, klibbig klutt fjällbrynt messmör rakt på klockans lilla metallkläpp.' },
+                        { speaker: 'conny', text: 'Usch! Dä ser ut som nån har nyst på den. Men kläppen sitter som i kitt. Nu kan vi lyfta klockan utan att väcka kvarteret!' }
+                    ]);
+                    return true;
+                }
+                if (verb === 'ANVÄND' && selectedItem) { V.speak('lasse', 'Det där dämpar ingen väckarklocka. Jag behöver något segt och kladdigt som fastnar på kläppen.'); return true; }
+                if (verb === 'TITTA PÅ') {
+                    V.speakSequence([
+                        { speaker: 'lasse', text: 'Farsans tunga väckarklocka med dubbla ringklockor. Han har ställt den rakt ovanpå nyckelringen för att inte försova sig. Larmvisaren står på kvart över fyra.' },
+                        { speaker: 'conny', text: 'Den där väcker folk i Mjölby. Minsta darr på bordet så skräller hela kvarteret vaket. Kläppen måste tystas först.' }
+                    ]);
+                    return true;
+                }
+                if (gs.getFlag('clockMuted')) { V.speak('lasse', 'Klockan är tystad. Nu vågar jag ta mässingsbrickan under den.'); return true; }
+                this._ringClock();
+                return true;
 
             case 'skogaholms_obj':
                 if (verb === 'TITTA PÅ') {
@@ -525,6 +596,17 @@ window.Engine.registerScene('scene1_villa', {
         }
 
         return false;
+    },
+
+    _ringClock() {
+        const V = window.VoiceEngine, A = window.AudioEngine;
+        if (A) { A.playSFX('alarm_clock'); setTimeout(() => A.playSFX('dog_bark'), 900); }
+        this.clockShake = 1.4;
+        V.speakSequence([
+            { speaker: 'lasse', text: 'RRRRRING! Klockan skräller så fort jag nuddar den!' },
+            { speaker: 'pappa', text: '(Från källaren:) Va? Är klockan redan kvart över fyra?!' },
+            { speaker: 'conny', text: 'Ja lägger kavajen över! Så. Tyst. Dä gick inte, Lasse. Vi måste få stopp på kläppen innan vi rör den igen. Nåt segt å kladdigt.' }
+        ]);
     },
 
     _openConnyDialogue() {
@@ -645,6 +727,7 @@ window.Engine.registerScene('scene1_villa', {
         if (!gs.hasItem('messing_nyckel')) missing.push('mässingsnyckeln till Tors Vrede på telefonbordet');
         if (!gs.hasItem('skolatlas_1954')) missing.push('1954 års världsatlas i den flätade tidningskorgen uppe på pojkrummet');
         if (!gs.hasItem('skogaholms_messmor')) missing.push('Skogaholmslimpan med messmör på telefonbordet');
+        if (!gs.hasItem('sfi_j35x')) missing.push('farsans förarinstruktion till J 35X. Den ligger i pannrummet, och dit kommer vi bara om gubben lämnar det. Tågbanan!');
         if (!gs.getFlag('connyAgreedToFly')) missing.push('att prata med Conny om vem som ska spaka planet');
         if (!gs.getFlag('calledBulten')) missing.push('att hitta Bultens nummer och ringa honom på bakelittelefonen');
 
