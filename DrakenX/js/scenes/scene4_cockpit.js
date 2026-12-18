@@ -19,8 +19,8 @@
     const T = THREE;
     const { mat, glow, px, put, box, cyl, ball, cone, canvasTexture, sign, painted, skyDome, glowSprite, puff, stars, person, seated, makeDraken, makeTunnan, makeScene, hot, hotBox } = K;
 
-    const STYLE_LASSE = { jacketColor: 0x2b5c8f, shirtColor: 0xebe4d5, pantsColor: 0x1e2733, hairColor: 0xcfa95e, pompadour: false, shoulderScale: 0.96, heightScale: 1.03, jawWidth: 0.90, hat: 'helmet' };
-    const STYLE_CONNY = { jacketColor: 0x7c431e, shirtColor: 0xffffff, pantsColor: 0x161d26, hairColor: 0x14110f, pompadour: false, shoulderScale: 1.14, heightScale: 0.98, jawWidth: 1.08, hat: 'helmet', hatBand: 0xc8302a };
+    const STYLE_LASSE = { jacketColor: 0x2b5c8f, shirtColor: 0xebe4d5, pantsColor: 0x1e2733, hairColor: 0xcfa95e, pompadour: false, hairStyle: 'bald', shoulderScale: 0.96, heightScale: 1.03, jawWidth: 0.90, hat: 'helmet' };
+    const STYLE_CONNY = { jacketColor: 0x7c431e, shirtColor: 0xffffff, pantsColor: 0x161d26, hairColor: 0x14110f, pompadour: false, hairStyle: 'bald', shoulderScale: 1.14, heightScale: 0.98, jawWidth: 1.08, hat: 'helmet', hatBand: 0xc8302a };
 
     // Säkerhetsnät: grabbarnas packning ska finnas med när flygningen börjar (t.ex. vid hopp via scenväljaren).
     function ensureBag(gs) {
@@ -126,7 +126,7 @@
         camera(t) {
             const j = this.jet.position;
             if (t < 8) return { pos: [j.x + 6, j.y + 2, j.z + 14], look: [j.x, j.y, j.z - 3], fov: 42, sway: 0.08 };
-            if (t < 20) return { pos: [0, -52, 60], look: [0, 6, -40], fov: 50, sway: 0.05 };      // nerifrån slottet
+            if (t < 20) return { pos: [0, -63, 66], look: [0, -14, -60], fov: 54, sway: 0.05 };      // nerifrån slottet
             return { pos: [j.x - 8, j.y + 1, j.z - 6], look: [j.x, j.y + 0.5, j.z], fov: 34, sway: 0.08 };
         },
         build(R, gs) {
@@ -219,7 +219,7 @@
     // ------------------------------------------------------------------
     // Cockpit inifrån (spelbar): kameran sitter bakom Lasses axel
     // ------------------------------------------------------------------
-    const CAM_IN = { pos: [0.55, 1.95, 2.35], look: [-0.05, 1.45, -3], sway: 0.012, fov: 58 };
+    const CAM_IN = { pos: [1.25, 2.35, 3.3], look: [-0.25, 1.15, -1.6], sway: 0.012, fov: 50 };
     function cockpit(R, gs, o) {
         const room = R.roomGroup, fx = this.fx, pod = new T.Group();
         this.W = world(room, Object.assign({ groundY: -80, cloudY: -30 }, o));
