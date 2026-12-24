@@ -95,7 +95,7 @@
             const lines = String(text).split('\n');
             const fs = opt.font || Math.min(ch / (lines.length + 0.6), cw / (Math.max(...lines.map(l => l.length)) * 0.62 + 1));
             g.font = 'bold ' + Math.round(fs) + 'px Oswald, Impact, Arial Black, sans-serif';
-            lines.forEach((l, i) => g.fillText(l, cw / 2, ch / 2 + (i - (lines.length - 1) / 2) * fs * 1.08));
+            lines.forEach((l, i) => g.fillText(l, cw / 2, ch / 2 + (i - (lines.length - 1) / 2) * fs * 1.08, cw - 44));
         });
         const material = opt.lit ? new T.MeshStandardMaterial({ map: tex, roughness: 0.8 }) : new T.MeshBasicMaterial({ map: tex, fog: false });
         const m = new T.Mesh(new T.PlaneGeometry(w, h), material);

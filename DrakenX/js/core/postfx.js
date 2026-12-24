@@ -211,6 +211,26 @@ window.PostFX = {
         }
     },
 
+    /**
+     * Bildytan i spelets 1280x1024-duk. Vanliga scener: 1280x760 ovanför träpanelen.
+     * Flygavsnitten: hela duken. maxRatio sänks när en mobil inte hinner med.
+     */
+    setRegion(w, h, y0, maxRatio) {
+        this.W = w; this.H = h; this.Y0 = y0;
+        if (!this.ok || !this.rtScene) return;
+        const pr = Math.min(this.renderer.getPixelRatio(), maxRatio || this.maxRatio);
+        const rw = Math.round(w * pr), rh = Math.round(h * pr);
+        if (rw === this.rw && rh === this.rh) return;
+        this.rw = rw; this.rh = rh;
+        this.rtScene.setSize(rw, rh);
+        let lw = rw / 2, lh = rh / 2;
+        this.levels.forEach(L => {
+            const iw = Math.max(2, lw | 0), ih = Math.max(2, lh | 0);
+            L.a.setSize(iw, ih); L.b.setSize(iw, ih); L.w = lw; L.h = lh;
+            lw /= 2; lh /= 2;
+        });
+    },
+
     setGrade(partial, instant = false) {
         if (!this.target) return;
         this.target = Object.assign({}, this.DEFAULT_GRADE, partial || {});

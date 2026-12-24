@@ -210,6 +210,52 @@ window.AudioEngine = {
                 this._playTone(48, 60, 2.2, 'sawtooth', 0.4);
                 this._playFilteredNoise(300, 'lowpass', 2.2, 0.35);
                 break;
+            // ---- Flygavsnitten ----
+            case 'film_stopp':
+                this._playTone(520, 40, 0.75, 'sawtooth', 0.26);
+                this._playFilteredNoise(1800, 'bandpass', 0.5, 0.25);
+                break;
+            case 'spola':
+                for (let i = 0; i < 34; i++) this._playFilteredNoise(2200 + i * 60, 'bandpass', 0.018, 0.3, i * 0.034);
+                this._playTone(260, 1500, 1.2, 'triangle', 0.12);
+                break;
+            case 'skrap':
+                this._playFilteredNoise(2600, 'bandpass', 0.45, 0.6);
+                this._playTone(190, 90, 0.35, 'square', 0.18);
+                break;
+            case 'svisch':
+                this._playFilteredNoise(700, 'bandpass', 0.55, 0.5);
+                break;
+            case 'sevardhet':
+                this._playTone(880, 880, 0.18, 'sine', 0.2);
+                this._playTone(1318, 1318, 0.4, 'sine', 0.18, 0.12);
+                break;
+            case 'kyrkklocka':
+                [392, 494, 330, 262].forEach((f, i) => { this._playTone(f, f * 0.998, 2.4, 'sine', 0.2, i * 0.55); this._playTone(f * 2.76, f * 2.75, 1.1, 'sine', 0.06, i * 0.55); });
+                break;
+            case 'rokpys':
+                this._playFilteredNoise(3400, 'highpass', 0.4, 0.14);
+                break;
+            case 'robot_start':
+                this._playFilteredNoise(900, 'lowpass', 2.2, 0.8);
+                this._playTone(120, 420, 1.6, 'sawtooth', 0.2);
+                break;
+            case 'robot_las':
+                for (let i = 0; i < 6; i++) this._playTone(1560, 1560, 0.06, 'square', 0.12, i * 0.12);
+                break;
+            case 'laser':
+                this._playTone(2700, 210, 0.2, 'sawtooth', 0.17);
+                this._playTone(3400, 320, 0.17, 'square', 0.07);
+                break;
+            case 'avtryckare_klick':
+                this._playFilteredNoise(2400, 'bandpass', 0.03, 0.55);
+                this._playTone(320, 260, 0.04, 'square', 0.16, 0.03);
+                break;
+            case 'puff_small':
+                this._playTone(95, 28, 0.9, 'sine', 0.8);
+                this._playFilteredNoise(620, 'lowpass', 1.1, 0.7);
+                for (let i = 0; i < 9; i++) this._playTone(1100 + Math.random() * 1700, 500, 0.12, 'triangle', 0.08, 0.15 + i * 0.06);
+                break;
             case 'applause':
                 for (let i = 0; i < 40; i++) this._playFilteredNoise(1800 + Math.random() * 1600, 'bandpass', 0.03, 0.16, Math.random() * 1.8);
                 break;

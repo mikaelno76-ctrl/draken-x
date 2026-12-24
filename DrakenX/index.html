@@ -46,14 +46,16 @@
                 <option value="scene2_verkstad">Scen 2: Bultens verkstad</option>
                 <option value="scene3_hangar">Kap 3: Berghangaren — Tors Vrede</option>
                 <option value="scene3_start">Kap 3: Starten 04.15 (mellansekvens)</option>
+                <option value="scene5_flyg_kobenhavn">Kap 4: FLYG över Köpenhamn (spakas)</option>
                 <option value="scene5_amalienborg">Kap 4: Prinsessan på Amalienborg</option>
                 <option value="scene5_kampmann">Kap 4: Statsminister Kampmann (mellansekvens)</option>
                 <option value="scene5_harpsund">Kap 5: Tage Erlander, Harpsund i regn</option>
                 <option value="scene5_harpsund_inne">Kap 5: Harpsund, telefonen och äppelskålen</option>
                 <option value="scene4_nordsjon">Kap 5: Vilse över Nordsjön (mellansekvens)</option>
                 <option value="scene5_ambassad">Kap 6: June och Walter, residenset i Bryssel</option>
+                <option value="scene5_flyg_bryssel">Kap 6: FLYG över Bryssel och skriv DAG</option>
                 <option value="scene5_brysselkvall">Kap 6: Grand-Place i skymningen (DAG)</option>
-                <option value="scene4_bryssel">Kap 6: Rökskriften från luften (mellansekvens)</option>
+                <option value="scene4_bryssel">Kap 6: Kungen i fönstret (mellansekvens)</option>
                 <option value="scene5_ovala">Kap 7: JFK i Ovala rummet</option>
                 <option value="scene4_fantomer">Kap 7: Phantomplanen (mellansekvens)</option>
                 <option value="scene4_belgrad">Kap 8: Belgrad, flygfältet och Dragan</option>
@@ -63,6 +65,10 @@
                 <option value="scene4_addis">Kap 9: Addis Abeba, tronsalen</option>
                 <option value="scene7_kok">Kap 9: Palatsköket</option>
                 <option value="scene7_tradgard">Kap 9: Trädgården i skymningen</option>
+                <option value="scene4_flyg_katanga">Kap 10: FLYG genom ravinen i Katanga</option>
+                <option value="scene4_robot">Kap 10: Roboten och kort parad (mellansekvens)</option>
+                <option value="scene4_laserminne">Kap 10: Dr Ragnaröks förslag (mellansekvens)</option>
+                <option value="scene4_laserskott">Kap 10: Lasse siktar i ultrarapid</option>
                 <option value="scene4_katanga">Kap 10: Katanga (cockpit)</option>
                 <option value="scene8_lotteri">Kap 11: Polislotteriet (mellansekvens)</option>
                 <option value="scene4_gransen">Kap 11: Gränsen (kvarterspolis Johansson)</option>
@@ -90,7 +96,7 @@
                         <span><strong>3D-MOTOR:</strong> Three.js WebGL (Komplett 1961-Villa, Märklin-tågbana, Mörkrum, Gillestuga & Taxen Sputnik)</span>
                         <span><strong>RÖSTMOTOR:</strong> Flerspråkig Dialekt-TTS & WebAudio Syntetisator</span>
                         <span><strong>SPELSTIL:</strong> Klassiskt Peka & Klicka (LucasArts SCUMM-stil)</span>
-                        <span><strong>OMFATTNING:</strong> Elva kapitel, från villan i Linköping till Katanga och hem igen. Spelet sparar av sig självt.</span>
+                        <span><strong>OMFATTNING:</strong> Elva kapitel, från villan i Linköping till Katanga och hem igen, och tre avsnitt där du själv spakar planet. Spelet sparar av sig självt.</span>
                     </div>
                     <button id="btn-launch-game" class="launch-button">FÄLL NER VISIRET & STARTA PROLOGEN (1961)</button>
                     <button id="btn-continue-game" class="launch-button launch-secondary" style="display:none">FORTSÄTT DÄR DU SLUTADE</button>
@@ -113,6 +119,13 @@
 
     <!-- 2. Scenmoduler (Scenes) -->
     <script src="js/scenes/scenekit.js"></script>
+    <!-- Flygavsnitten: motorn, byggsatsen för städer och raviner, och de tre turerna -->
+    <script src="js/flyg/flyg.js"></script>
+    <script src="js/flyg/byggsats.js"></script>
+    <script src="js/flyg/kobenhavn.js"></script>
+    <script src="js/flyg/bryssel.js"></script>
+    <script src="js/flyg/katanga.js"></script>
+    <script src="js/flyg/kobra.js"></script>
     <script src="js/scenes/scene0_intro.js"></script>
     <script src="js/scenes/scene1_props.js"></script>
     <script src="js/scenes/scene1_furniture_pack.js"></script>

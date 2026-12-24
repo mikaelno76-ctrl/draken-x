@@ -34,6 +34,7 @@ window.Engine = {
         if (!gs) return;
 
         if (window.VoiceEngine) window.VoiceEngine.stop();
+        if (window.Flyg) window.Flyg.reset();
         gs.interaction.inDialogue = false;
         gs.interaction.activeDialogueTree = null;
         gs.interaction.hoveredObject = null;
@@ -373,6 +374,7 @@ window.Engine = {
 
         if (uiCanvas) {
             uiCanvas.addEventListener('mousemove', (e) => {
+                if (window.Flyg && window.Flyg.hud) return;       // i luften sköter flygmotorn spakarna
                 const { x, y } = getCanvasCoords(e);
                 if (window.UI && window.UI.handleMouseMove(x, y)) return;
 
@@ -385,6 +387,7 @@ window.Engine = {
 
             uiCanvas.addEventListener('mousedown', (e) => {
                 if (e.button !== 0) return;
+                if (window.Flyg && window.Flyg.hud) return;
                 const { x, y } = getCanvasCoords(e);
 
                 if (window.UI && window.UI.handleMouseClick(x, y)) return;

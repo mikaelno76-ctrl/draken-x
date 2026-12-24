@@ -581,7 +581,7 @@
             ['conny', 'Då rör vi den.'],
             ['berattare', 'Klockan fyra och femton dånade Tors Vrede ut i gryningen. I en villa i Linköping ringde en väckarklocka, dovt och kladdigt, utan att någon hörde den.']
         ],
-        onDone(c) { c.go('scene5_amalienborg'); },
+        onDone(c) { c.go('scene5_flyg_kobenhavn'); },
         update(dt, t) {
             const H = this.H, gs = window.GameState, A = window.AudioEngine;
             const once = (k, at, fn) => { if (t >= at && !this.sfxDone[k]) { this.sfxDone[k] = 1; fn(); } };

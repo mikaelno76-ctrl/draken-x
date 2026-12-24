@@ -104,7 +104,10 @@ window.Renderer = {
         this.camera.position.set(0, this.cameraHeightY, this.cameraDistanceZ);
         this.camera.lookAt(0, 1.35, 0);
         // Mellansekvenser kan ha ändrat brännvidd, rumsgräns och dammkorn – återställ inför nästa rum
-        if (this.camera.fov !== 34) { this.camera.fov = 34; this.camera.updateProjectionMatrix(); }
+        if (this.camera.fov !== 34 || this.camera.far !== 500 || this.camera.near !== 0.1) {
+            this.camera.fov = 34; this.camera.near = 0.1; this.camera.far = 500; this.camera.updateProjectionMatrix();
+        }
+        this.camera.up.set(0, 1, 0);
         this.panLimits = { min: -4.2, max: 4.2 };
         this.cameraDistanceZ = 8.2; this.cameraHeightY = 1.65; this.cameraLookY = 1.32;
         this.dustEnabled = true;
@@ -523,8 +526,17 @@ window.Renderer = {
         return car;
     },
 
+    /** Kameran följer fönstrets form, så att människor inte blir breda på breda skärmar. (Flygläget sköter sig självt.) */
+    _fitAspect() {
+        if (window.Flyg && window.Flyg.hud) return;
+        const w = this.canvas.clientWidth || 1280, h = (this.canvas.clientHeight || 1024) * 760 / 1024;
+        const a = Math.max(1.2, Math.min(2.35, w / h));
+        if (Math.abs(this.camera.aspect - a) > 0.002) { this.camera.aspect = a; this.camera.updateProjectionMatrix(); }
+    },
+
     renderFrame() {
         if (!this.renderer || !this.scene || !this.camera) return;
+        this._fitAspect();
 
         const elapsed = this.clock.getElapsedTime();
         if (this.updateAtmosphere) this.updateAtmosphere(elapsed);

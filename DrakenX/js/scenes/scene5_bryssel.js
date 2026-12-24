@@ -143,7 +143,7 @@
                         [a, 'Jag tror inte att världen är ond, June. Jag tror bara att den inte bryr sig. I förrgår natt störtade den ende man i FN som fortfarande försökte. I dag skriver jag ett telegram om saken. I morgon arkiverar någon telegrammet.'],
                         [who, 'Kom. Vi går ut i kväll. Grand-Place i skymningen, fiolmusik och vafflor. Ingen ambassadör har någonsin vunnit en förhandling mot en våffla.'],
                         [a, 'Om det regnar har jag rätt. Och jag älskar att ha rätt. Jag hatar det, men jag älskar det.']],
-                    () => { c2.set('ambDone'); c2.go('scene5_brysselkvall'); });
+                    () => { c2.set('ambDone'); c2.go('scene5_flyg_bryssel'); });
             }).call(this, c, id, verb, item);
         },
         update(dt, t) {
@@ -221,7 +221,9 @@
             fx.doves = []; for (let i = 0; i < 9; i++) { const d = new T.Group(); const b = ball(d, 0.09, 0, 0.09, 0, mat(0x9a9aa8, 0.9)); b.scale.set(1.5, 1, 1); ball(d, 0.05, 0.12, 0.17, 0, mat(0x8a8a98, 0.9)); d.position.set(-1.5 + Math.random() * 5, 0, -3.6 - Math.random() * 1.6); d.rotation.y = Math.random() * 6; d.userData = { x: d.position.x, z: d.position.z, ph: Math.random() * 6, vx: (Math.random() - 0.5) * 4, vz: -1 - Math.random() * 2 }; room.add(d); fx.doves.push(d); }
             // rökbokstäverna och planet
             fx.letters = ['D', 'A', 'G'].map((ch, i) => {
-                const tex = canvasTexture(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.shadowColor = 'rgba(255,240,230,0.95)'; g.shadowBlur = 26; g.fillStyle = 'rgba(255,244,236,0.95)'; g.font = 'bold 180px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 128, 136); g.fillText(ch, 130, 138); });
+                // har spelaren skrivit bokstäverna själv är det den röken som hänger här
+                const own = gs.flags.dagStreck && gs.flags.dagStreck[ch];
+                const tex = own && window.FlygKit ? window.FlygKit.smokeLetter(own) : canvasTexture(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.shadowColor = 'rgba(255,240,230,0.95)'; g.shadowBlur = 26; g.fillStyle = 'rgba(255,244,236,0.95)'; g.font = 'bold 180px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 128, 136); g.fillText(ch, 130, 138); });
                 const sp2 = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, fog: false, color: 0xffe2d0 }));
                 sp2.scale.set(4.2, 4.2, 1); sp2.position.set([-7.4, 1.8, 6.6][i], 10.0 + (i === 1 ? 0.3 : 0), -14); sp2.userData.noContact = true; room.add(sp2); return sp2;
             });

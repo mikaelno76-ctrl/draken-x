@@ -126,6 +126,7 @@ window.VoiceEngine = {
         }
 
         const readingDurationMs = Math.max(2800, displayText.length * 68);
+        this._activeDone = typeof options.onComplete === 'function' ? options.onComplete : null;
 
         // options.lang: enstaka repliker på annat språk (t.ex. Kennedy på engelska)
         // options.blip: repliken "talas" med blippar (t.ex. amhariska som Lasse inte förstår)
@@ -153,6 +154,17 @@ window.VoiceEngine = {
         }
     },
 
+    /** Klick på skärmen: hoppa till nästa replik. Samtalet (och mellansekvensen) fortsätter därifrån. */
+    skip() {
+        const gs = window.GameState;
+        if (!gs || !gs.subtitle.active) return false;
+        const done = this._activeDone;
+        this._activeDone = null;
+        this.stop();
+        if (done) done();
+        return true;
+    },
+
     speakSequence(lines, finalCallback = null) {
         if (!lines || lines.length === 0) {
             if (finalCallback) finalCallback();
@@ -164,7 +176,9 @@ window.VoiceEngine = {
             lang: current.lang,
             blip: current.blip,
             onComplete: () => {
+                const scene = window.GameState ? window.GameState.currentScene : null;
                 setTimeout(() => {
+                    if (window.GameState && window.GameState.currentScene !== scene) return;   // scenen är bytt: samtalet hör inte hit längre
                     this.speakSequence(rest, finalCallback);
                 }, 220);
             }

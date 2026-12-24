@@ -5,7 +5,8 @@
  * Mellansekvenser (man tittar, grabbarna pratar):
  *   scene4_nordsjon    Vilse över Nordsjön. Radarn piper på franska, atlasen
  *                      från 1954 och en pilsnerflaska visar vägen.
- *   scene4_bryssel     Loopen över slottet och tre bokstäver av rök.
+ *   scene4_bryssel     Efterspelet: bokstäverna hänger kvar och kungen ringer.
+ *                      (Själva rökskriften spakas i js/flyg/bryssel.js.)
  *   scene4_fantomer    Två Phantomplan vid vingarna och ett läxförhör i Mach 2.
  * Spelbara cockpitscener (efter Belgrad sitter man själv i baksits igen):
  *   scene4_medelhavet  Ajvargaser, sprucken syrgasslang, messmör.
@@ -122,12 +123,11 @@
     // 2. BRYSSEL (mellansekvens): loopen och tre bokstäver
     // ==================================================================
     makeScene({
-        id: 'scene4_bryssel', mode: 'cutscene', fog: [0x2a2a50, 0.0008], grade: GRADE(1.2, 0.7, { highTint: [1.14, 1.0, 0.84] }), minTime: 26,
+        id: 'scene4_bryssel', mode: 'cutscene', fog: [0x2a2a50, 0.0008], grade: GRADE(1.2, 0.7, { highTint: [1.14, 1.0, 0.84] }), minTime: 13,
         camera(t) {
             const j = this.jet.position;
-            if (t < 8) return { pos: [j.x + 6, j.y + 2, j.z + 14], look: [j.x, j.y, j.z - 3], fov: 42, sway: 0.08 };
-            if (t < 20) return { pos: [0, -63, 66], look: [0, -14, -60], fov: 54, sway: 0.05 };      // nerifrån slottet
-            return { pos: [j.x - 8, j.y + 1, j.z - 6], look: [j.x, j.y + 0.5, j.z], fov: 34, sway: 0.08 };
+            if (t < 7) return { pos: [j.x + 7, j.y + 2.6, j.z + 15], look: [j.x - 3, j.y + 1.5, j.z - 20], fov: 46, sway: 0.08 };
+            return { pos: [0, -63, 66], look: [0, -14, -60], fov: 54, sway: 0.05 };      // nerifrån slottet
         },
         build(R, gs) {
             const room = R.roomGroup;
@@ -139,7 +139,8 @@
             for (let i = 0; i < 24; i++) for (let r = 0; r < 2; r++) box(pal, 1.2, 2.0, 0.2, -28 + i * 2.44, 2.4 + r * 3.4, 6.1, glow(i % 5 ? 0xffd98a : 0xfff0c8)).castShadow = false;
             pal.position.set(0, -70, -30); room.add(pal);
             this.letters = ['D', 'A', 'G'].map((ch, i) => {
-                const tex = canvasTexture(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.shadowColor = 'rgba(255,240,230,0.95)'; g.shadowBlur = 26; g.fillStyle = 'rgba(255,244,236,0.95)'; g.font = 'bold 180px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 128, 136); g.fillText(ch, 130, 138); });
+                const own = gs.flags.dagStreck && gs.flags.dagStreck[ch];
+                const tex = own && window.FlygKit ? window.FlygKit.smokeLetter(own) : canvasTexture(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.shadowColor = 'rgba(255,240,230,0.95)'; g.shadowBlur = 26; g.fillStyle = 'rgba(255,244,236,0.95)'; g.font = 'bold 180px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 128, 136); g.fillText(ch, 130, 138); });
                 const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, fog: false, color: 0xffe2d0 }));
                 s.scale.set(34, 34, 1); s.position.set(-36 + i * 36, 4, -60); room.add(s); return s;
             });
@@ -148,26 +149,17 @@
         },
         always: true,
         sequence: [
-            ['conny', 'Titta ner, Lasse! Dä ä Bryssel. Kungliga slottet rakt under oss. Nu ska du få se på en loop!'],
-            ['lasse', 'Conny, den röda spaken här bak är rökgeneratorn. Om vi ändå ska flyga i ring kan vi lika gärna skriva något.'],
-            ['conny', 'Skriva? Va då?'],
-            ['lasse', 'Hans namn. Tre bokstäver. Så att det syns ända till New York.'],
-            ['conny', 'D... A... å så G. Sådär. Tror du han hade tyckt om dä?'],
-            ['lasse', 'Jag tror han hade sagt att loopen var onödig. Och sedan hade han stått kvar och tittat en stund till.'],
-            ['berattare', 'Nere på Grand-Place friade en ambassadör till sin June. Och i slottet intill bad kung Baudouin att få bli kopplad till Washington.'],
+            ['conny', 'Titta bakåt, Lasse. Dom hänger kvar.'],
+            ['lasse', 'Man kan läsa det. Till och med från fel håll.'],
+            ['berattare', 'Nere på Grand-Place dansade en ambassadör med sin June. Men i slottet rakt under stod kung Baudouin i fönstret och bad att få bli kopplad till Washington.'],
             ['baudouin', 'Vem vågar skriva på min himmel?! Passez-moi la Maison Blanche!']
         ],
         onDone(c) { c.go('scene5_ovala'); },
         update(dt, t) {
             this.W.update(dt);
             const j = this.jet;
-            if (t < 8) { bobJet(j, t); j.position.set(0, Math.sin(t * 0.9) * 0.25, 0); }
-            else if (t < 20) {       // ritar: tre loopar, en per bokstav
-                const k = (t - 8) / 12, i = Math.min(2, Math.floor(k * 3)), a = (k * 3 - i) * Math.PI * 2;
-                j.position.set(-36 + i * 36 + Math.sin(a) * 12, 4 + Math.cos(a) * 12, -60);
-                j.rotation.set(0, Math.PI / 2, 0); j.rotation.x = -a; j.scale.setScalar(0.6);
-                this.letters.forEach((L, n) => { L.material.opacity = Math.max(0, Math.min(0.95, (k * 3 - n - 0.35) * 1.6)); });
-            } else { j.scale.setScalar(1); j.rotation.set(0, Math.PI, 0); j.position.set(40, 14 + Math.sin(t * 0.9) * 0.25, -40); this.letters.forEach(L => { L.material.opacity = 0.9; L.position.x += dt * 0.3; }); }
+            bobJet(j, t); if (t < 7) j.position.set(-6 + t * 0.6, 6 + Math.sin(t * 0.9) * 0.25, 0); else j.position.set(46 + (t - 7) * 3, 30, -70);
+            this.letters.forEach((L, n) => { L.material.opacity = 0.9; L.position.x = -36 + n * 36 + t * 0.35; });
             this.hist.unshift([j.position.x, j.position.y, j.position.z]); if (this.hist.length > 80) this.hist.pop();
             this.trail.forEach((p, i) => { const h = this.hist[Math.min(this.hist.length - 1, 2 + i * 3)]; if (!h || t < 8 || t > 20.5) { p.material.opacity = 0; return; } p.position.set(h[0], h[1], h[2]); p.scale.setScalar(2 + i * 0.35); p.material.opacity = 0.7 * (1 - i / this.trail.length); });
         }
@@ -388,7 +380,7 @@
                 c.seq([['lasse', 'Läge nio. Full gryning. Håll för ögonen, Conny!'],
                        ['berattare', 'Under nosen på Tors Vrede tändes två miljoner candela. Över Katanga gick solen upp, en hel timme för tidigt och från alldeles fel håll.'],
                        ['legosoldat', 'Solen! Solen går upp i väster! Och den hoppar!'],
-                       ['conny', 'Nu ska dom få se på Cobra! Håll i dej!'],
+                       ['conny', 'Nu tar vi kobran en gång till! Håll i dej!'],
                        ['berattare', 'Rakt över palatset ryckte Conny spaken bakåt. Tors Vrede ställde sig på stjärten, tryckvågen blåste omkull staketen, och legosoldaterna kastade sina vapen i rabatterna.'],
                        ['lasse', 'Nu ultimatumet, i den yttre högtalaren! ... Det kommer bara knaster! Kabinkylan har fått kontakten att glappa!'],
                        ['conny', 'Ja kan inte hänga i luften hur länge som helst, Lasse! Fixa mikrofon!']],

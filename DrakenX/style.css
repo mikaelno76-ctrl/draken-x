@@ -244,3 +244,9 @@ html, body {
     border-color: #8c6222;
     color: #ffdd80;
 }
+
+/* Flygläget: helbild. Toppraden göms och fingret styr planet i stället för att rulla sidan. */
+body.flyg-lage #top-bar { display: none; }
+body.flyg-lage #viewport-wrapper { height: 100vh; height: 100dvh; }
+body.flyg-lage #ui-canvas { touch-action: none; cursor: crosshair; }
+body.flyg-lage #cinema-overlay.cinema-active { opacity: 0.45; }

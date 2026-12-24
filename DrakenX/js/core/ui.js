@@ -109,6 +109,13 @@ window.UI = {
         this._lastInvLen = gs.inventory.length;
         if (this.invPage > this._pageCount(gs) - 1) this.invPage = this._pageCount(gs) - 1;
 
+        // I luften: helbild med instrument i stället för träpanelen (se flyg.js)
+        if (window.Flyg && window.Flyg.hud) {
+            window.Flyg.draw(ctx, this);
+            ctx.restore();
+            return;
+        }
+
         this._drawTitleCard(ctx);
         this._drawObjective(ctx, gs);
 
@@ -720,10 +727,7 @@ window.UI = {
         const gs = window.GameState;
 
         if (gs.subtitle.active && y < 760) {
-            if (window.VoiceEngine && window.VoiceEngine.subtitleTimeout) {
-                window.VoiceEngine._finishSpeech('lasse', null);
-                return true;
-            }
+            if (window.VoiceEngine && window.VoiceEngine.skip()) return true;
         }
 
         if (y < 760) return false;

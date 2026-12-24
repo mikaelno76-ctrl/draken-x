@@ -112,7 +112,7 @@
                 c.seq([['conny', 'LASSE! Där ä du! Dä rör sej i magen! Dunderböna slår volter! Vi måste upp i lufta NU!'],
                        ['lasse', 'Ers Majestät, tack för allt! Vi måste lyfta innan det händer något i ert palats!'],
                        ['kejsare', 'Flyg väl, mina unga vänner. Var hövliga när ni kommer fram, även mot dem som inte förtjänar det. Det förvirrar dem. Och hälsa Katanga att världen ser på.'],
-                       ['berattare', 'Med dunderbönorna bubblande i buken dundrade Conny söderut genom natten. Och långt uppe i norr lyfte allt som Sverige hade som kunde flyga.']], () => c.go('scene4_katanga'));
+                       ['berattare', 'Med dunderbönorna bubblande i buken dundrade Conny åt sydväst, i kapp med solnedgången. Och långt uppe i norr lyfte allt som Sverige hade som kunde flyga.']], () => c.go('scene4_flyg_katanga'));
             };
         },
         interact(c, id, verb, item) {

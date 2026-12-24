@@ -65,8 +65,8 @@
             room.add(new T.HemisphereLight(0xfff4e0, 0x4a4038, 0.9));
             const key = new T.DirectionalLight(0xffeed8, 0.9); key.position.set(-4, 9, 8); key.castShadow = true; key.shadow.camera.left = -14; key.shadow.camera.right = 14; key.shadow.camera.top = 9; key.shadow.camera.bottom = -6; room.add(key);
             // --- bilhallen på Strandvägen ---
-            const fl = new T.Mesh(new T.PlaneGeometry(40, 20), mat(0x2a2c30, 0.25, 0.3)); fl.rotation.x = -Math.PI / 2; fl.position.z = -2; fl.receiveShadow = true; room.add(fl);
-            box(room, 40, 8, 0.3, 0, 4, -7, mat(0xe8e2d0, 0.9));
+            const fl = new T.Mesh(new T.PlaneGeometry(90, 20), mat(0x2a2c30, 0.25, 0.3)); fl.rotation.x = -Math.PI / 2; fl.position.z = -2; fl.receiveShadow = true; room.add(fl);
+            box(room, 90, 8, 0.3, 0, 4, -7, mat(0xe8e2d0, 0.9));
             painted(room, 12, 4.4, 0, 3.2, -6.8, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0e1630'); gr.addColorStop(0.7, '#27304a'); gr.addColorStop(0.72, '#1a2a3a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,220,150,' + (0.4 + Math.random() * 0.6) + ')'; g.fillRect(Math.random() * w, h * (0.62 + Math.random() * 0.08), 3, 3); } g.strokeStyle = '#f2ead8'; g.lineWidth = 6; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * w / 4, 0); g.lineTo(i * w / 4, h); g.stroke(); } }, { glow: true, res: 512 });
             sign(room, 'STRANDVÄGENS SPORTVAGNAR', 7, 0.6, 0, 6.2, -6.8, { bg: '#15181c', fg: '#d4af37', font: 44 });
             sign(room, 'ÖPPET DYGNET RUNT\nPGA POLISEN', 2.4, 0.9, 6.6, 3.2, -6.8, { bg: '#c8202a', fg: '#ffffff', font: 40 });

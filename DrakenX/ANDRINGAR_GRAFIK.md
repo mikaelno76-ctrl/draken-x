@@ -49,11 +49,53 @@ Hela spelet är genomgånget från prolog till epilog. Berättelsen är densamma
 Erlander, Aina Erlander, Kennedy, Kampmann, Tito, Haile Selassie, Frederik IX och Baudouin är framlidna och skildras som i berättelsen: det är situationerna som är komiska. Dag Hammarskjöld nämns bara med allvar. Den danska och den etiopiska prinsessan är påhittade och namnlösa. June, Walter Hale, Frøken Mortensen, Dragan, Milica, Miss Finch, Miss Gable, hovmästaren, kocken, Evert, Korv-Olle, Johansson med flera är påhittade.
 
 ### Fakta som är kontrollerade, och sådant som är fritt påhittat
-- Kontrollerat: Märklins artikelnummer och teknik 1961; Harpsund ligger vid Harpsundssjön och ekan är en tradition från Erlanders tid; fem J 29 lämnade Sverige den 30 september 1961; alliansfria mötet hölls i Belgrad 1–6 september 1961 och kejsaren var där; Jaguar E-Type kom 1961; Hammarskjöld fick fredspriset 1961.
+- Kontrollerat mot källa: Märklins artikelnummer och teknik 1961; Harpsund ligger vid Harpsundssjön och ekan är en tradition från Erlanders tid; fem J 29 lämnade Sverige den 30 september 1961.
+- Ur minnet, inte uppslaget: alliansfria mötet i Belgrad 1–6 september 1961 och att kejsaren var där; Jaguar E-Type 1961; Hammarskjölds fredspris 1961.
 - Fritt påhittat eller förenklat: allt som rör prototypen, BALDER, tidsschemat för flygningen, Phantomplan över Europa 1961, antalet fönsterrutor på Amalienborg, Titos fest, palatsets inredning i Addis Abeba, Harpsunds planlösning och polislotteriet.
 - Danskan hos Kampmann och de enstaka orden på serbokroatiska och amhariska är skrivna utan modersmålsgranskning.
 
 ### Kända begränsningar
-- Allt är provspelat av en robot som klickar sig igenom varje kapitel i en webbläsare utan grafikkort (mjukvaru-WebGL), och jag har tittat på stillbilder av varje scen. Ingen människa har spelat igenom den här versionen, och rösterna (webbläsarens talsyntes) har jag inte kunnat lyssna på.
+- Provspelat av en robot som anropar scenernas egna klickfunktioner i en webbläsare utan grafikkort (mjukvaru-WebGL). Jag har tittat på en stillbild från varje scens början, men inte på alla lägen längre in i scenerna. Ingen människa har spelat igenom den här versionen, och rösterna (webbläsarens talsyntes) har jag inte kunnat lyssna på.
 - Mellansekvenserna väntar ut sina bilder även om replikerna tar slut fort; det kan behöva justeras när man hör tempot med riktiga röster.
 - Villans äldre pussel (badrummet, köket, mörkrummet, Bultens nummer) är orörda i sak.
+
+## Flygavsnitten (julafton 2026)
+Tre avsnitt där man själv spakar J 35X, och en ny upplösning på luftstriden som inte är någon strid. Filerna ligger i `js/flyg/`.
+
+| Fil | Innehåll |
+|---|---|
+| `flyg.js` | Flygmotorn: spak, fart, tröghet, skevning, krockar, tillbakaspolning, instrument, radio, motorljud |
+| `byggsats.js` | Städer, himmel, vatten, träd, rök och kollisioner |
+| `kobenhavn.js` | `scene5_flyg_kobenhavn`: tio sevärdheter, sedan EBK och ljudbangen |
+| `bryssel.js` | `scene5_flyg_bryssel`: sex sevärdheter, sedan DAG med tummen |
+| `katanga.js` | `scene4_flyg_katanga`: ravinen, radarn och flygfältet |
+| `kobra.js` | `scene4_robot`, `scene4_laserminne`, `scene4_laserskott` |
+
+### Så spakar man
+- **Pekskärm:** dra med tummen var som helst. **Mus:** håll nere och dra. **Tangenter:** pilar eller WASD, mellanslag = EBK, B = broms, V = cockpitvy.
+- `SPAK: VANLIG/OMVÄND` byter upp och ner. Valet sparas.
+- **Ingen kraschar.** Kör man in i något säger berättaren att det inte gick till så, och filmen spolas tillbaka fyra sekunder eller mer. Efter fyra missar i rad går Conny på känsla i sex sekunder.
+- `LÅT CONNY FLYGA` finns alltid. Då flyger planet sin egen väg och man kan titta på utsikten.
+
+### Lätt att ändra
+- Svårighet: `assist` (styrhjälp 0–1), `base` (fart i m/s) och `turn` (svängförmåga) i varje avsnitts `F.begin({...})`.
+- Sevärdheter och repliker: listan `SIGHTS` överst i `kobenhavn.js` och `bryssel.js`.
+- Ravinen: `NEEDLES` (klippnålar), `ARCHES` (stenbroar), `STEPS` (pilotens klocka) i `katanga.js`.
+- Rökskriften: `TIME` (sekunder per bokstav) i `bryssel.js`. Det spelaren skriver sparas i `flags.dagStreck` och är samma rök som hänger över Grand-Place.
+
+### Ny ordning i berättelsen
+- Hangaren → **flyg Köpenhamn** → Amalienborg. Bangen kommer först; sedan backas klockan till prinsessans fönster.
+- Ambassaden → **flyg Bryssel** → Grand-Place → kungen i fönstret → Ovala rummet.
+- Addis Abeba → **ravinen** → roboten och kort parad → dr Ragnaröks möte → Lasses skott → palatset i Katanga.
+
+### Sant och påhittat i flygavsnitten
+- Kontrollerat: tornhöjderna för Københavns Rådhus (105,6 m), Christiansborg (106 m), Vor Frelsers Kirke (ca 90 m) och Royal Hotel (69,6 m, 1960), Atomium (102 m, 1958), stadshuset (96 m) och basilikan i Bryssel (påbörjad 1905, färdig 1970); Lofoifallet i Kundelungu (uppgifterna går isär, omkring 340 m) som är tunt i torrtiden; att Katangas skolplan av typ Fouga Magister flög från Kolwezi; att manövern kallades *kort parad* i flygvapnet; radarremsor från 1943; den första lasern 1960.
+- Ur minnet: kartlägena i städerna, tsar Peters ritt i Rundetårn, H.C. Andersens tre adresser i Nyhavn, kungabröllopet i katedralen i december 1960.
+- Förenklat: Atomium, basilikan och triumfbågen ligger närmare centrum än i verkligheten, bågens valv är vidare och Lofoifallet är förkortat.
+- Påhittat: ravinens form, flygfältet, piloten, roboten och strålkanonen. Piloten har inget med någon verklig person att göra.
+- Den lilla havfrue nämns men visas inte, eftersom statyn är upphovsrättsskyddad.
+
+### Rättat i samma veva
+- **Klick på en replik** i en mellansekvens avbröt resten av samtalet, så att spelet blev stående. Nu går man vidare till nästa replik.
+- **Breda skärmar** drog ut bilden så att alla blev breda. Kameran följer nu fönstrets form.
+- Långa skyltar krymper i stället för att kapas.
