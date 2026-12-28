@@ -318,7 +318,7 @@
         hotspots: {
             cockpit_radar: { look: ['lasse', 'Radarn är lugn. Fiskebåtar, en färja och ett eko som jag tror är Kreta.'] },
             cockpit_instrument: { look: ['conny', 'Kabintrycket stiger. Nåla pekar på nåt som ja skulle vilja översätta mä "ajvar".'] },
-            cockpit_radio: { look: ['lasse', 'Radion spelar italiensk schlager. Det blir inte bättre av att höra den genom en gasmoln.'] },
+            cockpit_radio: { look: ['lasse', 'Radion spelar italiensk schlager. Det blir inte bättre av att höra den genom ett gasmoln.'] },
             cockpit_conny: { look: ['lasse', 'Conny är grön i ansiktet men håller kursen. Stoltheten håller honom uppe. Den och säkerhetsbältet.'], other: ['conny', 'Ge mej inget ätbart, Lasse. Inget. Aldrig mer.'] },
             cockpit_bag: { look: ['lasse', 'Atlasen. Förarinstruktionen. Och längst ner något som har klibbat fast i fodret. Limpan!'] }
         }

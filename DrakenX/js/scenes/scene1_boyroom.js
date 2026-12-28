@@ -343,7 +343,7 @@ window.Engine.registerScene('scene1_boyroom', {
 
         R.registerInteractive(blackBag, {
             id: 'svart_sängväska',
-            name: 'Svart skolväska på sängen (Med pilsner & betyg)',
+            name: 'Svart skolväska på sängen',
             walkX: 675,
             walkY: 585,
             lookAt: 'front'

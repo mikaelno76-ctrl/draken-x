@@ -176,7 +176,12 @@ function villa(extras=false){
     click('to_bottenplan');
     click('ytterdorr','ÖPPNA');
     at('scene1_villa');
+    assert(Objectives.current().includes('AGA-radion'));
+    talk('conny_npc');
+    assert(!gs.interaction.inDialogue && !gs.getFlag('connyAgreedToFly'));
+    assert(Engine.log.at(-1).text.includes('AGA-radion'));
     use('aga_radio');
+    assert(gs.getFlag('listenedToRadio'));
     take('messingbricka_obj');
     assert(!gs.hasItem('messing_nyckel'));
     take('skogaholms_obj');
@@ -288,7 +293,11 @@ check('Prolog till grinden med tågomladdning',villa);
 for (const radio of [true,false]) check('Prolog till epilog · ' + (radio ? 'radio och nyckel' : 'flygsimulering och bubbelvin'),()=>{
     Renderer.radio=radio;
     villa(!radio);
-    use('rondell_lykta');
+    look('rondell_lykta');
+    assert.equal(Engine.log.at(-1).text.includes('flaskan'),!radio);
+    if (radio) talk('conny_npc');
+    else use('rondell_lykta','pilsner_tom');
+    assert(gs.getFlag('bultenTriggered'));
     tick(500);
     look('ventilationsschakt');
     click('vagvisare_centrum');

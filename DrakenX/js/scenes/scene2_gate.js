@@ -649,7 +649,9 @@ window.Engine.registerScene('scene2_gate', {
                     return true;
                 }
                 if (verb === 'TITTA PÅ') {
-                    V.speak('lasse', 'Gatlyktan mitt i rondellen framför Shell-macken. Om vi slår en pilsnerflaska i stolpen eller låter Conny busvissla härifrån så hör Bulten oss direkt!');
+                    V.speak('lasse', gs.hasItem('pilsner_tom')
+                        ? 'Gatlyktan mitt i rondellen framför Shell-macken. Om vi slår flaskan i stolpen och Conny busvisslar så hör Bulten oss direkt!'
+                        : 'Gatlyktan mitt i rondellen framför Shell-macken. Om Conny busvisslar härifrån så hör Bulten oss direkt!');
                     return true;
                 }
                 if (verb === 'ANVÄND' || verb === 'PLOCKA UPP' || verb === 'ÖPPNA' || verb === 'PRATA MED') {

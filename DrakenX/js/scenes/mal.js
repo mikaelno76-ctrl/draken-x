@@ -25,7 +25,7 @@
             if (!at(gs, 'scene1_', 'villa_')) return null;
             if (!F(gs, 'dadCameHome')) return 'Prata med Conny om fotbollen innan ni går ner.';
             if (at(gs, 'scene1_boyroom') && !H(gs, 'skolatlas_1954')) return 'Hitta världsatlasen innan ni lämnar pojkrummet.';
-            if (at(gs, 'scene1_villa') && !F(gs, 'listenedToRadio') && !F(gs, 'connyAgreedToFly')) return 'Lyssna på nyheterna på AGA-radion i hallen.';
+            if (!F(gs, 'listenedToRadio') && !F(gs, 'connyAgreedToFly')) return 'Lyssna på nyheterna på AGA-radion i hallen på bottenplanet.';
             if (!H(gs, 'skogaholms_messmor')) return 'Ta med Skogaholmslimpan från telefonbordet i hallen.';
             if (!H(gs, 'messing_nyckel')) return F(gs, 'clockMuted') ? 'Ta nyckeln under väckarklockan i hallen.' : 'Tysta väckarklockans kläpp med något segt och kladdigt.';
             if (!H(gs, 'skolatlas_1954')) return 'Hämta världsatlasen uppe på pojkrummet.';

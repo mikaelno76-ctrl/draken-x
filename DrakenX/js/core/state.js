@@ -90,14 +90,14 @@ window.GameState = {
         },
         'betyg_engelska': {
             id: 'betyg_engelska',
-            name: 'Engelskabetyg (Ba+)',
+            name: 'Engelskabetyg',
             description: 'Lasses vårterminsbetyg från magister Karlsson med en stark trea i engelska. Oumbärligt för utrikesdiplomati.',
             icon: 'report_card'
         },
         'pilsner_tom': {
             id: 'pilsner_tom',
-            name: 'Pilsnerflaska',
-            description: 'En klirrande brun pilsnerflaska från Lasses slitna läderväska.',
+            name: 'Tom pilsnerflaska',
+            description: 'En tom brun pilsnerflaska ur skolväskan. Den klirrar vid varje steg.',
             icon: 'bottle_pilsner'
         },
         'lerhjarta_dagis': {

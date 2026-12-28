@@ -60,7 +60,8 @@
         const id = gs.currentScene;
         if (/^(scene1_|villa_)/.test(id)) {
             if (!f('dadCameHome')) return 'Välj Prata med och sedan Conny. Fråga om IFK Norrköping.';
-            if (id === 'scene1_villa' && !f('listenedToRadio') && !f('connyAgreedToFly')) return 'Välj Använd på AGA-radion. Den står på teakskänken.';
+            if (!f('listenedToRadio') && !f('connyAgreedToFly') && (id !== 'scene1_boyroom' || h('skolatlas_1954')))
+                return 'Gå till hallen på bottenplanet. Välj Använd på AGA-radion på teakskänken.';
             if (!h('skolatlas_1954')) return 'Välj Plocka upp på den flätade tidningskorgen i pojkrummet.';
             if (!h('skogaholms_messmor')) return 'På telefonbordet i hallen ligger en smörgås. Ta med den.';
             if (!h('messing_nyckel')) return 'Använd mackan på väckarklockan. Plocka sedan upp mässingsbrickan.';
@@ -73,13 +74,13 @@
                 'Välj Öppna på klotfåtöljen i TV-rummet. Titta räcker inte för att känna mellan dynorna.';
         }
         if (id.startsWith('scene2_')) {
-            if (!f('bultenTriggered')) return 'Gå till gatlyktan vid rondellen och ge signalen.';
+            if (!f('bultenTriggered')) return 'Välj Använd på gatlyktan vid rondellen eller prata med Conny.';
             if (!f('grilleSeen')) return 'Titta på ventilationsgallret vid stängslet innan du besöker Bulten.';
             if (!h('kofot')) {
                 if (f('flipperRecord')) return 'Prata med Bulten i verkstaden om rekordet.';
                 if (h('bulten_skamfoto')) return 'Använd skamfotot på Bulten i verkstaden.';
                 if (!h('tiooring')) return 'Plocka upp växeln i myntluckan på telefonen på Stora Torget.';
-            return 'Titta på kylskåpet i verkstaden. Lappen där avslöjar ordningen på flipperns tre mål.';
+                return 'Titta på kylskåpet i verkstaden. Lappen där avslöjar ordningen på flipperns tre mål.';
             }
             return f('vaktDistracted') ? 'Använd kofoten på ventilationsgallret.' : 'Ta en tidningsbunt vid kiosken och använd den på nattvakten.';
         }

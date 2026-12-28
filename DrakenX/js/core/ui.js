@@ -425,7 +425,7 @@ window.UI = {
                 break;
 
             case 'report_card':
-                // Vårterminsbetyg med rött sigill och Ba+ i snirklig skrift
+                // Lasses starka trea i engelska
                 ctx.fillStyle = '#f7eed7';
                 ctx.fillRect(cx - 18, cy - 16, 36, 32);
                 ctx.strokeStyle = '#8c7a5b';
@@ -433,7 +433,7 @@ window.UI = {
                 ctx.fillStyle = '#b52222';
                 ctx.font = 'italic bold 14px serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('Ba+', cx, cy + 4);
+                ctx.fillText('3', cx, cy + 4);
                 break;
 
             case 'bottle_pilsner':

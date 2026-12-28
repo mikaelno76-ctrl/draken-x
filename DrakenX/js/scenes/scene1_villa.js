@@ -579,6 +579,10 @@ window.Engine.registerScene('scene1_villa', {
                     return true;
                 }
                 if (verb === 'PRATA MED') {
+                    if (!gs.getFlag('listenedToRadio') && !gs.getFlag('connyAgreedToFly')) {
+                        V.speak('conny', 'Tyst lite, Lasse. Farsan har aldrig kommit hem så här dags förut. Slå på AGA-radion på teakskänken!');
+                        return true;
+                    }
                     this._openConnyDialogue();
                     return true;
                 }
@@ -733,6 +737,10 @@ window.Engine.registerScene('scene1_villa', {
         const gs = window.GameState;
         const V = window.VoiceEngine;
 
+        if (!gs.getFlag('listenedToRadio') && !gs.getFlag('connyAgreedToFly')) {
+            V.speak('lasse', 'Vänta, tänk om det har hänt nåt på SAAB? Jag vill höra nyheterna på radion först.');
+            return;
+        }
         const missing = [];
         if (!gs.hasItem('messing_nyckel')) missing.push('mässingsnyckeln till Tors Vrede på telefonbordet');
         if (!gs.hasItem('skolatlas_1954')) missing.push('1954 års världsatlas i den flätade tidningskorgen uppe på pojkrummet');
