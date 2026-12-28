@@ -151,13 +151,27 @@ check('Avbrott efter lagning och äldre sparfil',()=>{
     reload();
     at('scene4_addis');
 });
-function villa(){
+check('Skolväskan före radion och felaktig markering från äldre sparfil',()=>{
+    localStorage.db={drakenx_spar_v1:JSON.stringify({scene:'scene1_boyroom',inventory:['skolatlas_1954'],flags:{openedSchoolBag:true}})};
+    reload();
+    assert(!gs.getFlag('openedSchoolBag'));
+    click('svart_sängväska','ÖPPNA');
+    assert(gs.getFlag('openedSchoolBag') && !gs.getFlag('drankNerveBeer'));
+    reload();
+    click('svart_sängväska','ÖPPNA');
+    assert.deepEqual(gs.inventory,['skolatlas_1954','betyg_engelska','pilsner_tom']);
+    gs.setFlag('listenedToRadio');
+    click('svart_sängväska','ÖPPNA');
+    assert(gs.getFlag('needsBathroom'));
+});
+function villa(extras=false){
     load('scene0_intro');
     at('scene1_boyroom');
     assert(Objectives.current().includes('fotboll'));
     talk('conny_npc');
     choose('fotbollen');
     take('flätad_tidningskorg');
+    assert(!gs.getFlag('openedSchoolBag'));
     click('trappa_ner_hall');
     click('to_bottenplan');
     click('ytterdorr','ÖPPNA');
@@ -170,6 +184,22 @@ function villa(){
     take('messingbricka_obj');
     assert(gs.hasItem('messing_nyckel'));
     click('door_to_ovre_plan');
+    if(extras){
+        click('to_pojkrum');
+        click('svart_sängväska','ÖPPNA');
+        assert(gs.getFlag('openedSchoolBag') && gs.getFlag('needsBathroom'));
+        click('trappa_ner_hall');
+        click('to_bad_uppe');
+        at('villa_bad_uppe');
+        click('to_ovre_hall');
+        assert(!gs.getFlag('needsBathroom'));
+        reload();
+        click('to_bad_uppe');
+        look('handfat_treo_spår');
+        assert(gs.getFlag('bathroomClueFound'));
+        click('to_ovre_hall');
+        take('antikt_sybord_fack');
+    }
     click('to_mitt_sovrum');
     look('facit_skrivmaskin');
     click('to_ovre_hall');
@@ -180,11 +210,24 @@ function villa(){
     click('door_to_matsal');
     click('cado_barskap','ÖPPNA');
     click('to_hall');
+    if(extras){
+        click('door_to_kok');
+        use('koks_klappgrot_skal');
+        talk('tant_karin_mamma');
+        assert(gs.hasItem('lerhjarta_dagis'));
+        click('to_hall');
+    }
     talk('conny_npc');
     choose('Du ska flyga');
     use('bakelittelefon');
     assert(gs.getFlag('calledBulten'));
     click('kallardorr');
+    if(extras){
+        click('to_morkrum');
+        use('morkrum_forstoringsapparat','bulten_negativ');
+        assert(gs.hasItem('bulten_skamfoto'));
+        click('to_kallare_hall');
+    }
     click('to_tagbana');
     use('mj_semafor');
     use('marklin_transformator');
@@ -244,23 +287,28 @@ check('Belgrad med flaskan, Medelhavet och mikrofonen',()=>{
 check('Prolog till grinden med tågomladdning',villa);
 for (const radio of [true,false]) check('Prolog till epilog · ' + (radio ? 'radio och nyckel' : 'flygsimulering och bubbelvin'),()=>{
     Renderer.radio=radio;
-    villa();
+    villa(!radio);
     use('rondell_lykta');
     tick(500);
     look('ventilationsschakt');
     click('vagvisare_centrum');
-    take('centrum_telefon');
+    if(radio) take('centrum_telefon');
     take('centrum_tidningsbunt');
     click('centrum_exit_shell');
-    use('shell_flipper','tiooring');
-    choose('Saturnus');
-    assert(gs.hasItem('tiooring'));
-    use('shell_flipper','tiooring');
-    choose('Månrampen');
-    choose('Saturnus');
-    choose('Raketen');
+    if(radio){
+        use('shell_flipper','tiooring');
+        choose('Saturnus');
+        assert(gs.hasItem('tiooring'));
+        use('shell_flipper','tiooring');
+        choose('Månrampen');
+        choose('Saturnus');
+        choose('Raketen');
+    }
     click('shell_verkstad_dorr');
-    talk('verkstad_bulten');
+    if(radio) talk('verkstad_bulten');
+    else use('verkstad_bulten','bulten_skamfoto');
+    assert(gs.hasItem('kofot'));
+    assert.equal(!!gs.getFlag('kofotByPhoto'),!radio);
     click('verkstad_exit');
     click('shell_exit_gate');
     use('nattvakt_evert','tidningsbunt');
@@ -324,7 +372,8 @@ for (const radio of [true,false]) check('Prolog till epilog · ' + (radio ? 'rad
     use('tandare','cigarr');
     use('pilotradio');
     use('ovala_telefon');
-    assert(!gs.hasItem('pilsner_tom') && !gs.hasItem('betyg_engelska'));
+    assert.equal(gs.hasItem('pilsner_tom'),!radio);
+    assert.equal(gs.hasItem('betyg_engelska'),!radio);
     belgrade(!radio);
     talk('kejsare_npc');
     choose('Bocka');
@@ -337,8 +386,13 @@ for (const radio of [true,false]) check('Prolog till epilog · ' + (radio ? 'rad
     click('kok_ut');
     use('bord');
     click('dorr_tradgard');
-    talk('prinsessa_npc');
-    choose('Roxen');
+    if(radio){
+        talk('prinsessa_npc');
+        choose('Roxen');
+    } else {
+        use('prinsessa_npc','lerhjarta_dagis');
+        assert(gs.getFlag('gaveClayHeart') && !gs.hasItem('lerhjarta_dagis'));
+    }
     click('in_igen');
     at('scene4_flyg_katanga');
     if (radio) {

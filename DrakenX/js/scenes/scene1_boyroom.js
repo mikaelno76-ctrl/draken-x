@@ -513,15 +513,24 @@ window.Engine.registerScene('scene1_boyroom', {
 
             case 'svart_sängväska':
                 if (verb === 'TITTA PÅ') {
-                    V.speak('lasse', 'Min svarta skolväska på sängöverkastet. Där inne gömmer sig tre ljumna pilsner och mitt vårterminsbetyg.');
+                    V.speak('lasse', !gs.getFlag('openedSchoolBag')
+                        ? 'Min svarta skolväska på sängöverkastet. Där inne gömmer sig två ljumna pilsner, en tomflaska och mitt vårterminsbetyg.'
+                        : gs.getFlag('drankNerveBeer') ? 'Väskan gapar tom. Nu luktar det bryggeri i hela rummet.'
+                        : 'Betyget och tomflaskan har jag tagit. Två ljumna pilsner kvar.');
                     return true;
                 }
                 if (verb === 'ÖPPNA' || verb === 'PLOCKA UPP' || verb === 'ANVÄND') {
+                    const drink = gs.getFlag('listenedToRadio') && !gs.getFlag('drankNerveBeer');
+                    if (!gs.getFlag('openedSchoolBag')) {
+                        gs.addItem('betyg_engelska');
+                        gs.addItem('pilsner_tom');
+                        gs.setFlag('openedSchoolBag', true);
+                    } else if (!drink) {
+                        V.speak('lasse', 'Betyget och tomflaskan har jag redan tagit.');
+                        return true;
+                    }
                     if (A) A.playSFX('bottles_clink');
-                    gs.addItem('betyg_engelska');
-                    gs.addItem('pilsner_tom');
-
-                    if (gs.getFlag('listenedToRadio') && !gs.getFlag('drankNerveBeer')) {
+                    if (drink) {
                         gs.setFlag('drankNerveBeer', true);
                         gs.setFlag('needsBathroom', true);
                         V.speakSequence([
@@ -541,10 +550,14 @@ window.Engine.registerScene('scene1_boyroom', {
                         return true;
                     }
 
+                    if (gs.hasItem('skolatlas_1954')) {
+                        V.speak('lasse', 'Betyget, tomflaskan och atlasen. Då har jag så det räcker för en hel geografilektion!');
+                        return true;
+                    }
                     V.speakSequence([
                         {
                             speaker: 'lasse',
-                            text: 'Jag plockar upp en pilsnerflaska och mitt vårterminsbetyg med en stark trea i engelska! Men 1954 års världsatlas ligger inte i väskan...'
+                            text: 'Jag plockar upp en tomflaska och mitt vårterminsbetyg med en stark trea i engelska! Men 1954 års världsatlas ligger inte i väskan...'
                         },
                         {
                             speaker: 'conny',
@@ -566,7 +579,6 @@ window.Engine.registerScene('scene1_boyroom', {
                         return true;
                     }
                     gs.addItem('skolatlas_1954');
-                    gs.setFlag('openedSchoolBag', true);
                     V.speak(
                         'lasse',
                         'Längst ner under Rekord-Magasinet låg den! Folkskolans Stora Världsatlas från 1954 med smörfläckar över halva Afrika!'
@@ -704,7 +716,7 @@ window.Engine.registerScene('scene1_boyroom', {
                     V.speak('conny', 'Jag skakar i hela kroppen av ilska, Lasse! Öppna din svarta väska på sängen så tar vi varsin ljummen pilsner för att lugna nerverna å tänka ut en plan!');
                 }
             });
-        } else {
+        } else if (gs.getFlag('needsBathroom')) {
             opts.push({
                 text: 'Akta dig Conny, efter den där pilsnern måste jag akut in på muggen i övre hallen!',
                 onSelect: () => {

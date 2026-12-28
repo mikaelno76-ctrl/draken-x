@@ -168,7 +168,7 @@ window.Engine = {
         const dy = gs.player.targetY - gs.player.y;
         const dist = Math.hypot(dx, dy);
 
-        const moveStep = gs.player.speed * Math.max(0, dt) * 60;
+        const moveStep = gs.player.speed * (Renderer.radio ? 4 : 1) * Math.max(0, dt) * 60;
         if (dist <= moveStep || dist < 0.001) {
             gs.player.x = gs.player.targetX;
             gs.player.y = gs.player.targetY;
@@ -345,6 +345,7 @@ window.Engine = {
     // återupptas från föregående säkra punkt, aldrig halvvägs genom händelsen.
     requestSave() {
         if (!this.started || GameState.currentScene === 'scene0_intro') return;
+        if (!this.dirty) window.Cabin?.saveStatus?.(null);
         this.dirty = true;
         clearTimeout(this.saveTimer);
         this.saveTimer = setTimeout(() => this.flushSave(), 80);
@@ -393,6 +394,9 @@ window.Engine = {
         for (const [name, bag] of Object.entries(data.alt || {})) gs.altInventories[name] = clean(bag);
         gs._mainInventory = null;
         gs.flags = { ...this.initialFlags, ...data.flags };
+        // Förr markerades skolväskan som öppnad när man hittade atlasen i korgen.
+        gs.flags.openedSchoolBag = gs.inventory.includes('betyg_engelska');
+        if (gs.flags.visited_villa_bad_uppe) gs.flags.needsBathroom = false;
         this.log = Array.isArray(data.log) ? data.log.filter(l => typeof l?.text === 'string' && typeof l.who === 'string').slice(-32) : [];
         window.MJ?.restore?.(data.train, gs);
         // Äldre sparningar kan ha förbrukat ett föremål före ett avbrutet scenbyte.

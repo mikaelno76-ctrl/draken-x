@@ -218,6 +218,7 @@
         },
         saveStatus(ok) {
             if (!this.ready) return;
+            if (ok === null) { put('save-state', 'Sparar …'); return; }
             put('save-state', ok ? (Engine.devMode ? 'Testsparning' : 'Sparat') : 'Kunde inte spara');
             $('save-state').classList.toggle('failed', !ok);
         },
@@ -232,7 +233,10 @@
             const art = $('illustration').style;
             if (Renderer.radio) {
                 art.backgroundImage = 'url("assets/' + file + '.webp")';
-                art.backgroundPosition = (i % 2 ? 'right' : 'left') + ' ' + (i > 1 ? 'bottom' : 'top');
+                // Håll mitten av den valda fjärdedelen i bild även på smala skärmar.
+                art.left = i % 2 ? '-100.75%' : '-0.25%';
+                art.top = i > 1 ? '-100.75%' : '-0.25%';
+                art.backgroundPosition = (i % 2 ? '75%' : '25%') + ' ' + (i > 1 ? '75%' : '25%');
             }
             $('controls').scrollTop = 0;
             $('inventory').open = false;
@@ -290,6 +294,7 @@
                 if (options) $('controls').scrollTop = 0;
             }
             $('play').hidden = !inScene || a.inDialogue;
+            $('controls').classList.toggle('story', $('play').hidden);
             if (!inScene || a.inDialogue) return;
             $('play').inert = locked;
             $('play').classList.toggle('waiting', locked);

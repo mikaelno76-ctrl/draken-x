@@ -266,6 +266,7 @@ window.HouseMap = {
                 onEnter() {
                     const gs = window.GameState;
                     const visitedFlag = `visited_${roomId}`;
+                    if (roomId === 'villa_bad_uppe') gs.setFlag('needsBathroom', false);
                     if (!gs.getFlag(visitedFlag)) {
                         gs.setFlag(visitedFlag, true);
                         window.VoiceEngine.speak('lasse', cfg.intro);
@@ -298,7 +299,8 @@ window.HouseMap = {
                             ]);
                             return true;
                         }
-                        if (door.id === 'to_bad_uppe' && !window.GameState.getFlag('needsBathroom')) {
+                        if (door.id === 'to_bad_uppe' && !window.GameState.getFlag('needsBathroom')
+                            && !window.GameState.getFlag('visited_villa_bad_uppe')) {
                             window.VoiceEngine.speak('lasse', 'Jag är inte ett dugg kissnödig än. Vi måste höra på radion och ta en styrketår ur väskan först!');
                             return true;
                         }
