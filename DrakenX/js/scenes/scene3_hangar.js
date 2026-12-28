@@ -508,7 +508,7 @@
                 if (!c.flag('hangarChecklist')) { say('lasse', 'Portarnas huvudström. Vi öppnar inte förrän planet är klart, annars syns ljuset ända till vaktkuren.'); return true; }
                 if (!c.flag('hangarFuseBlown')) {
                     c.set('hangarFuseBlown'); this.doorTarget = 0.42; this.switchArm.rotation.x = -0.2; c.sfx('door_heavy');
-                    setTimeout(() => { c.sfx('fuse_blow'); this.flash = 0.7; this.sparkT = 0.6; fuseLook(this, gs); this.switchArm.rotation.x = 1.1; gs.webgl.cameraShake = 0.09; }, 2300);
+                    window.Engine.after(2300, () => { c.sfx('fuse_blow'); this.flash = 0.7; this.sparkT = 0.6; fuseLook(this, gs); this.switchArm.rotation.x = 1.1; gs.webgl.cameraShake = 0.09; });
                     done();
                     c.seq([['conny', 'Ja slår till huvudströmmen! Hör hur hydraulika maler! Portera går isär!'],
                            ['conny', 'PANG! Säkringa gick! Portera stannade halvvägs! Vi kommer inte ut!'],

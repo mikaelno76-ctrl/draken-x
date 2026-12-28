@@ -85,7 +85,7 @@ window.HouseMap = {
                 { id: 'to_bottenplan', x: -6.2, label: 'Trappan ner till Bottenplan (Hallen)', target: 'scene1_villa', walkX: 150 },
                 { id: 'to_tvrum', x: -3.2, label: 'Dörr till TV-rummet (Tjock-TV & Ball Chair)', target: 'villa_tvrum', walkX: 390 },
                 { id: 'to_bad_uppe', x: -0.6, label: 'Dörr till Badrummet (Muggen)', target: 'villa_bad_uppe', walkX: 590 },
-                { id: 'to_mitt_sovrum', x: 3.4, label: 'Dörr till "Mitt sovrum" (Röda skrivbordet)', target: 'villa_mitt_sovrum', walkX: 900 },
+                { id: 'to_mitt_sovrum', x: 3.4, label: 'Dörr till arbetsrummet (röda skrivbordet)', target: 'villa_mitt_sovrum', walkX: 900 },
                 { id: 'to_pojkrum', x: 6.2, label: 'Dörr till "Mitt rum" (Pojkrummet med lutan)', target: 'scene1_boyroom', walkX: 1120 }
             ]
         },
@@ -307,7 +307,7 @@ window.HouseMap = {
                             window.VoiceEngine.speakSequence([
                                 {
                                     speaker: 'lasse',
-                                    text: 'På handfatskanten ligger ett tomt Treo-rör och en blöt lapp ur farsans skjortficka: "Har slängt ifrån mig mässingsnyckeln till J 35X Tors Vrede på virkade duken i hallen och skrivit utkast till polisanmälan mot Bulten på Facit-maskinen i röda rummet!"'
+                                    text: 'På handfatskanten ligger ett tomt Treo-rör och en blöt lapp ur farsans skjortficka: "Har slängt ifrån mig mässingsnyckeln till J 35X Tors Vrede på virkade duken i hallen och skrivit utkast till polisanmälan mot Bulten på Facit-maskinen på det röda skrivbordet i arbetsrummet!"'
                                 },
                                 {
                                     speaker: 'conny',
@@ -576,7 +576,7 @@ window.HouseMap = {
 
     injectMainHallConnections(R) {
         const extraDoors = [
-            { id: 'door_to_ovre_plan', x: -4.1, label: 'Trappa upp till Övre Plan (TV-rum, Röda rummet & Pojkrum)', walkX: 305 },
+            { id: 'door_to_ovre_plan', x: -4.1, label: 'Trappa upp till Övre Plan (TV-rum, Arbetsrummet & Pojkrum)', walkX: 305 },
             { id: 'door_to_kok', x: 1.45, label: 'Dörr in till Berså-Köket (Tant Karin)', walkX: 745 },
             { id: 'door_to_matsal', x: 4.85, label: 'Öppning till Finrum & Matsal', walkX: 1010 },
             { id: 'door_to_gastrum', x: -7.5, label: 'Dörr till Föräldrasovrummet (Vänster flygel)', walkX: 60 }

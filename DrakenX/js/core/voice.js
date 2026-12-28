@@ -85,135 +85,136 @@ window.VoiceEngine = {
         }
     },
 
+    // Uppspelningen och berättelsens fortsättning har olika livslängd.
+    // Bara ett avsiktligt scenbyte (eller flygradions prioritering) får kasta kön.
+    sequence: null,
+    line: null,
+    get blocking() {
+        return !!(this.sequence?.done || (this.line?.done && !this.sequence));
+    },
+
+    _silence() {
+        ++this.speechToken;
+        clearInterval(this.blipInterval);
+        clearTimeout(this.subtitleTimeout);
+        this.blipInterval = this.subtitleTimeout = null;
+        if (this.utterance) {
+            this.utterance.onend = this.utterance.onerror = null;
+            this.utterance = null;
+            try { this.synth?.cancel(); } catch (_) {}
+        }
+    },
+
+    _hide() {
+        const gs = window.GameState;
+        gs.player.isTalking = gs.companion.isTalking = gs.subtitle.active = false;
+        this.line = null;
+        this._silence();
+    },
+
     stop() {
-        this.speechToken++;
-        if (this.synth) this.synth.cancel();
-        if (this.currentAudio) {
-            this.currentAudio.pause();
-            this.currentAudio = null;
-        }
-        if (this.blipInterval) {
-            clearInterval(this.blipInterval);
-            this.blipInterval = null;
-        }
-        if (this.subtitleTimeout) {
-            clearTimeout(this.subtitleTimeout);
-            this.subtitleTimeout = null;
-        }
-        if (window.GameState) {
-            window.GameState.player.isTalking = false;
-            window.GameState.companion.isTalking = false;
-            window.GameState.subtitle.active = false;
-        }
+        clearTimeout(this.gap);
+        this.gap = null;
+        this.sequence = null;
+        this._hide();
     },
 
-    speak(speakerId, displayText, options = {}) {
-        this.stop();
-
-        const token = this.speechToken;
-        const gs = window.GameState;
-        const profile = this.profiles[speakerId] || this.profiles['lasse'];
-
-        if (gs) {
-            gs.subtitle.active = true;
-            gs.subtitle.speaker = profile.name;
-            gs.subtitle.speakerId = speakerId;
-            gs.subtitle.text = displayText;
-            gs.subtitle.color = profile.color;
-
-            if (speakerId === 'lasse' || (gs.playerSpeakerId && speakerId === gs.playerSpeakerId)) gs.player.isTalking = true;
-            if (speakerId === 'conny') gs.companion.isTalking = true;
-        }
-
-        const readingDurationMs = Math.max(2800, displayText.length * 68);
-        this._activeDone = typeof options.onComplete === 'function' ? options.onComplete : null;
-
-        // options.lang: enstaka repliker på annat språk (t.ex. Kennedy på engelska)
-        // options.blip: repliken "talas" med blippar (t.ex. amhariska som Lasse inte förstår)
-        const lineLang = options.lang || profile.lang;
-        if (gs && gs.settings.voiceEnabled && this.synth && !options.blip) {
-            const spokenString = options.spokenText || (options.lang ? displayText : this._applyPhoneticDialect(displayText, profile.dialect));
-            const utter = new SpeechSynthesisUtterance(spokenString);
-            utter.lang = lineLang;
-            utter.pitch = profile.pitch;
-            utter.rate = profile.rate;
-
-            const matchedVoice = this._findBestVoice(lineLang, speakerId);
-            if (matchedVoice) utter.voice = matchedVoice;
-
-            utter.onend = () => this._finishSpeech(speakerId, options.onComplete, token);
-            utter.onerror = () => this._finishSpeech(speakerId, options.onComplete, token);
-
-            this.synth.speak(utter);
-
-            this.subtitleTimeout = setTimeout(() => {
-                this._finishSpeech(speakerId, options.onComplete, token);
-            }, Math.max(readingDurationMs + 5000, 15000));
-        } else {
-            this._startRetroBlips(readingDurationMs, speakerId, options.onComplete);
-        }
+    // Byt till text utan att hoppa över den replik som spelaren håller på att läsa.
+    muteCurrent() {
+        if (!this.line) return;
+        this._silence();
+        this._textTimer(this.line, this.speechToken);
     },
 
-    /** Klick på skärmen: hoppa till nästa replik. Samtalet (och mellansekvensen) fortsätter därifrån. */
-    skip() {
-        const gs = window.GameState;
-        if (!gs || !gs.subtitle.active) return false;
-        const done = this._activeDone;
-        this._activeDone = null;
-        this.stop();
+    _textTimer(line, token) {
+        const remaining = Math.max(400, line.duration - (performance.now() - line.start));
+        // Avstängt tal betyder tyst läsning. Miljöljud styrs separat.
+        if (GameState.settings.voiceEnabled && GameState.settings.sfxEnabled) {
+            this.blipInterval = setInterval(() => window.AudioEngine?.playSFX('voice_blip'), 95);
+        }
+        this.subtitleTimeout = setTimeout(() => this._finish(token), remaining);
+    },
+
+    _finish(token) {
+        if (token !== this.speechToken || !this.line) return;
+        const done = this.line.done;
+        this._hide();
         if (done) done();
+        window.Engine?.flushSave?.();
+    },
+
+    _play(speakerId, text, options, done) {
+        this._hide();
+        const token = this.speechToken, gs = window.GameState;
+        const profile = this.profiles[speakerId] || this.profiles.lasse;
+        const line = this.line = { start: performance.now(), duration: Math.max(2550, text.length * 62), done };
+        Object.assign(gs.subtitle, { active: true, speaker: profile.name, speakerId, text, color: profile.color });
+        gs.player.isTalking = speakerId === (gs.playerSpeakerId || 'lasse');
+        gs.companion.isTalking = speakerId === 'conny';
+        window.Engine?.rememberLine?.(profile.name, text);
+        const lang = options.lang || profile.lang;
+        if (gs.settings.voiceEnabled && this.synth && !options.blip && typeof SpeechSynthesisUtterance !== 'undefined') {
+            const fallback = () => { if (token === this.speechToken) this.muteCurrent(); };
+            try {
+                const utter = this.utterance = new SpeechSynthesisUtterance(options.spokenText ||
+                    (options.lang ? text : this._applyPhoneticDialect(text, profile.dialect)));
+                utter.lang = lang;
+                utter.pitch = profile.pitch;
+                utter.rate = profile.rate;
+                const voice = this._findBestVoice(lang, speakerId);
+                if (voice) utter.voice = voice;
+                utter.onend = () => this._finish(token);
+                utter.onerror = fallback;
+                // Vissa telefoner ger aldrig onend om en röst saknas.
+                this.subtitleTimeout = setTimeout(() => this._finish(token), Math.max(line.duration + 5000, 15000));
+                this.synth.speak(utter);
+            } catch (_) { fallback(); }
+        } else this._textTimer(line, token);
+    },
+
+    speak(speakerId, text, options = {}) {
+        // En kommentar från tågbanan eller väskan får aldrig stjäla ett scenbyte.
+        if (this.blocking && !window.Flyg?.hud && !options.onComplete) return;
+        this.stop();
+        this._play(speakerId, text, options, options.onComplete);
+    },
+
+    skip() {
+        if (!this.line) return false;
+        this._finish(this.speechToken);
         return true;
     },
 
     speakSequence(lines, finalCallback = null) {
-        if (!lines || lines.length === 0) {
-            if (finalCallback) finalCallback();
+        if (!lines?.length) { finalCallback?.(); return; }
+        if (this.blocking && !window.Flyg?.hud) {
+            if (finalCallback) {
+                const owner = this.sequence || this.line, previous = owner.done;
+                const epoch = window.Engine?.epoch;
+                owner.done = () => {
+                    previous();
+                    if (epoch === window.Engine?.epoch) this.speakSequence(lines, finalCallback);
+                };
+            }
             return;
         }
-        const [current, ...rest] = lines;
-        this.speak(current.speaker, current.text, {
-            spokenText: current.spokenText,
-            lang: current.lang,
-            blip: current.blip,
-            onComplete: () => {
-                const scene = window.GameState ? window.GameState.currentScene : null;
-                setTimeout(() => {
-                    if (window.GameState && window.GameState.currentScene !== scene) return;   // scenen är bytt: samtalet hör inte hit längre
-                    this.speakSequence(rest, finalCallback);
-                }, 220);
+        this.stop();
+        const seq = this.sequence = { i: 0, done: finalCallback };
+        const advance = () => {
+            if (this.sequence !== seq) return;
+            this.gap = null;
+            if (seq.i === lines.length) {
+                this.sequence = null;
+                seq.done?.();
+                window.Engine?.flushSave?.();
+                return;
             }
-        });
-    },
-
-    _finishSpeech(speakerId, callback, token = this.speechToken) {
-        if (token !== this.speechToken) return;
-        // Mark this utterance finished before invoking a callback that may start the next one.
-        this.speechToken++;
-        if (this.subtitleTimeout) {
-            clearTimeout(this.subtitleTimeout);
-            this.subtitleTimeout = null;
-        }
-        if (this.blipInterval) {
-            clearInterval(this.blipInterval);
-            this.blipInterval = null;
-        }
-        const gs = window.GameState;
-        if (gs) {
-            gs.player.isTalking = false;
-            gs.companion.isTalking = false;
-            gs.subtitle.active = false;
-        }
-        if (typeof callback === 'function') callback();
-    },
-
-    _startRetroBlips(durationMs, speakerId, onComplete) {
-        this.blipInterval = setInterval(() => {
-            if (window.AudioEngine) window.AudioEngine.playSFX('voice_blip');
-        }, 95);
-
-        this.subtitleTimeout = setTimeout(() => {
-            this._finishSpeech(speakerId, onComplete);
-        }, durationMs);
+            const entry = lines[seq.i++];
+            this._play(entry.speaker, entry.text, entry, () => {
+                if (this.sequence === seq) this.gap = setTimeout(advance, 160);
+            });
+        };
+        advance();
     },
 
     // A browser's installed Swedish voices determine the actual timbre and accent.

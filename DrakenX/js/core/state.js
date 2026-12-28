@@ -276,6 +276,7 @@ window.GameState = {
     addItem(itemId) {
         if (this.itemCatalog[itemId] && !this.hasItem(itemId)) {
             this.inventory.push(itemId);
+            window.Engine?.requestSave?.();
             if (window.AudioEngine) window.AudioEngine.playSFX('pickup');
             return true;
         }
@@ -286,6 +287,7 @@ window.GameState = {
         const idx = this.inventory.indexOf(itemId);
         if (idx !== -1) {
             this.inventory.splice(idx, 1);
+            window.Engine?.requestSave?.();
             if (this.interaction.selectedItem === itemId) {
                 this.interaction.selectedItem = null;
             }
@@ -295,7 +297,9 @@ window.GameState = {
     },
 
     setFlag(flagName, value = true) {
+        if (this.flags[flagName] === value) return;
         this.flags[flagName] = value;
+        window.Engine?.requestSave?.();
     },
 
     getFlag(flagName) {

@@ -30,7 +30,9 @@
     /** Kör en rad "bilder" i följd: varje bild har en kamerainställning (index) och repliker. */
     function beats(sc, c, list, done) {
         let i = 0;
+        const epoch = window.Engine.epoch;
         const next = () => {
+            if (epoch !== window.Engine.epoch) return;
             if (i >= list.length) { if (done) done(); return; }
             const b = list[i++]; sc.beat = b.shot; sc.beatT = sc.t;
             if (b.fx) b.fx();
@@ -214,7 +216,7 @@
                 if (c.flag('gransDone')) { c.say('legosoldat', 'De sitter bra, monsieur. Bättre än våra egna. Får man behålla dem efteråt?'); return true; }
                 if (item === 'bridgeblandning') { c.say(who, 'Det är Grym som sköter förplägnaden. Jag ger påsen till honom, så får han dela rättvist.'); return true; }
                 if (open && act) {
-                    c.set('gransDone'); c.sfx('handcuffs'); setTimeout(() => c.sfx('handcuffs'), 500);
+                    c.set('gransDone'); c.sfx('handcuffs'); window.Engine.after(500, () => c.sfx('handcuffs'));
                     c.seq([[who, 'Mina herrar. I Konungens namn, och i rikspolischefens, och i pensionsfondens: händerna, tack.'], ['berattare', 'Klick. Klick. Klick. Klick. Fyra par Yale-handbojor, och inte ett ont ord.'], ['legosoldat', 'Vi lade ner vapnen i rabatterna, monsieur. Sedan gick vi hit. Vi trodde att ni skulle vara fler. Och svalare.'], ['polis', 'Dä ä klart, Johansson. Kan vi åka hem nu? Ja har en raggare å ta itu mä.'],
                            ['berattare', 'Så slutade slaget om Katanga: utan ett skott, med en fällkniv, en påse smält godis och två sextonåringar som redan var på väg hem.']], () => c.go('scene8_epilog'));
                     return true;

@@ -91,6 +91,9 @@
 
         reset(gs) {
             this.P = buildPaths();
+            this.time = this.bumped = this.bufferStop = this.coupledAt = this._saidBuf = 0;
+            this._saidSignal = this._saidCouple = this.moving = this.heldBySignal = false;
+            this.view = null;
             Object.keys(TURNOUTS).forEach(k => { TURNOUTS[k].state = 'main'; });
             this.power = 0; this.relay = 1; this.signalGo = false; this.overdriveT = 0;
             this.ttIdx = 1; this.ttAngle = this.ttTarget = TT_STOPS[1];
@@ -106,6 +109,39 @@
             this.consists[4].s = this.P.G.len - 0.02;
             this.active = 0;
             if (gs && gs.getFlag('trainRunning')) { this.power = 2; this.signalGo = true; }
+        },
+
+        // Spara bara banans mekanik. Geometri, motorljud och vy byggs om när man kommer tillbaka.
+        snapshot() {
+            if (!this.P) return null;
+            const { power, relay, signalGo, ttIdx, ttAngle, active, overdriveT, consists } = this;
+            return { version: 1, power, relay, signalGo, ttIdx, ttAngle, active, overdriveT,
+                consists: consists.map(({id, name, loco, facing, cars, trail, s}) => ({
+                    id, name, loco, facing, cars: cars.map(({kind, len, name}) => ({kind, len, name})),
+                    trail: trail.map(({path, sign}) => ({path, sign})), s
+                })),
+                switches: Object.fromEntries(Object.entries(TURNOUTS).map(([k, w]) => [k, w.state])) };
+        },
+
+        restore(data, gs) {
+            this.view = this.P = null;
+            if (data?.version !== 1) return;
+            this.reset(gs);
+            const {power, relay, signalGo, ttIdx, ttAngle, active, overdriveT, consists, switches} = data;
+            const validCars = this.consists.flatMap(c => c.cars).map(c => c.kind).sort().join();
+            const valid = c => c && Number.isFinite(c.s) && [1,-1].includes(c.facing) &&
+                Array.isArray(c.cars) && c.cars.length && Number.isInteger(c.loco) && c.loco >= -1 && c.loco < c.cars.length &&
+                c.cars.every(k => k && Number.isFinite(k.len) && k.len > 0 && k.len < 1) &&
+                Array.isArray(c.trail) && c.trail.length && c.trail.length < 100 &&
+                c.trail.every(e => e && Object.hasOwn(this.P, e.path) && [1,-1].includes(e.sign));
+            if (![0,1,2,3].includes(power) || ![1,-1].includes(relay) || typeof signalGo !== 'boolean' ||
+                !Number.isInteger(ttIdx) || !Number.isFinite(TT_STOPS[ttIdx]) || !Number.isFinite(ttAngle) ||
+                !Number.isFinite(overdriveT) || !Array.isArray(consists) || !consists.every(valid) ||
+                !Number.isInteger(active) || !consists[active] || consists[active].loco < 0 ||
+                consists.flatMap(c => c.cars).map(c => c.kind).sort().join() !== validCars ||
+                !Object.keys(TURNOUTS).every(k => ['main','div'].includes(switches?.[k]))) return;
+            Object.assign(this, {power, relay, signalGo, ttIdx, ttAngle, ttTarget: TT_STOPS[ttIdx], active, overdriveT, consists});
+            for (const k of Object.keys(TURNOUTS)) TURNOUTS[k].state = switches[k];
         },
 
         // ----- spårgeometri -----

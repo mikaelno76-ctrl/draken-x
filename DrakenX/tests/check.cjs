@@ -1,0 +1,368 @@
+const {reset,flush} = require('./runtime.cjs');
+const assert = require('node:assert/strict');
+const gs = GameState;
+const {fly} = require('./flights.cjs');
+function check(name, f) {
+    reset();
+    f();
+    console.log('OK',name);
+}
+function load(s){Engine.loadScene(s);flush();}
+function hots(){
+    return Renderer.clickableMeshes.filter(m=>{
+        for(let o=m;o;o=o.parent) if(o.visible===false) return false;
+        return m.userData.isInteractive;
+    }).map(x=>x.userData);
+}
+function click(id,verb='GÅ TILL',item=null,drain=true){
+    const hot=hots().find(x=>x.id===id);
+    assert(hot,'Okänd '+id+' i '+gs.currentScene+'. Tillgängliga '+hots().map(x=>x.id).join(', '));
+    assert(!item || gs.hasItem(item),'Saknar '+item);
+    gs.interaction.currentVerb=verb;
+    gs.interaction.selectedItem=item;
+    assert(!VoiceEngine.blocking,'Dialog blockerar '+id);
+    assert(!gs.interaction.inDialogue,'Välj replik före '+id);
+    Engine._handleSceneObjectInteraction(hot);
+    for(let i=0;i<1000&&gs.player.isWalking;i++) Engine._updatePlayerMovement(1/60);
+    assert(!gs.player.isWalking,'Kunde inte gå till '+id);
+    if(drain)flush();
+}
+function choose(s){
+    const options=gs.interaction.activeDialogueTree?.options;
+    const option=options?.find(x=>x.text.includes(s));
+    assert(option,'Replik saknas '+s+' '+JSON.stringify(options));
+    option.onSelect();
+    flush();
+}
+function tick(n=300){
+    const scene=Engine.activeSceneObj;
+    for(let i=0;i<n&&scene===Engine.activeSceneObj;i++) scene.update?.(1/60, i*1000/60);
+    flush();
+}
+function use(id,item){click(id,'ANVÄND',item);}
+function take(id){click(id,'PLOCKA UPP');}
+function talk(id){click(id,'PRATA MED');}
+function look(id){click(id,'TITTA PÅ');}
+function at(id){assert.equal(gs.currentScene,id);}
+function reload(){
+    Engine.flushSave();
+    assert(Engine.continueGame());
+    flush();
+}
+check('Alla 49 originalscener byggs med Three.js',()=>{
+    assert.equal(Object.keys(Scenes).length,49);
+    for(const id of Object.keys(Scenes)){
+        reset();
+        assert(Chapters.of(id),id);
+        Engine.loadScene(id,true);
+        Engine.activeSceneObj.update?.(.016,1000);
+    }
+});
+check('Gångmotorn stannar även vid låg bildfrekvens',()=>{
+    gs.webgl.cameraMode='room_25d';
+    for (const fps of [10,20,30,60]){
+        gs.player.x=500;gs.player.y=600;
+        let calls=0;
+        Engine.walkToAndExecute(506.9,600,'right',()=>calls++);
+        for(let i=0;i<100;i++)Engine._updatePlayerMovement(1/fps);
+        assert.equal(calls,1);
+        assert.equal(gs.player.x,506.9);
+        assert(!gs.player.isWalking);
+    }
+});
+check('Stäng av talet mitt över Nordsjön',()=>{
+    gs.settings.voiceEnabled=true;
+    Engine.loadScene('scene4_nordsjon');
+    assert(gs.subtitle.active);
+    gs.settings.voiceEnabled=false;
+    VoiceEngine.muteCurrent();
+    flush();
+    at('scene5_ambassad');
+    assert(gs.getFlag('scene4_nordsjonDone'));
+});
+check('Replik med sen rösthändelse kör avslut endast en gång',()=>{
+    gs.settings.voiceEnabled=true;
+    global.SpeechSynthesisUtterance=class {};
+    let late,calls=0;
+    VoiceEngine.synth={getVoices:()=>[],speak:u=>{late=u.onend;},cancel:()=>late()};
+    VoiceEngine.speakSequence([{speaker:'lasse',text:'Hallå?'}],()=>calls++);
+    VoiceEngine.muteCurrent();
+    assert(gs.subtitle.active);
+    VoiceEngine.skip();
+    late();
+    flush();
+    assert.equal(calls,1);
+    delete global.SpeechSynthesisUtterance;
+});
+check('Åtskilda väskor, autosparning inom scen och separat testläge',()=>{
+    load('scene1_boyroom');
+    take('flätad_tidningskorg');
+    assert(Engine.readSave().inventory.includes('skolatlas_1954'));
+    load('scene5_amalienborg');
+    assert.equal(gs.playerSpeakerId,'prinsessen');
+    assert(!gs.hasItem('skolatlas_1954'));
+    gs.addItem('hundkex');
+    flush();
+    reload();
+    assert(gs.hasItem('hundkex'));
+    load('scene5_harpsund');
+    assert(!gs.hasItem('hundkex'));
+    load('scene5_amalienborg');
+    assert(gs.hasItem('hundkex'));
+    load('scene4_belgrad');
+    assert.deepEqual(gs.inventory,['skolatlas_1954']);
+    Engine.devMode=true;
+    load('scene4_katanga');
+    assert(gs.hasItem('tito_champagne'));
+    Engine.devMode=false;
+    reload();
+    at('scene4_belgrad');
+    assert.deepEqual(gs.inventory,['skolatlas_1954']);
+});
+check('Sen timer och trasig lokal sparning stör inte nästa scen',()=>{
+    load('scene1_boyroom');
+    let called=false;
+    Engine.after(2500,()=>called=true);
+    load('scene1_villa');
+    assert(!called);
+    localStorage.db[Engine.SAVE_KEY]='{';
+    assert.equal(Engine.readSave(),null);
+    const set = localStorage.setItem;
+    localStorage.setItem=()=>{throw Error('kvot');};
+    try {
+        gs.addItem('skogaholms_messmor');
+        flush();
+        assert(Engine.dirty);
+    } finally {localStorage.setItem=set;}
+    assert(Engine.flushSave());
+    assert(Engine.readSave().inventory.includes('skogaholms_messmor'));
+});
+check('Avbrott efter lagning och äldre sparfil',()=>{
+    gs.addItem('skogaholms_messmor');
+    load('scene4_medelhavet');
+    click('cockpit_hose','ANVÄND','skogaholms_messmor',false);
+    assert(gs.getFlag('medelhavetSolved'));
+    assert(!Engine.flushSave());
+    assert(!Engine.readSave().flags.medelhavetSolved);
+    VoiceEngine.muteCurrent();
+    flush();
+    at('scene4_addis');
+    localStorage.db={drakenx_spar_v1:JSON.stringify({scene:'scene4_medelhavet',inventory:gs.inventory,flags:gs.flags})};
+    reload();
+    at('scene4_addis');
+});
+function villa(){
+    load('scene0_intro');
+    at('scene1_boyroom');
+    assert(Objectives.current().includes('fotboll'));
+    talk('conny_npc');
+    choose('fotbollen');
+    take('flätad_tidningskorg');
+    click('trappa_ner_hall');
+    click('to_bottenplan');
+    click('ytterdorr','ÖPPNA');
+    at('scene1_villa');
+    use('aga_radio');
+    take('messingbricka_obj');
+    assert(!gs.hasItem('messing_nyckel'));
+    take('skogaholms_obj');
+    use('vackarklocka','skogaholms_messmor');
+    take('messingbricka_obj');
+    assert(gs.hasItem('messing_nyckel'));
+    click('door_to_ovre_plan');
+    click('to_mitt_sovrum');
+    look('facit_skrivmaskin');
+    click('to_ovre_hall');
+    click('to_tvrum');
+    take('klotfatolj_ballchair');
+    click('to_ovre_hall');
+    click('to_bottenplan');
+    click('door_to_matsal');
+    click('cado_barskap','ÖPPNA');
+    click('to_hall');
+    talk('conny_npc');
+    choose('Du ska flyga');
+    use('bakelittelefon');
+    assert(gs.getFlag('calledBulten'));
+    click('kallardorr');
+    click('to_tagbana');
+    use('mj_semafor');
+    use('marklin_transformator');
+    tick(25);
+    const before=MJ.snapshot();
+    Engine.saveGame();
+    MJ.P=null;
+    reload();
+    assert.deepEqual(MJ.snapshot(),before);
+    use('marklin_transformator');
+    use('marklin_transformator');
+    tick();
+    assert(gs.getFlag('pannrumOpen'));
+    click('to_kallare_hall');
+    click('to_tvatt');
+    take('sfi_parm');
+    click('to_kallare_hall');
+    click('to_bottenplan');
+    click('ytterdorr');
+    at('scene2_gate');
+    assert(gs.hasItem('sfi_j35x'));
+}
+function belgrade(bottle){
+    at('scene4_belgrad');
+    talk('dragan_npc');
+    assert(gs.hasItem('rekvisition'));
+    click('bil');
+    talk('tito_npc');
+    choose('Živeli');
+    click('kok_dorr');
+    talk('milica_npc');
+    use('milica_npc','skogaholms_messmor');
+    click('kok_ut');
+    use('conny_npc','ajvar_burk');
+    if(bottle) take('ishink');
+    use('tito_npc','rekvisition');
+    use('tito_npc','ajvar_burk');
+    click('till_bilen');
+    use('dragan_npc','rekvisition');
+    at('scene4_medelhavet');
+    assert(!gs.hasItem('rekvisition'));
+    assert.equal(gs.hasItem('tito_champagne'),bottle);
+    use('cockpit_hose','skogaholms_messmor');
+    at('scene4_addis');
+}
+check('Belgrad med flaskan, Medelhavet och mikrofonen',()=>{
+    gs.addItem('skogaholms_messmor');
+    gs.addItem('sfi_j35x');
+    load('scene4_belgrad');
+    belgrade(true);
+    load('scene4_katanga');
+    use('cockpit_balder','sfi_j35x');
+    use('cockpit_balder');
+    use('cockpit_mic','tito_champagne');
+    assert(gs.interaction.inDialogue);
+});
+check('Prolog till grinden med tågomladdning',villa);
+for (const radio of [true,false]) check('Prolog till epilog · ' + (radio ? 'radio och nyckel' : 'flygsimulering och bubbelvin'),()=>{
+    Renderer.radio=radio;
+    villa();
+    use('rondell_lykta');
+    tick(500);
+    look('ventilationsschakt');
+    click('vagvisare_centrum');
+    take('centrum_telefon');
+    take('centrum_tidningsbunt');
+    click('centrum_exit_shell');
+    use('shell_flipper','tiooring');
+    choose('Saturnus');
+    assert(gs.hasItem('tiooring'));
+    use('shell_flipper','tiooring');
+    choose('Månrampen');
+    choose('Saturnus');
+    choose('Raketen');
+    click('shell_verkstad_dorr');
+    talk('verkstad_bulten');
+    click('verkstad_exit');
+    click('shell_exit_gate');
+    use('nattvakt_evert','tidningsbunt');
+    choose('Motala');
+    use('ventilationsschakt','kofot');
+    at('scene3_hangar');
+    take('hangar_tools');
+    use('hangar_panel');
+    use('hangar_fuel');
+    reload();
+    use('hangar_hide');
+    look('hangar_schematics');
+    use('hangar_balder_dial');
+    use('hangar_breaker');
+    use('hangar_balder_dial');
+    use('hangar_cockpit');
+    use('hangar_huvudstrom');
+    use('hangar_sakring','skogaholms_messmor');
+    use('hangar_huvudstrom');
+    use('hangar_cockpit');
+    at('scene5_flyg_kobenhavn');
+    if (radio) choose('hamnen');
+    else fly('scene5_flyg_kobenhavn','scene5_amalienborg');
+    at('scene5_amalienborg');
+    for(const id of ['pelargoner','piano','brev','klocka','kexburk','hund']) use(id);
+    tick();
+    talk('mortensen');
+    choose('sopborste');
+    take('kexburk');
+    reload();
+    use('hund_gomd','hundkex');
+    take('skarvor');
+    use('fonster','glasskarva');
+    at('scene5_harpsund');
+    for(const id of ['eka','applen','pipa','dagbok','dorr','telefon','vev']) use(id);
+    reload();
+    use('fonster');
+    use('skal');
+    at('scene5_ambassad');
+    for(const id of ['gramofon','blommor','tidning','praliner']) use(id);
+    at('scene5_flyg_bryssel');
+    if (radio) {
+        choose('hela efternamnet');
+        choose('Skriv DAG');
+    } else fly('scene5_flyg_bryssel','scene5_brysselkvall');
+    at('scene5_brysselkvall');
+    use('violinist');
+    use('vaffla');
+    reload();
+    choose('inte reklam');
+    reload();
+    choose('Vänta på');
+    at('scene5_ovala');
+    for(const id of ['gungstol','parm','glob','kokos']) use(id);
+    tick();
+    use('manschett');
+    take('laskblock');
+    reload();
+    use('sekr','laskpapper');
+    take('humidor');
+    use('tandare','cigarr');
+    use('pilotradio');
+    use('ovala_telefon');
+    assert(!gs.hasItem('pilsner_tom') && !gs.hasItem('betyg_engelska'));
+    belgrade(!radio);
+    talk('kejsare_npc');
+    choose('Bocka');
+    use('guldtelefon');
+    choose('Lova');
+    click('dorr_kok');
+    talk('kock_npc');
+    choose('Rita en potatis');
+    choose('Vifta');
+    click('kok_ut');
+    use('bord');
+    click('dorr_tradgard');
+    talk('prinsessa_npc');
+    choose('Roxen');
+    click('in_igen');
+    at('scene4_flyg_katanga');
+    if (radio) {
+        choose('Följ floden');
+        choose('kobran');
+        choose('knappen');
+    } else fly('scene4_flyg_katanga','scene4_katanga');
+    at('scene4_katanga');
+    assert(gs.getFlag('ravinenKlar') && gs.getFlag('robotenKlar'));
+    assert.equal(gs.hasItem('tito_champagne'),!radio);
+    use('cockpit_balder');
+    use('cockpit_mic',radio ? 'messing_nyckel' : 'tito_champagne');
+    choose('ufo');
+    at('scene4_gransen');
+    use('handbojor');
+    take('ransel');
+    reload();
+    use('grym_npc','bridgeblandning');
+    use('byxficka','fallkniv');
+    use('handbojor','yale_nyckel');
+    use('legosoldater');
+    at('scene8_epilog');
+    assert(gs.getFlag('spelKlart'));
+    assert(Engine.readSave().flags.spelKlart);
+    assert(gs.hasItem('messing_nyckel') && gs.hasItem('selassie_amulett'));
+    assert(!gs.hasItem('yale_nyckel') && !gs.hasItem('hundkex'));
+});

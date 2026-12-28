@@ -743,7 +743,7 @@ window.Engine.registerScene('scene2_gate', {
                 }
                 gs.setFlag('fenceUnlocked', true);
                 gs.removeItem('kofot'); gs.removeItem('tidningsbunt');
-                if (A) { A.playSFX('crowbar_creak'); setTimeout(() => A.playSFX('door_heavy'), 900); }
+                if (A) { A.playSFX('crowbar_creak'); window.Engine.after(900, () => A.playSFX('door_heavy')); }
                 gs.webgl.cameraShake = 0.05;
                 V.speakSequence([
                     { speaker: 'nattvakt', text: '...å sen kommer du till Borensberg, där har min syster kafé, å därifrån ser du nästan Vättern om du står på tå...' },
@@ -816,14 +816,14 @@ window.Engine.registerScene('scene2_gate', {
         if (this.guard) this.guard.group.visible = true;      // Evert kliver ut ur kuren när sirenen går
 
         if (A) {
-            A.playSFX('bottles_clink');
-            setTimeout(() => {
+            if (gs.hasItem('pilsner_tom')) A.playSFX('bottles_clink');
+            window.Engine.after(600, () => {
                 A.playSFX('v8_cheva_burnout');
                 gs.webgl.cameraShake = 0.08;
-            }, 600);
-            setTimeout(() => {
+            });
+            window.Engine.after(2200, () => {
                 A.playSFX('police_siren_1961');
-            }, 2200);
+            });
         }
 
         this.chaseSequence.active = true;
@@ -834,7 +834,8 @@ window.Engine.registerScene('scene2_gate', {
         V.speakSequence([
             {
                 speaker: 'conny',
-                text: 'Ja klirrar till med pilsnerflaskan i lyktstolpen och drar en busvissling! Nu kommer han, Lasse!'
+                text: gs.hasItem('pilsner_tom') ? 'Ja klirrar till med pilsnerflaskan i lyktstolpen och drar en busvissling! Nu kommer han, Lasse!' :
+                    'Två fingrar i munnen å en busvissling så rutera skallrar på Shell! Nu kommer han, Lasse!'
             },
             {
                 speaker: 'bulten',

@@ -664,9 +664,9 @@ window.Engine.registerScene('scene1_boyroom', {
                     gs.setFlag('talkedGirlsAndFootball', true);
                     gs.setFlag('dadCameHome', true);
 
-                    setTimeout(() => {
+                    window.Engine.after(1200, () => {
                         if (A) A.playSFX('footstep_wood');
-                    }, 1200);
+                    });
 
                     V.speakSequence([
                         {

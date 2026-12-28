@@ -421,7 +421,8 @@ window.Engine.registerScene('scene1_villa', {
                         },
                         {
                             speaker: 'conny',
-                            text: 'Nä, nu ä dä banne mej slutfikat, Lasse! Kom så går vi upp på pojkrummet och tar en styrketår pilsner ur din väska så vi kan smida en plan!'
+                            text: gs.getFlag('openedSchoolBag') ? 'Nä, nu ä dä banne mej slutfikat, Lasse! Nu får vi smida en plan!' :
+                                'Nä, nu ä dä banne mej slutfikat, Lasse! Kom så går vi upp på pojkrummet och tar en styrketår pilsner ur din väska så vi kan smida en plan!'
                         }
                     ]);
                     return true;
@@ -543,7 +544,7 @@ window.Engine.registerScene('scene1_villa', {
                         },
                         {
                             speaker: 'conny',
-                            text: 'Det måste va farsan som rivit ut sidan! Kolla på hans Facit-skrivmaskin i röda rummet på övervåningen eller inne i Finrummet!'
+                            text: 'Det måste va farsan som rivit ut sidan! Kolla på hans Facit-skrivmaskin på det röda skrivbordet i arbetsrummet på övervåningen!'
                         }
                     ]);
                 }
@@ -600,7 +601,7 @@ window.Engine.registerScene('scene1_villa', {
 
     _ringClock() {
         const V = window.VoiceEngine, A = window.AudioEngine;
-        if (A) { A.playSFX('alarm_clock'); setTimeout(() => A.playSFX('dog_bark'), 900); }
+        if (A) { A.playSFX('alarm_clock'); window.Engine.after(900, () => A.playSFX('dog_bark')); }
         this.clockShake = 1.4;
         V.speakSequence([
             { speaker: 'lasse', text: 'RRRRRING! Klockan skräller så fort jag nuddar den!' },
@@ -635,7 +636,7 @@ window.Engine.registerScene('scene1_villa', {
                 });
 
                 opts.push({
-                    text: 'Du ska flyga, Conny! Du har ju rekordet på flipperspelet på Shell-macken, och jag tar radion med min trea i engelska!',
+                    text: 'Du ska flyga, Conny! Du är ju en hejare på flipper på Shell-macken, och jag tar radion med min trea i engelska!',
                     onSelect: () => {
                         window.Engine.endDialogue();
                         gs.setFlag('connyAgreedToFly', true);
@@ -646,9 +647,18 @@ window.Engine.registerScene('scene1_villa', {
                             },
                             {
                                 speaker: 'conny',
-                                text: 'Jo... i å för sej! Tilt-sensorn ä ja jävligt vass på att finta me höften! Å raggarkungen Bulten ä skyldig mej en hundring sen ja spöade honom på flipperspelet! Leta rätt på hans nummer så ringer vi honom!'
+                                text: 'Jo... i å för sej! Tilt-sensorn ä ja jävligt vass på att finta me höften! Å raggarkungen Bulten ä skyldig mej en hundring sen vi slog vad om två extrabollar! ' +
+                                    (gs.getFlag('foundBultenNumber') ? 'Å du har ju numret! Vi ringer!' : 'Leta rätt på hans nummer så ringer vi honom!')
                             }
                         ]);
+                    }
+                });
+            } else if (!gs.getFlag('calledBulten') && gs.getFlag('foundBultenNumber')) {
+                opts.push({
+                    text: 'Vi har ju numret. Vem ringer Bulten?',
+                    onSelect: () => {
+                        window.Engine.endDialogue();
+                        V.speak('conny', 'Slå numret på bakelittelefonen, Lasse. Ja sköter snacket.');
                     }
                 });
             } else if (!gs.getFlag('calledBulten')) {
@@ -667,7 +677,7 @@ window.Engine.registerScene('scene1_villa', {
                     text: 'Bulten är på väg ut med raggarbilen! Är du redo att dra till SAAB-grindarna?',
                     onSelect: () => {
                         window.Engine.endDialogue();
-                        V.speak('conny', 'Jajamän! Se bara till att vi fått med oss mässingsnyckeln, 1954 års världsatlas, käket och gärna tittat in till morsan i köket innan vi går ut!');
+                        V.speak('conny', 'Jajamän! Se bara till att vi fått med oss mässingsnyckeln, 1954 års världsatlas, käket och förarinstruktionen från pannrummet innan vi går ut!');
                     }
                 });
             }
@@ -691,14 +701,14 @@ window.Engine.registerScene('scene1_villa', {
         if (A) A.playSFX('rotary_dial');
         gs.setFlag('calledBulten', true);
 
-        setTimeout(() => {
+        window.Engine.after(550, () => {
             if (A) A.playSFX('phone_ring_1961');
-        }, 550);
+        });
 
         V.speakSequence([
             {
                 speaker: 'conny',
-                text: 'Hallå Bulten! Dä ä Conny! Det är dags att du hostar upp hundralappen du ä skyldig mej sen ja utklassade dej på rymdbanan nere på Shell-macken!'
+                text: 'Hallå Bulten! Dä ä Conny! Det är dags att du hostar upp hundralappen du ä skyldig mej sen ja tog två extrabollar i rad nere på Shell-macken!'
             },
             {
                 speaker: 'bulten',

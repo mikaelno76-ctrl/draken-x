@@ -36,9 +36,12 @@ window.AudioEngine = {
     },
 
     _ensureContext() {
-        if (!this.isInitialized) this.init();
+        if (!window.GameState?.settings.sfxEnabled) return false;
+        if (!this.isInitialized) {
+            try { this.init(); } catch (_) { window.GameState.settings.sfxEnabled = false; return false; }
+        }
         if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume();
+            this.ctx.resume()?.catch?.(() => {});
         }
         return this.ctx && window.GameState && window.GameState.settings.sfxEnabled;
     },

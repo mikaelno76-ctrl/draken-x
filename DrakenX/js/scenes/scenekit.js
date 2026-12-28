@@ -584,7 +584,7 @@
             flag: (f) => gs.getFlag(f),
             set: (f, v = true) => gs.setFlag(f, v),
             num: (f) => gs.flags[f] || 0,
-            inc: (f) => (gs.flags[f] = (gs.flags[f] || 0) + 1),
+            inc: (f) => { gs.setFlag(f, (gs.flags[f] || 0) + 1); return gs.flags[f]; },
             sfx: (name) => { if (A) A.playSFX(name); },
             go: (id, side) => goTo(id, side),
             choose: (opts) => window.Engine.startDialogue(opts.map(o => ({ text: o[0], onSelect: () => { window.Engine.endDialogue(); o[1](); } })))
@@ -642,7 +642,7 @@
                     Vo.speakSequence(toLines(seq), () => {
                         const fin = () => { gs.setFlag(doneFlag); if (def.onDone) def.onDone.call(this, ctx); };
                         // minTime: låt bildberättandet gå klart även om replikerna tar slut fort (eller rösten är avstängd)
-                        if (def.minTime && !window.__FAST && this.t < def.minTime) this._pendingDone = fin; else fin();
+                        if (def.minTime && !window.Renderer.radio && !window.__FAST && this.t < def.minTime) this._pendingDone = fin; else fin();
                     });
                     return;
                 }

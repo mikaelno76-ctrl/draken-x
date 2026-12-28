@@ -36,27 +36,34 @@ window.Renderer = {
 
     init() {
         this.canvas = document.getElementById('webgl-canvas');
-        if (!this.canvas || typeof THREE === 'undefined') return;
-
-        this.renderer = new THREE.WebGLRenderer({
-            canvas: this.canvas,
-            antialias: true,
-            powerPreference: 'high-performance'
-        });
-
-        this.renderer.setSize(1280, 1024, false);
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-        if (THREE.sRGBEncoding !== undefined) {
-            this.renderer.outputEncoding = THREE.sRGBEncoding;
+        if (!this.canvas || typeof THREE === 'undefined') throw new Error('Three.js saknas');
+        const mode = window.GameState.settings.graphics;
+        const low = mode === 'low';
+        this.radio = mode === 'radio';
+        this.renderer = null;
+        if (!this.radio) {
+            try {
+                const opts = { antialias: !low, powerPreference: low ? 'low-power' : 'high-performance' };
+                const context = this.canvas.getContext('webgl2', opts) || this.canvas.getContext('webgl', opts);
+                if (!context) throw new Error('WebGL saknas');
+                const r = new THREE.WebGLRenderer({ canvas: this.canvas, context, ...opts });
+                r.setSize(1280, 1024, false);
+                r.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+                r.shadowMap.enabled = !low;
+                r.shadowMap.type = THREE.PCFSoftShadowMap;
+                if (THREE.sRGBEncoding !== undefined) r.outputEncoding = THREE.sRGBEncoding;
+                r.toneMapping = THREE.ACESFilmicToneMapping;
+                r.toneMappingExposure = 1.15;
+                if (window.PostFX) {
+                    if (low) { window.PostFX.renderer = r; window.PostFX.enabled = false; }
+                    else window.PostFX.init(r);
+                }
+                this.renderer = r;
+            } catch (error) {
+                this.radio = true;
+                console.warn('Växlar till radioäventyr', error.message);
+            }
         }
-        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.15;
-
-        // Efterbehandling (bloom, gradering, vinjett, kantutjämning) – se postfx.js
-        if (window.PostFX) window.PostFX.init(this.renderer);
 
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0x0c1017);
@@ -82,6 +89,28 @@ window.Renderer = {
         if (!this.scene) return;
         if (window.PostFX) window.PostFX.setGrade(grade || {});
 
+        // Three.js frigör inte GPU-minne bara för att ett objekt lämnar scenen.
+        // Plocka varje delad resurs en gång och behåll motorns gemensamma texturer.
+        if (this.renderer) {
+            const keep = new Set(Object.values(this.proceduralTextures));
+            const release = new Set();
+            for (const root of [this.roomGroup, this.actorsGroup, this.fxGroup]) {
+                root.traverse(obj => {
+                    if (obj.geometry) release.add(obj.geometry);
+                    if (obj.isInstancedMesh) release.add(obj);
+                    if (obj.shadow?.map) release.add(obj.shadow.map);
+                    if (!obj.material) return;
+                    for (const mat of [].concat(obj.material)) {
+                        if (!mat || release.has(mat)) continue;
+                        release.add(mat);
+                        for (const value of Object.values(mat)) {
+                            if (value?.isTexture && !keep.has(value)) release.add(value);
+                        }
+                    }
+                });
+            }
+            release.forEach(asset => asset.dispose?.());
+        }
         while (this.roomGroup.children.length > 0) this.roomGroup.remove(this.roomGroup.children[0]);
         while (this.actorsGroup.children.length > 0) this.actorsGroup.remove(this.actorsGroup.children[0]);
         while (this.fxGroup.children.length > 0) this.fxGroup.remove(this.fxGroup.children[0]);

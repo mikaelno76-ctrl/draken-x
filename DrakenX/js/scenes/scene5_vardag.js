@@ -450,7 +450,7 @@
                 const k = t - sc.bang;
                 if (k > 1.3 && !sc.bangDone) {
                     sc.bangDone = true; sc.shake = 1.6;
-                    const A = window.AudioEngine; if (A) { A.playSFX('sonic_boom'); A.playSFX('glass_break'); setTimeout(() => A.playSFX('dog_bark'), 700); }
+                    const A = window.AudioEngine; if (A) { A.playSFX('sonic_boom'); A.playSFX('glass_break'); window.Engine.after(700, () => A.playSFX('dog_bark')); }
                     sc.wins.forEach(w => shatter(w)); sc.shards.visible = true; sc.shardHit.visible = true;
                     sc.mort.group.visible = true;
                     sc.dog.position.set(...sc.dogHide); sc.dogHit.visible = false; sc.dogHit2.visible = true;

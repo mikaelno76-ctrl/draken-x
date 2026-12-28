@@ -25,6 +25,7 @@
 
     // Säkerhetsnät: grabbarnas packning ska finnas med när flygningen börjar (t.ex. vid hopp via scenväljaren).
     function ensureBag(gs) {
+        if (!window.Engine.devMode) return;
         ['messing_nyckel', 'skogaholms_messmor', 'skolatlas_1954', 'betyg_engelska', 'pilsner_tom', 'sfi_j35x'].forEach(id => gs.addItem(id));
     }
     window.SceneKitEnsureBag = ensureBag;
@@ -102,17 +103,19 @@
             // det som händer i baksits: atlasen mot instrumentbrädan med en pilsnerflaska som tyngd (syns i närbilden uppifrån)
             const book = box(this.jet, 0.44, 0.03, 0.3, 0, 1.24, 3.55, mat(0x2a6a4a, 0.8)); const page = box(this.jet, 0.4, 0.012, 0.26, 0, 1.262, 3.55, mat(0xf0ecd8, 0.9));
             const bottle = cyl(this.jet, 0.035, 0.04, 0.16, 0.1, 1.33, 3.5, mat(0x5a3a1a, 0.25, 0.2, { transparent: true, opacity: 0.85 }), 8); bottle.rotation.z = Math.PI / 2;
-            this.props = [book, page, bottle]; this.props.forEach(p => { p.visible = false; });
+            const weight = gs.hasItem('pilsner_tom') ? bottle : box(this.jet, 0.06, 0.028, 0.16, 0.1, 1.30, 3.5, mat(0xe4b045, 0.2, 0.8));
+            bottle.visible = false;
+            this.props = [book, page, weight]; this.props.forEach(p => { p.visible = false; });
         },
         always: true,
-        sequence: [
+        sequence: c => [
             ['berattare', 'Någonstans över Nordsjön, senare samma förmiddag. Bakom dem låg ett Köpenhamn utan fönsterrutor. Framför dem låg, såvitt någon visste, hela resten av världen.'],
             ['lasse', 'Conny, du måste äta något. Jag har Skogaholmslimpa med messmör.'],
             ['conny', 'Aldrig i livet! Dä här ä en hermetisk kabin utan ventilation, Lasse. Den tål inget maguppror. Stoppa undan limpa!'],
             ['lasse', 'Då har vi ett annat problem. Radarn snurrar som en karusell och piper på franska. Jag har ingen aning om var vi är.'],
             ['conny', 'Du har ju karta! Den du fick i folkskolan!'],
-            ['lasse', 'Folkskolans Stora Världsatlas, nittonhundrafemtiofyra. Den ligger under tre pilsnerflaskor. Vänta... sidan fyrtiofem, Västeuropa. Men uppslaget fjädrar ihop hela tiden!'],
-            ['lasse', 'Så. En pilsnerflaska tvärs över som tyngd. Nu ligger boken platt mot instrumentbrädan. Sikta längs bokryggen, Conny. Den pekar rakt på Bryssel.'],
+            ['lasse', 'Folkskolans Stora Världsatlas, nittonhundrafemtiofyra. Vänta... sidan fyrtiofem, Västeuropa. Men uppslaget fjädrar ihop hela tiden!'],
+            ['lasse', 'Så. ' + (c.has('pilsner_tom') ? 'En pilsnerflaska' : 'Mässingsnyckeln') + ' tvärs över som tyngd. Nu ligger boken platt mot instrumentbrädan. Sikta längs bokryggen, Conny. Den pekar rakt på Bryssel.'],
             ['conny', 'Bokryggen i siktet. Kurs Belgien! Dä här ä bättre än radar, Lasse. Radarn kan inte ens svenska.']
         ],
         onDone(c) { c.go('scene5_ambassad'); },
@@ -317,7 +320,7 @@
             cockpit_instrument: { look: ['conny', 'Kabintrycket stiger. Nåla pekar på nåt som ja skulle vilja översätta mä "ajvar".'] },
             cockpit_radio: { look: ['lasse', 'Radion spelar italiensk schlager. Det blir inte bättre av att höra den genom en gasmoln.'] },
             cockpit_conny: { look: ['lasse', 'Conny är grön i ansiktet men håller kursen. Stoltheten håller honom uppe. Den och säkerhetsbältet.'], other: ['conny', 'Ge mej inget ätbart, Lasse. Inget. Aldrig mer.'] },
-            cockpit_bag: { look: ['lasse', 'Väskan. Atlasen, betyget, Titos bubbelvin och längst ner limpan med messmöret.'] }
+            cockpit_bag: { look: ['lasse', 'Atlasen. Förarinstruktionen. Och längst ner något som har klibbat fast i fodret. Limpan!'] }
         }
     });
 
@@ -327,7 +330,7 @@
     makeScene({
         id: 'scene4_katanga', mode: 'cutscene', fog: [0xc08a60, 0.0012], grade: GRADE(1.15, 0.5, { highTint: [1.14, 1.0, 0.84] }), camera: CAMERA_FN(),
         build(R, gs) {
-            ensureBag(gs); if (!gs.hasItem('tito_champagne')) gs.addItem('tito_champagne');
+            ensureBag(gs); if (window.Engine.devMode && !gs.hasItem('tito_champagne')) gs.addItem('tito_champagne');
             const c = cockpit.call(this, R, gs, { sky: [[0, '#241a3a'], [0.36, '#6a3a4a'], [0.47, '#d0804a'], [0.5, '#f4c890'], [0.51, '#7a3a20'], [1, '#6a3018']], stars: 50, hemi: [0xffd0a0, 0x6a2a10, 0.9], sun: 0xffc080, sunI: 1.3, sunPos: [-5, 0.8, -8], sunSize: 70, ground: 'red', speed: 0.02, groundY: -34, cloud: 0xffd8b8, cloudOpacity: 0.4, clouds: 12, cloudY: -18 });
             const fx = this.fx, room = R.roomGroup;
             // palatset med trädgård, stängsel och rabatter, långt där nere
@@ -359,6 +362,11 @@
         ],
         interact(c, id, verb, item) {
             const fx = this.fx, gs = c.gs;
+            if (id === 'cockpit_bag') {
+                c.say('lasse', c.has('tito_champagne') ? 'Titos bubbelvin! Flaskan har en botten som en slägga.' :
+                    'Atlasen, förarinstruktionen och den där mässingsnyckeln som väger ett halvt kilo.');
+                return true;
+            }
             const ultimatum = () => c.choose([
                 ['"Legosoldater! Marschera till gränsen och låt er gripas av svensk polis!"', () => end([['lasse', 'LEGOSOLDATER I KATANGA! Dä här ä Lasse från Linköping! Ni ska marschera till gränsen mot Nordrhodesia å låta er gripas av svensk polis! Mä Yale-handbojor!']])],
                 ['"I Dag Hammarskjölds namn: lägg ner vapnen och gå hem."', () => end([['lasse', 'LEGOSOLDATER! I Dag Hammarskjölds namn: lägg ner vapnen! Å gå sen till gränsen mot Nordrhodesia, där står svensk polis å väntar mä Yale-handbojor! Dä ä inte ett förslag!']])],
@@ -395,7 +403,14 @@
                     c.seq([['lasse', 'Jag bankar på mikrofonen med botten av Titos bubbelvinsflaska. En gång. Två gånger. Tre...'], ['conny', 'Dä sprakade! Kontakten hoppade rätt! Du hörs över hela sta, Lasse! Säj nåt!']], ultimatum);
                     return true;
                 }
-                if (verb === 'ANVÄND' && item === 'pilsner_tom') { c.say('lasse', 'Pilsnerflaskan är för lätt. Det behövs en flaska med ordentlig botten.'); return true; }
+                if (verb === 'ANVÄND' && item === 'messing_nyckel') {
+                    c.set('katangaMic'); c.sfx('relay_clack');
+                    c.seq([['lasse', 'Jag knackar med mässingsnyckelns tjocka ände mot mikrofonens hölje. Hallå?'],
+                           ['conny', 'Ta dä lugnt! Du hörs ända hem te Linköping!'],
+                           ['lasse', 'Samma nyckel till flygplanet och till utrikespolitiken. Det ska farsan få höra.']], ultimatum);
+                    return true;
+                }
+                if (verb === 'ANVÄND' && item === 'pilsner_tom') { c.say('lasse', 'Pilsnerflaskan är för lätt. Jag behöver något tyngre. Metall, kanske?'); return true; }
                 if (verb === 'ANVÄND' && item) { c.say('lasse', 'Det får inte kontakten att hoppa rätt. Jag behöver något tungt och hårt att banka med.'); return true; }
                 c.say('lasse', 'Hallå? Hallå?! Bara knaster. Kontakten glappar. Farsan min brukar slå på radion hemma, med något tungt.');
                 return true;
@@ -418,8 +433,7 @@
             cockpit_radar: { look: ['conny', 'Radarn visar ett stort eko: palatset. Å en massa små som springer åt olika håll.'] },
             cockpit_instrument: { look: ['lasse', 'Höjdmätaren står på trettio meter och fartmätaren på noll. Enligt instruktionen ska det inte gå.'] },
             cockpit_radio: { look: ['lasse', 'Radion sprakar av röster på franska. Ordet "ufo" låter likadant på alla språk.'] },
-            cockpit_conny: { look: ['lasse', 'Conny håller planet i luften med tungan i mungipan och magen i uppror. Han har aldrig flugit bättre.'], other: ['conny', 'Lasse, ja har händera fulla! Å magen!'] },
-            cockpit_bag: { look: ['lasse', 'I väskan ligger förarinstruktionen, atlasen och Titos bubbelvin. Flaskan har en botten som en slägga.'] }
+            cockpit_conny: { look: ['lasse', 'Conny håller planet i luften med tungan i mungipan och magen i uppror. Han har aldrig flugit bättre.'], other: ['conny', 'Lasse, ja har händera fulla! Å magen!'] }
         }
     });
 

@@ -37,7 +37,7 @@ window.UI = {
         this.ctx = this.canvas.getContext('2d');
 
         // Stöd för Retina / 4K-skärmar utan att ändra de logiska koordinaterna (1280x1024)!
-        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.dpr = window.GameState.settings.graphics === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 2);
         this.canvas.width = 1280 * this.dpr;
         this.canvas.height = 1024 * this.dpr;
 
@@ -117,6 +117,7 @@ window.UI = {
         }
 
         this._drawTitleCard(ctx);
+        if (window.Cabin?.compact) { ctx.restore(); return; }
         this._drawObjective(ctx, gs);
 
         if (gs.subtitle.active && gs.subtitle.text) {
@@ -730,6 +731,7 @@ window.UI = {
             if (window.VoiceEngine && window.VoiceEngine.skip()) return true;
         }
 
+        if (window.VoiceEngine?.blocking) return true;
         if (y < 760) return false;
 
         if (gs.interaction.inDialogue) {
