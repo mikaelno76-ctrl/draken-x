@@ -20,6 +20,24 @@
     }
 
     O.rules.push(
+        gs => {
+            if (at(gs, 'villa_verkstad')) {
+                if (H(gs, 'telefonsladd')) return Engine.karinPreview ? 'Välj provbänken för att hoppa till Nordsjön.' : 'Tillbaka till gillestugan. Ta med sladden upp till telefonen i hallen.';
+                if (F(gs, 'calledBulten')) return 'Telefonen fungerar. Gå tillbaka till gillestugan.';
+                if (!F(gs, 'serviceBook')) return 'Leta efter jobb nummer sjutton i Karins kundbok.';
+                if (!F(gs, 'vacuumTag')) return 'Vilken maskin stannar i dörren? Undersök kundlapparna.';
+                return 'Prova reservsladdarna vid bänken. Vilken håller även i rörelse?';
+            }
+            if (at(gs, 'scene1_', 'villa_') && F(gs, 'phoneCrackle') && !F(gs, 'calledBulten'))
+                return H(gs, 'telefonsladd') ? 'Använd bakelittelefonen i hallen och ring Bulten.' : 'Gå till Karins verkstad vid gillestugan i källaren.';
+            if (at(gs, 'scene4_glapp')) {
+                if (F(gs, 'pumpSafe')) return 'Trycket är tillbaka. Planet stiger.';
+                if (!F(gs, 'pumpGauge')) return 'Ni tappar höjd! Läs av mätarna.';
+                if (!F(gs, 'pumpAdvice')) return F(gs, 'pumpSlip') ? 'Kontakten lossnade igen. Fråga Conny varför.' : 'Vad kom Conny att tänka på? Prata med honom.';
+                return 'Hjälp Conny att få kontakten i luckan att sitta kvar.';
+            }
+            return null;
+        },
         // ---------------- Villan ----------------
         (gs) => {
             if (!at(gs, 'scene1_', 'villa_')) return null;

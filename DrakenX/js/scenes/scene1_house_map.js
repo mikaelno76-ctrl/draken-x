@@ -6,14 +6,13 @@
  *   - Övre Plan: Övre Hall (Sybordet), TV-rummet (Tjock-TV & Ball Chair),
  *                Röda Arbetsrummet (Facit), Badrummet, Pojkrummet & Krypinet!
  *   - Källarplan: Gillestugan/Källargången, Mörkrummet, Pannrummet/Ritbordet
- *                 samt Hobbyrummet med Märklin-tågbanan!
+ *                 Hobbyrummet med Märklin-tågbanan och Karins verkstad.
  * ============================================================================
  */
 
 window.HouseMap = {
     blockedDoors: {
-        'to_altan': 'Det ösregnar på altanen och dörren är reglad för hösten. Inget intressant där ute!',
-        'to_garage': 'Garaget och långförrådet är låsta med hänglås. Inget intressant där inne ikväll!'
+        'to_altan': 'Det ösregnar på altanen och dörren är reglad för hösten. Inget intressant där ute!'
     },
 
     // Stämning (färggradering/exponering) per rum – se PostFX.DEFAULT_GRADE för alla nycklar
@@ -145,13 +144,13 @@ window.HouseMap = {
             wallColor: 0x5c4632,
             floorColor: 0x2b2e33,
             ambient: 0.50,
-            intro: 'Källarens gillestuga! Här nere står serveringsvagnen, den röda strutlampan, sodasifonerna och Elvis- och James Dean-affischerna mellan dörrarna till Mörkrummet och Tågbanan!',
+            intro: 'Källarens gillestuga! Här nere står serveringsvagnen, den röda strutlampan, sodasifonerna och Elvis- och James Dean-affischerna mellan dörrarna. Längst till höger ligger Karins verkstad.',
             doors: [
                 { id: 'to_bottenplan', x: -6.4, label: 'Källartrappan upp till Bottenplan (Hallen)', target: 'scene1_villa', walkX: 140 },
                 { id: 'to_morkrum', x: -3.6, label: 'Ljustät dörr till Mörkrummet', target: 'villa_morkrum', walkX: 350 },
                 { id: 'to_tvatt', x: -0.1, label: 'Dörr till Pannrummet & Konstruktörens Ritbord', target: 'villa_tvatt_pannrum', walkX: 630 },
                 { id: 'to_tagbana', x: 3.3, label: 'Dörr till Hobbyrummet & "Min tågbana"', target: 'villa_tagbana', walkX: 900 },
-                { id: 'to_garage', x: 6.2, label: 'Plåtdörr till Garage & Förråd (Låst)', target: 'BLOCKED', walkX: 1120 }
+                { id: 'to_verkstad', x: 6.2, label: 'Karins Maskinservice · Verkstaden', target: 'villa_verkstad', walkX: 1120 }
             ]
         },
         'villa_morkrum': {
@@ -525,6 +524,10 @@ window.HouseMap = {
         knob.position.set(0.50, 1.45, 0.14);
 
         group.add(frame, panel, knob);
+        if (doorCfg.target === 'villa_verkstad') {
+            SceneKit.sign(panel, 'KARINS\nMASKINSERVICE', 1.22, .47, 0, .66, .113,
+                { bg: '#154945', fg: '#ffedbf', border: '#e5c181' });
+        }
         group.position.set(doorCfg.x, 0, -3.36);
         R.roomGroup.add(group);
 

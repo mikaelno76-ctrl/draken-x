@@ -417,6 +417,8 @@ window.Engine.registerScene('scene1_villa', {
                     V.speakSequence([
                         {
                             speaker: 'radio',
+                            lang: 'sv-SE',
+                            spokenText: 'Från Te Te och Sveriges Radio. Förenta nationernas generalsekreterare Dag Hammarskjölds flygplan Albertina har störtat utanför Ndola. Orsaken till katastrofen är ännu okänd. Uppgifter om ett möjligt angrepp står obekräftade.',
                             text: 'Från TT och Sveriges Radio: FN:s generalsekreterare Dag Hammarskjölds flygplan Albertina har störtat utanför Ndola. Orsaken till katastrofen är ännu okänd. Uppgifter om ett möjligt angrepp står obekräftade.'
                         },
                         {
@@ -559,7 +561,7 @@ window.Engine.registerScene('scene1_villa', {
 
             case 'bakelittelefon':
                 if (verb === 'TITTA PÅ') {
-                    V.speak('lasse', 'En tung svart bakelittelefon från Televerket.');
+                    V.speak('lasse', gs.getFlag('calledBulten') ? 'En tung svart bakelittelefon från Televerket.' : 'En svart bakelittelefon från Televerket. Sladden är alldeles nött vid luren.');
                     return true;
                 }
                 if (verb === 'ANVÄND' || verb === 'PRATA MED' || verb === 'PLOCKA UPP') {
@@ -575,7 +577,18 @@ window.Engine.registerScene('scene1_villa', {
                         V.speak('lasse', 'Jag har Bultens nummer, men jag måste snacka med Conny först så vi är överens om vem som ska flyga planet!');
                         return true;
                     }
-                    this._triggerBultenPhoneCall();
+                    if (!gs.hasItem('telefonsladd')) {
+                        gs.setFlag('phoneCrackle');
+                        V.speakSequence([
+                            { speaker: 'lasse', text: 'Det sprakar i luren. Vänta, nu hör jag… Nä. Så fort jag lyfter den försvinner tonen.' },
+                            { speaker: 'conny', text: 'Sladden igen! Morsan la undan två åt oss nere i verkstan. Kom, vi går ner i källarn.' }
+                        ]);
+                        return true;
+                    }
+                    gs.removeItem('telefonsladd');
+                    V.speak('conny', 'Där satt den! Lyft luren, Lasse. Hör du? En ren, fin ton.', {
+                        onComplete: () => this._triggerBultenPhoneCall()
+                    });
                     return true;
                 }
                 break;
@@ -754,7 +767,8 @@ window.Engine.registerScene('scene1_villa', {
         if (!gs.hasItem('skogaholms_messmor')) missing.push('Skogaholmslimpan med messmör på telefonbordet');
         if (!gs.hasItem('sfi_j35x')) missing.push('din farsas förarinstruktion till J 35X. Den ligger i pannrummet, och dit kommer vi bara om han lämnar det. Det enda som får ut honom är om någon kör hans tågbana fel');
         if (!gs.getFlag('connyAgreedToFly')) missing.push('att prata med Conny om vem som ska spaka planet');
-        if (!gs.getFlag('calledBulten')) missing.push('att hitta Bultens nummer och ringa honom på bakelittelefonen');
+        if (!gs.getFlag('calledBulten')) missing.push(gs.getFlag('phoneCrackle') && !gs.hasItem('telefonsladd')
+            ? 'en hel telefonsladd från Karins verkstad i källaren' : 'att hitta Bultens nummer och ringa honom på bakelittelefonen');
 
         if (missing.length > 0) {
             V.speak(

@@ -100,6 +100,12 @@ window.GameState = {
             description: 'En tom brun pilsnerflaska ur skolväskan. Den klirrar vid varje steg.',
             icon: 'bottle_pilsner'
         },
+        'telefonsladd': {
+            id: 'telefonsladd',
+            name: 'Telefonsladd',
+            description: 'En reservsladd till luren i hallen. Provad i Karins verkstad, även i rörelse.',
+            icon: 'phone_cord'
+        },
         'lerhjarta_dagis': {
             id: 'lerhjarta_dagis',
             name: 'Skevt lerhjärta',

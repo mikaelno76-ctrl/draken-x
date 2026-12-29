@@ -376,3 +376,15 @@ body.start #prologue, body.prologue #top-bar, body.prologue #viewport-wrapper { 
 @media (prefers-reduced-motion: reduce) {
     .home-art img { transition: none; }
 }
+
+/* De målade närbilderna har samma klickytor även i radioäventyret. */
+.radio #game-frame.painted #ui-canvas { display: block; }
+.radio #game-frame.painted :is(#illustration, .caption) { display: none; }
+.radio.compact:not(.flyg-lage) #game-frame.painted {
+    width: min(56vw, calc((100dvh - var(--bar)) * 1.68));
+    height: auto;
+    aspect-ratio: 1280/760;
+}
+@media (max-aspect-ratio: 6/5), (max-width:570px) {
+    .radio.compact:not(.flyg-lage) #game-frame.painted { width: min(100%, 70dvh); }
+}

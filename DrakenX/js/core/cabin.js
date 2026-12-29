@@ -58,7 +58,17 @@
     function hint() {
         const f = name => gs.getFlag(name), h = name => gs.hasItem(name);
         const id = gs.currentScene;
+        if (id === 'villa_verkstad') {
+            if (f('calledBulten')) return 'Välj Gillestugan till vänster.';
+            if (h('telefonsladd')) return Engine.karinPreview ? 'Öppna provbänken igen och välj flygningen.' : 'Gå ut till gillestugan och ta trappan till hallen. Använd telefonen.';
+            if (!f('serviceBook') || !f('vacuumTag')) return 'Läs kundboken till höger och undersök dammsugarna till vänster.';
+            return 'Rör den svarta sladden vid provbänken. Håller den? Välj i så fall den till telefonen.';
+        }
+        if (id === 'scene4_glapp') return 'Läs av mätarna och fråga Conny. Välj sedan kontakten och hjälp honom att låsa ringen.';
         if (/^(scene1_|villa_)/.test(id)) {
+            if (f('phoneCrackle') && !f('calledBulten')) return h('telefonsladd') ?
+                'Använd telefonen i hallen. Conny sätter dit den nya sladden.' :
+                'Från hallen, gå ner i källaren och välj Karins Maskinservice längst till höger.';
             if (!f('dadCameHome')) return 'Välj Prata med och sedan Conny. Fråga om IFK Norrköping.';
             if (id === 'villa_kok' && !f('receivedClayHeart')) return f('helpedMomInKitchen')
                 ? 'Välj Prata med och sedan Tant Karin.'
@@ -136,6 +146,10 @@
                 this.savePrefs();
                 Engine.start(restore);
             };
+            if (Engine.karinPreview) {
+                put('btn-launch-game', 'Prova Karins verkstad');
+                document.querySelector('.blurb').textContent = 'Karins verkstad och ett nödläge över Nordsjön. Scenprov med egen sparning.';
+            }
             const save = Engine.readSave();
             if (save) {
                 const ch = Chapters.of(save.scene);
@@ -234,6 +248,7 @@
             put('chapter-title', ch?.title || locationName(id));
             $('skip-intro').hidden = id !== 'scene0_intro';
             const [file, i] = id === 'scene4_medelhavet' ? ['soderut', 2] : (chapters[ch?.id] || chapters.villan);
+            $('game-frame').classList.toggle('painted', !!Engine.activeSceneObj?.drawPlate);
             const art = $('illustration').style;
             if (Renderer.radio) {
                 art.backgroundImage = 'url("assets/' + file + '.webp")';

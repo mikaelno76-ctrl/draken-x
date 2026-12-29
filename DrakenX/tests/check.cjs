@@ -49,8 +49,8 @@ function reload(){
     assert(Engine.continueGame());
     flush();
 }
-check('Alla 49 scener kan initieras',()=>{
-    assert.equal(Object.keys(Scenes).length,49);
+check('Alla 51 scener kan initieras',()=>{
+    assert.equal(Object.keys(Scenes).length,51);
     for(const id of Object.keys(Scenes)){
         reset();
         assert(Chapters.of(id),id);
@@ -181,6 +181,87 @@ check('Gångmotorn stannar även vid låg bildfrekvens',()=>{
         assert(!gs.player.isWalking);
     }
 });
+check('Radion behåller texten på skärmen och får ett svenskt talmanus',()=>{
+    load('scene1_villa');
+    gs.settings.voiceEnabled = true;
+    global.SpeechSynthesisUtterance = class { constructor(text){ this.text = text; } };
+    let spoken;
+    VoiceEngine.synth = {getVoices:()=>[],speak:u=>{spoken ||= u;},cancel:()=>{}};
+    click('aga_radio','ANVÄND',null,false);
+    assert.equal(spoken.lang,'sv-SE');
+    assert(spoken.text.includes('Förenta nationernas generalsekreterare'));
+    assert(gs.subtitle.text.includes('FN:s generalsekreterare'));
+    flush();
+    delete global.SpeechSynthesisUtterance;
+});
+check('Karins scenprov har egen sparning och fungerar med tryck direkt i bilderna',()=>{
+    Engine.devMode=true;
+    Engine.karinPreview=true;
+    try {
+        localStorage.setItem('drakenx_spar_v2','ordinarie');
+        localStorage.setItem('drakenx_test_v2','test');
+        load('villa_verkstad');
+        function press(x,y,id) {
+            UI.render();
+            const spot=Renderer.getHoveredObject(x,y);
+            assert.equal(spot?.id,id);
+            Engine._handleSceneObjectInteraction(spot);
+            flush();
+        }
+        press(190,471,'karin_vacuum');
+        press(1100,610,'karin_book');
+        press(580,409,'karin_bench');
+        choose('Rör den svarta');
+        choose('Välj sladd');
+        choose('Ta den svarta');
+        choose('Stanna');
+        reload();
+        press(550,426,'karin_bench');
+        choose('Hoppa fram');
+        at('scene4_glapp');
+        press(535,532,'pump_gauges');
+        press(508,215,'pump_conny');
+        press(1050,498,'pump_plug');
+        choose('låsa fast');
+        choose('Spela om');
+        at('villa_verkstad');
+        assert(!gs.getFlag('pumpSafe') && !gs.hasItem('telefonsladd'));
+        assert.equal(localStorage.getItem('drakenx_spar_v2'),'ordinarie');
+        assert.equal(localStorage.getItem('drakenx_test_v2'),'test');
+    } finally { Engine.karinPreview=false; }
+});
+check('Tidig verkstadsrunda, avbrott vid telefonen och redan avklarat samtal',()=>{
+    load('villa_verkstad');
+    look('karin_stool');
+    assert(Engine.log.at(-1).text.includes('åt mig'));
+    look('karin_vacuum');
+    look('karin_book');
+    use('karin_bench');
+    choose('Rör den svarta');
+    choose('Lämna arbetsbänken');
+    click('to_kallare_hall');
+    click('to_verkstad');
+    use('karin_bench');
+    choose('Välj sladd');
+    choose('Ta den svarta');
+    click('to_kallare_hall');
+    click('to_bottenplan');
+    use('bakelittelefon');
+    assert(gs.hasItem('telefonsladd') && !gs.getFlag('calledBulten'));
+    gs.setFlag('connyAgreedToFly');
+    gs.setFlag('foundBultenNumber');
+    Engine.flushSave();
+    click('bakelittelefon','ANVÄND','telefonsladd',false);
+    assert(!gs.hasItem('telefonsladd') && VoiceEngine.blocking);
+    reload();
+    assert(gs.hasItem('telefonsladd') && !gs.getFlag('calledBulten'));
+    use('bakelittelefon','telefonsladd');
+    assert(gs.getFlag('calledBulten') && !gs.hasItem('telefonsladd'));
+    gs.setFlag('testedWithKarin',false);
+    load('villa_verkstad');
+    use('karin_bench');
+    assert(!gs.hasItem('telefonsladd') && !gs.interaction.inDialogue);
+});
 check('Stäng av talet mitt över Nordsjön',()=>{
     gs.settings.voiceEnabled=true;
     Engine.loadScene('scene4_nordsjon');
@@ -188,8 +269,16 @@ check('Stäng av talet mitt över Nordsjön',()=>{
     gs.settings.voiceEnabled=false;
     VoiceEngine.muteCurrent();
     flush();
-    at('scene5_ambassad');
+    at('scene4_glapp');
     assert(gs.getFlag('scene4_nordsjonDone'));
+    assert(!gs.getFlag('testedWithKarin'));
+    // Äldre sparningar efter villan behöver inte hämtas hem för att lösa felet.
+    look('pump_gauges');
+    talk('pump_conny');
+    assert(Engine.log.some(x => x.text.includes('sitta bredvid')));
+    use('pump_plug');
+    choose('låsa fast');
+    at('scene5_ambassad');
 });
 check('Replik med sen rösthändelse kör avslut endast en gång',()=>{
     gs.settings.voiceEnabled=true;
@@ -340,7 +429,36 @@ function villa(extras=false){
     talk('conny_npc');
     choose('Du ska flyga');
     use('bakelittelefon');
+    assert(!gs.getFlag('calledBulten') && gs.getFlag('phoneCrackle'));
+    assert(Objectives.current().includes('Karins verkstad'));
+    const bagBefore = [...gs.inventory];
+    click('kallardorr');
+    click('to_verkstad');
+    at('villa_verkstad');
+    assert(Engine.log.some(l => l.text.includes('morsan starta eget')));
+    use('karin_bench');
+    assert(!gs.interaction.inDialogue);
+    look('karin_book');
+    reload();
+    look('karin_vacuum');
+    use('karin_bench');
+    choose('Rör den vita');
+    choose('Välj sladd');
+    choose('Ta den vita');
+    assert(!gs.hasItem('telefonsladd'));
+    use('karin_bench');
+    choose('Rör den svarta');
+    choose('Välj sladd');
+    choose('Ta den svarta');
+    assert(gs.hasItem('telefonsladd'));
+    use('karin_bench');
+    assert(!gs.interaction.inDialogue && gs.inventory.filter(x=>x==='telefonsladd').length===1);
+    click('to_kallare_hall');
+    click('to_bottenplan');
+    reload();
+    use('bakelittelefon');
     assert(gs.getFlag('calledBulten'));
+    assert.deepEqual(gs.inventory,bagBefore);
     click('kallardorr');
     if(extras){
         click('to_morkrum');
@@ -471,7 +589,24 @@ for (const radio of [true,false]) check('Prolog till epilog · ' + (radio ? 'rad
     reload();
     use('fonster');
     use('skal');
+    at('scene4_glapp');
+    const beforePump = [...gs.inventory];
+    use('pump_plug');
+    assert(!gs.interaction.inDialogue);
+    look('pump_gauges');
+    use('pump_plug');
+    choose('Tryck dit');
+    assert(!gs.getFlag('pumpSafe') && gs.getFlag('pumpSlip'));
+    reload();
+    assert(Objectives.current().includes('Fråga Conny'));
+    talk('pump_conny');
+    assert(Engine.log.some(x=>x.text.includes('Tröskeln, Lasse')));
+    reload();
+    use('pump_plug');
+    choose('låsa fast');
     at('scene5_ambassad');
+    assert(gs.getFlag('pumpSafe'));
+    assert.deepEqual(gs._mainInventory || gs.inventory,beforePump);
     for(const id of ['gramofon','blommor','tidning','praliner']) use(id);
     at('scene5_flyg_bryssel');
     if (radio) {

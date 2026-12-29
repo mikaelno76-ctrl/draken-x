@@ -33,6 +33,7 @@ window.Engine = {
     dirty: false,
     init() {
         this.devMode = new URLSearchParams(location.search).get('dev') === '1';
+        this.karinPreview = this.devMode && new URLSearchParams(location.search).get('prov') === 'karin';
         this.initialFlags = { ...GameState.flags };
         this._bindEvents();
         window.Cabin.init();
@@ -54,7 +55,7 @@ window.Engine = {
                 window.AudioEngine.toggleMute(gs.settings.sfxEnabled);
             } catch (_) { gs.settings.sfxEnabled = false; }
             if (!restore || !this.continueGame()) {
-                this.loadScene('scene0_intro');
+                this.loadScene(this.karinPreview ? 'villa_verkstad' : 'scene0_intro');
             }
             window.Cabin.openGame();
             this.isRunning = true;
@@ -106,7 +107,7 @@ window.Engine = {
         if (typeof sceneDef.init === 'function') {
             sceneDef.init();
         }
-        if (window.Renderer?.finalizeScene && !Renderer.radio && !sceneDef.cinematic) window.Renderer.finalizeScene(sceneId);
+        if (window.Renderer?.finalizeScene && !Renderer.radio && !sceneDef.cinematic && !sceneDef.drawPlate) window.Renderer.finalizeScene(sceneId);
 
         // Kapitelkort när ett nytt kapitel börjar + automatisk sparning
         if (window.Chapters) {
@@ -140,8 +141,9 @@ window.Engine = {
         }
 
         if (!this.activeSceneObj?.cinematic) {
-            if (window.Renderer) window.Renderer.renderFrame();
-            if (window.UI && !window.Renderer.radio) window.UI.render();
+            const painted = this.activeSceneObj?.drawPlate;
+            if (window.Renderer && !painted) window.Renderer.renderFrame();
+            if (window.UI && (!window.Renderer.radio || painted)) window.UI.render();
             window.Cabin?.sync?.();
         }
         if (window.MJ?.P && GameState.currentScene.startsWith('villa_tagbana') &&
@@ -334,7 +336,10 @@ window.Engine = {
     // ------------------------------------------------------------------
     // SPARA / FORTSÄTT (lagras i webbläsaren)
     // ------------------------------------------------------------------
-    get SAVE_KEY() { return this.devMode ? 'drakenx_test_v2' : 'drakenx_spar_v2'; },
+    get SAVE_KEY() {
+        if (this.karinPreview) return 'drakenx_karin_prov';
+        return this.devMode ? 'drakenx_test_v2' : 'drakenx_spar_v2';
+    },
 
     rememberLine(who, text) {
         const last = this.log[this.log.length - 1];
@@ -407,6 +412,7 @@ window.Engine = {
             scene5_brysselkvall: ['ambKvallDone', 'scene4_bryssel'],
             scene5_ambassad: ['ambDone', 'scene5_flyg_bryssel'],
             scene5_amalienborg: ['amalDone', 'scene5_kampmann'],
+            scene4_glapp: ['pumpSafe', 'scene5_ambassad'],
             scene4_katanga: ['katangaSolved', 'scene8_lotteri'],
             scene2_gate: ['fenceUnlocked', 'scene3_hangar'],
             scene4_belgrad: ['belgradFueled', 'scene4_medelhavet'],

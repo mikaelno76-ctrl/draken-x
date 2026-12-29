@@ -295,6 +295,8 @@ window.Renderer = {
 
     getHoveredObject(screenX, screenY) {
         if (!this.camera || screenY > 760) return null;
+        const active = window.Engine?.activeSceneObj;
+        if (active?.pickAt) return active.pickAt(screenX, screenY);
 
         this.mouse.x = (screenX / 1280) * 2 - 1;
         this.mouse.y = -(screenY / 760) * 2 + 1;

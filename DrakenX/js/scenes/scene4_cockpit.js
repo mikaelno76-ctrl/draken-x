@@ -118,7 +118,7 @@
             ['lasse', 'Så. ' + (c.has('pilsner_tom') ? 'En pilsnerflaska' : 'Mässingsnyckeln') + ' tvärs över som tyngd. Nu ligger boken platt mot instrumentbrädan. Sikta längs bokryggen, Conny. Den pekar rakt på Bryssel.'],
             ['conny', 'Bokryggen i siktet. Kurs Belgien! Dä här ä bättre än radar, Lasse. Radarn kan inte ens svenska.']
         ],
-        onDone(c) { c.go('scene5_ambassad'); },
+        onDone(c) { c.go(c.flag('pumpSafe') ? 'scene5_ambassad' : 'scene4_glapp'); },
         update(dt, t) { this.W.update(dt); bobJet(this.jet, t); this.props.forEach(p => { p.visible = t > 12.5; }); }
     });
 

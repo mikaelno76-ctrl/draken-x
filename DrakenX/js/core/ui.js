@@ -116,6 +116,7 @@ window.UI = {
             return;
         }
 
+        window.Engine.activeSceneObj?.drawPlate?.(ctx);
         this._drawTitleCard(ctx);
         if (window.Cabin?.compact) { ctx.restore(); return; }
         this._drawObjective(ctx, gs);
@@ -456,6 +457,23 @@ window.UI = {
                 ctx.fillRect(cx - 5, cy - 19, 10, 3);
                 break;
 
+            case 'phone_cord':
+                ctx.lineWidth = 5;
+                ctx.lineCap = 'round';
+                for (const [color, width] of [['#281d15', 7], ['#cd9856', 4]]) {
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = width;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - 28, cy + 14);
+                    for (let i = -16; i <= 16; i += 8)
+                        ctx.bezierCurveTo(cx+i+20, cy-28, cx+i-19, cy-28, cx+i, cy+10);
+                    ctx.lineTo(cx+27,cy-8);
+                    ctx.stroke();
+                }
+                ctx.fillStyle = '#e9c48b';
+                ctx.fillRect(cx-34,cy+9,10,10);
+                ctx.fillRect(cx+23,cy-14,10,10);
+                break;
             case 'clay_heart':
                 // Skevt handknådat lerhjärta med glans och inristat "L"
                 ctx.fillStyle = '#b82424';

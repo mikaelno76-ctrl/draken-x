@@ -17,6 +17,14 @@ Den här provversionen bygger på julaftonsversionen med elva kapitel i `claude/
 - Prologen gör ingen historisk utsaga om orsaken till olyckan. Den efterföljande berättelsen om de fyra misstänkta är uttryckligen fiktiv.
 - Se [PROLOG.md](PROLOG.md) för källor och ändringar inför röstproduktionen.
 
+## Karins Maskinservice
+
+Lägg till `?dev=1&prov=karin` i speladressen för ett kort scenprov. Det har en egen sparning i `drakenx_karin_prov`. Efter provbänken kan du hoppa direkt till Nordsjön. Om du stannar kvar går det att göra hoppet genom att välja provbänken igen.
+
+I hela äventyret ligger verkstaden bakom dörren längst till höger vid gillestugan. Verkstaden och nödläget före Bryssel använder klickbara målade närbilder i alla tre spelsätten. Det går att lämna bänken mitt i ett prov och att undersöka rummet redan innan man försöker ringa Bulten. En äldre sparning efter samtalet behöver ingen ny sladd.
+
+Radioinslaget i hallen har en separat svensk uppläsningstext för webbläsaren. Provtagningen av nyhetsrösten är fristående och ingår inte i spelets ljud.
+
 ## Sparningar
 
 Webbläsaren sparar lokalt på samma webbplats och i samma webbläsarprofil. Det finns ingen server eller synkning mellan telefoner. Om man öppnar spelet på en annan domän får det en annan lokal lagringsyta. Den äldre filen `drakenx_spar_v1` läses om en giltig `drakenx_spar_v2` saknas. Originalfilen lämnas kvar. Gamla sparningar kan redan innehålla föremål som tilldelades automatiskt i den tidigare versionen.
