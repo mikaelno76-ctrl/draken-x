@@ -327,7 +327,8 @@
                     ['conny', 'Farsan... vi kan förklara alltihop.'],
                     ['pappa', 'Vad är det ni ska förklara? Att nyckeln låg framme på hallbordet? Det gjorde den. Att väckarklockan stod på kvart över fyra? Det gjorde den också. Jag ställde den själv.'],
                     ['lasse', 'Farbror... visste?'],
-                    ['pappa', 'Jag bygger flygplan, pojkar. Ingen frågar mig vad de ska användas till. I måndags kväll frågade jag mig själv. Sedan tog jag två Treo och lade nyckeln där ni brukar leta efter kakor.'],
+                    ['pappa', 'Jag bygger flygplan, pojkar. Ingen frågar mig vad de ska användas till. I måndags frågade jag mig själv.'],
+                    ['pappa', 'Jag gick hem. Din mamma satt hos mig en stund, Conny. Sen lade jag nyckeln där ni brukar leta efter kakor.'],
                     ['pappa', 'Messmöret på kläppen hade jag inte räknat med. Det var snyggt gjort.']] },
                 { shot: 2, lines: [
                     ['berattare', 'Samma kväll ringde Kennedy till Harpsund igen. Erlander, som äntligen hade fått äppelskålen flyttad från telefonsladden, tog en stadig sup akvavit innan han lyfte luren.'],

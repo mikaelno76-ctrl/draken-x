@@ -88,6 +88,87 @@ check('Prolog: fem bilder, osäker haveriorsak, hopp och sparning',()=>{
         assert.equal(gs.getFlag('listenedToRadio'),false);
     }
 });
+check('Hemkomsten · avbrott, paus, hopp och sparning med rätt väska',()=>{
+    const film=Homecoming;
+    load('scene1_boyroom');
+    take('flätad_tidningskorg');
+    const start=()=>{
+        talk('conny_npc');
+        gs.interaction.activeDialogueTree.options.find(o=>o.text.includes('fotbollen')).onSelect();
+        flush(()=>film.active);
+        assert(film.active && gs.subtitle.speakerId==='mamma');
+        assert(!gs.getFlag('dadCameHome'));
+        assert(!Engine.readSave().flags.talkedGirlsAndFootball);
+    };
+    start();
+    reload();
+    assert(!film.active && !gs.getFlag('talkedGirlsAndFootball'));
+    start();
+    const button=id=>document.getElementById('home-'+id).onclick();
+    button('pause');
+    flush();
+    assert(film.active && film.paused && film.index===0);
+    button('pause');
+    button('next');
+    assert.equal(gs.subtitle.speakerId,'pappa');
+    flush(()=>film.index===4);
+    assert(film.active && !gs.subtitle.active);
+    button('exit');
+    film.finish();
+    flush();
+    assert(!film.active && gs.getFlag('dadCameHome') && gs.getFlag('talkedGirlsAndFootball'));
+    assert(!gs.getFlag('listenedToRadio') && !gs.getFlag('receivedClayHeart'));
+    assert.equal(Engine.log.filter(l=>l.text.includes('AGA-radion')).length,1);
+    reload();
+    assert(!film.active && gs.getFlag('dadCameHome'));
+    assert.deepEqual(gs.inventory,['skolatlas_1954']);
+    talk('conny_npc');
+    assert(!gs.interaction.activeDialogueTree.options.some(o=>o.text.includes('fotbollen')));
+    choose('Avsluta');
+    click('trappa_ner_hall');
+    click('to_bottenplan');
+    click('door_to_kok');
+    assert(Objectives.current().includes('klappgröten'));
+    look('koks_klappgrot_skal');
+    assert(!gs.getFlag('helpedMomInKitchen'));
+    talk('tant_karin_mamma');
+    assert(!gs.hasItem('lerhjarta_dagis'));
+    use('koks_klappgrot_skal');
+    click('tant_karin_mamma','PRATA MED',null,false);
+    assert(!gs.getFlag('receivedClayHeart'));
+    reload();
+    assert(gs.getFlag('helpedMomInKitchen') && !gs.hasItem('lerhjarta_dagis'));
+    assert(hots().find(h=>h.id==='koks_klappgrot_skal').name.includes('färdigvispad'));
+    assert(Objectives.current().includes('Karin'));
+    talk('tant_karin_mamma');
+    assert(Engine.log.some(l=>l.text.includes('får inte plats längre')));
+    reload();
+    talk('tant_karin_mamma');
+    assert.deepEqual(gs.inventory,['skolatlas_1954','lerhjarta_dagis']);
+    gs.removeItem('lerhjarta_dagis');
+    talk('tant_karin_mamma');
+    assert(!gs.hasItem('lerhjarta_dagis'));
+});
+check('Filmvisning från omslaget · två visningar lämnar sparfil och fältbok i fred',()=>{
+    load('scene1_boyroom');
+    const before=localStorage.getItem(Engine.SAVE_KEY);
+    const log=Engine.log.slice();
+    gs.settings.voiceEnabled=true;
+    Engine.started=false;
+    try {
+        Homecoming.play();
+        for(let i=0;i<2;i++){
+            document.getElementById('home-next').onclick();
+            flush();
+            assert(Homecoming.active && Homecoming.index===-1);
+            assert(Engine.log.some(l=>l.text.includes('syster Karin')));
+        }
+        Homecoming.finish();
+        assert(!gs.getFlag('dadCameHome') && gs.settings.voiceEnabled);
+        assert.deepEqual(Engine.log,log);
+        assert.equal(localStorage.getItem(Engine.SAVE_KEY),before);
+    } finally { Engine.started=true; }
+});
 check('Gångmotorn stannar även vid låg bildfrekvens',()=>{
     gs.webgl.cameraMode='room_25d';
     for (const fps of [10,20,30,60]){
@@ -200,6 +281,10 @@ function villa(extras=false){
     assert(Objectives.current().includes('fotboll'));
     talk('conny_npc');
     choose('fotbollen');
+    assert(!Homecoming.active && gs.getFlag('dadCameHome'));
+    assert(!gs.getFlag('listenedToRadio') && !gs.hasItem('lerhjarta_dagis'));
+    assert(Engine.log.some(l=>l.text.includes('Jag älskar dig också')));
+    assert(Engine.log.some(l=>l.text.includes('ritbord i pannrummet')));
     take('flätad_tidningskorg');
     assert(!gs.getFlag('openedSchoolBag'));
     click('trappa_ner_hall');

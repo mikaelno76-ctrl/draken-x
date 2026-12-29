@@ -66,11 +66,15 @@ window.Engine.registerScene('scene1_villa', {
             window.VoiceEngine.speakSequence([
                 {
                     speaker: 'lasse',
-                    text: 'Här nere i hallen lät det som om din farsa nyss rusade förbi och låste in sig i källaren, Conny! Kolla om det är nåt på AGA-radion borta på teakskänken!'
+                    text: 'Det är alldeles tyst där nere i källaren, Conny. Ska vi höra om dom säger nåt på AGA-radion på teakskänken?'
                 },
                 {
                     speaker: 'conny',
                     text: 'Jajamän! Å akta så inte taxen Sputnik kniper Skogaholmslimpan på telefonbordet bara!'
+                },
+                {
+                    speaker: 'mamma',
+                    text: 'Lasse! Titta in till mig i köket när du har en stund, är du snäll.'
                 }
             ]);
         }
@@ -431,16 +435,19 @@ window.Engine.registerScene('scene1_villa', {
 
             case 'kallardorr':
                 if (verb === 'TITTA PÅ' || verb === 'PRATA MED') {
-                    if (A) A.playSFX('treo_fizz');
+                    if (gs.getFlag('pannrumOpen')) {
+                        V.speak('conny', 'Sch. Farsan sover där nere i fåtöljen. Vi går försiktigt.');
+                        return true;
+                    }
                     gs.setFlag('checkedCellarDoor', true);
                     V.speakSequence([
                         {
                             speaker: 'pappa',
-                            text: 'Åh herregud... mitt livsverk... två Treo till i vattenglaset... hoppas jag inte glömde mässingsnyckeln till Tors Vrede ute i hallen...'
+                            text: 'Var i all världen lade jag mässingsnyckeln till Tors Vrede? Inte kan jag väl ha lämnat den ute i hallen?'
                         },
                         {
                             speaker: 'lasse',
-                            text: 'Hörde du Conny? Gubben sitter i pannrummet och har glömt nyckeln till själva prototypen här i hallen!'
+                            text: 'Hörde du, Conny? Nyckeln till själva prototypen! Här i hallen!'
                         }
                     ]);
                     return true;
@@ -609,7 +616,7 @@ window.Engine.registerScene('scene1_villa', {
         this.clockShake = 1.4;
         V.speakSequence([
             { speaker: 'lasse', text: 'RRRRRING! Klockan skräller så fort jag nuddar den!' },
-            { speaker: 'pappa', text: '(Från källaren:) Va? Är klockan redan kvart över fyra?!' },
+            { speaker: 'pappa', text: GameState.getFlag('pannrumOpen') ? 'Mmm… kvart över fyra… fem minuter till, Karin…' : 'Va? Är klockan redan kvart över fyra?!' },
             { speaker: 'conny', text: 'Ja lägger kavajen över! Så. Tyst. Dä gick inte, Lasse. Vi måste få stopp på kläppen innan vi rör den igen. Nåt segt å kladdigt.' }
         ]);
     },

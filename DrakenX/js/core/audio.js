@@ -69,6 +69,13 @@ window.AudioEngine = {
                 this._playFilteredNoise(160, 'lowpass', 0.05, 0.28);
                 break;
 
+            case 'front_door':
+                // Ytterdörrens dova slag genom taket och låset som faller i.
+                this._playFilteredNoise(195, 'lowpass', 0.19, 0.46);
+                this._playTone(98, 53, 0.18, 'sine', 0.23);
+                this._playFilteredNoise(1150, 'bandpass', 0.045, 0.16, 0.075);
+                break;
+
             case 'footstep_concrete':
                 this._playFilteredNoise(420, 'bandpass', 0.04, 0.22);
                 break;

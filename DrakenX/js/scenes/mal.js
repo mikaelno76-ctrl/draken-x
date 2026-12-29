@@ -24,6 +24,9 @@
         (gs) => {
             if (!at(gs, 'scene1_', 'villa_')) return null;
             if (!F(gs, 'dadCameHome')) return 'Prata med Conny om fotbollen innan ni går ner.';
+            if (gs.currentScene === 'villa_kok' && !F(gs, 'receivedClayHeart')) return F(gs, 'helpedMomInKitchen')
+                ? 'Karin har något åt Lasse. Prata med henne vid diskbänken.'
+                : 'Om du har en stund över vill Karin gärna ha hjälp med klappgröten.';
             if (at(gs, 'scene1_boyroom') && !H(gs, 'skolatlas_1954')) return 'Hitta världsatlasen innan ni lämnar pojkrummet.';
             if (!F(gs, 'listenedToRadio') && !F(gs, 'connyAgreedToFly')) return 'Lyssna på nyheterna på AGA-radion i hallen på bottenplanet.';
             if (!H(gs, 'skogaholms_messmor')) return 'Ta med Skogaholmslimpan från telefonbordet i hallen.';

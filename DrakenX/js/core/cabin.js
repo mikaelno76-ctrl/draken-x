@@ -60,6 +60,9 @@
         const id = gs.currentScene;
         if (/^(scene1_|villa_)/.test(id)) {
             if (!f('dadCameHome')) return 'Välj Prata med och sedan Conny. Fråga om IFK Norrköping.';
+            if (id === 'villa_kok' && !f('receivedClayHeart')) return f('helpedMomInKitchen')
+                ? 'Välj Prata med och sedan Tant Karin.'
+                : 'Prata med Karin, välj Använd på den gula skålen och prata med henne igen.';
             if (!f('listenedToRadio') && !f('connyAgreedToFly') && (id !== 'scene1_boyroom' || h('skolatlas_1954')))
                 return 'Gå till hallen på bottenplanet. Välj Använd på AGA-radion på teakskänken.';
             if (!h('skolatlas_1954')) return 'Välj Plocka upp på den flätade tidningskorgen i pojkrummet.';

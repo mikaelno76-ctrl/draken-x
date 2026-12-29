@@ -41,7 +41,7 @@ window.VoiceEngine = {
             dialect: 'ostgotska_light'
         },
         'pappa': {
-            name: 'CHEFSKONSTRUKTÖREN (KÄLLAREN)',
+            name: 'CONNYS PAPPA',
             color: '#a3b8cc',
             lang: 'sv-SE',
             pitch: 0.78,

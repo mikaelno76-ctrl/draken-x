@@ -335,7 +335,7 @@ window.RetroLivingPack1961 = {
     // ========================================================================
     buildMasterBedroom(R) {
         const navyQuiltMat = new THREE.MeshStandardMaterial({
-            color: 0x16243b,
+            color: 0x345278,
             map: R.proceduralTextures.fabric,
             roughness: 0.85
         });
@@ -345,12 +345,36 @@ window.RetroLivingPack1961 = {
         const bedGroup = new THREE.Group();
 
         // Dubbelsäng med mörkblått quiltat överkast (image_20dd40.jpg)
-        const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.58, 1.95), navyQuiltMat);
+        // En svacka med veck i täcket där Karin satt.
+        const quilt = new THREE.BoxGeometry(2.6, 0.58, 1.95, 40, 1, 30);
+        const pos = quilt.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+            if (pos.getY(i) < 0) continue;
+            const x = pos.getX(i), z = pos.getZ(i);
+            const d = Math.hypot((x + 0.65) / 0.40, (z - 0.54) / 0.31);
+            const fold = Math.sin(d * 7) * 0.025 * Math.exp(-d * 0.75);
+            pos.setY(i, pos.getY(i) - 0.11 * Math.exp(-d*d) + fold);
+        }
+        quilt.computeVertexNormals();
+        const mattress = new THREE.Mesh(quilt, navyQuiltMat);
         mattress.position.set(0, 0.45, 0);
         mattress.castShadow = true;
         bedGroup.add(mattress);
 
-        // Vit spjälsänggavel
+        // Den ljusa kudden behåller ett avtryck när han går ner till ritbordet.
+        const pillow = new THREE.SphereGeometry(1, 32, 18);
+        const linen = pillow.attributes.position;
+        for (let i = 0; i < linen.count; i++) {
+            const x = linen.getX(i), y = linen.getY(i), z = linen.getZ(i);
+            const dent = y > 0 ? 0.68 * Math.exp(-6 * (x*x + z*z)) : 0;
+            linen.setXYZ(i, 0.49*x, 0.16*(y-dent), 0.33*z);
+        }
+        pillow.computeVertexNormals();
+        const cushion = new THREE.Mesh(pillow, new THREE.MeshStandardMaterial({ color: 0xfff0d9, roughness: 0.93 }));
+        cushion.rotation.x = 0.32;
+        cushion.position.set(-0.68, 0.87, -0.44);
+        bedGroup.add(cushion);
+
         const headboard = new THREE.Mesh(new THREE.BoxGeometry(2.65, 1.15, 0.10), whiteWood);
         headboard.position.set(0, 0.85, -0.92);
         bedGroup.add(headboard);
@@ -364,7 +388,7 @@ window.RetroLivingPack1961 = {
             new THREE.BoxGeometry(0.55, 0.28, 0.16),
             new THREE.MeshStandardMaterial({ color: 0xd65a31 })
         );
-        stripedPillow.position.set(-0.55, 0.86, -0.65);
+        stripedPillow.position.set(0.55, 0.86, -0.65);
         bedGroup.add(roundPillow, stripedPillow);
 
         // Nattduksbord med franslampa (image_20dd06.jpg!)
@@ -554,7 +578,7 @@ window.RetroLivingPack1961 = {
                 return true;
 
             case 'foraldrar_dubbelsang':
-                V.speak('lasse', 'Föräldrarnas dubbelsäng med mörkblått quiltat överkast, rund ljusblå sammetskudde med knapp och en stor blomstermålning med ansiktsprofiler ovanför.');
+                V.speak('lasse', 'Det är en grop i kudden på din pappas sida, Conny. Och precis intill, på det blå överkastet, syns det att nån har suttit.');
                 return true;
 
             case 'foraldrar_nattduksbord':

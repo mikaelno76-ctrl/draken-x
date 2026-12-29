@@ -740,7 +740,7 @@
                     { speaker: 'pappa', text: '(Inifrån pannrummet:) Vafalls?! Tjugofyra volt?! Vem kör mitt tåg på överspänning över viadukten? Lindningarna bränner! Jag kommer ut!' },
                     { speaker: 'conny', text: 'Bakom pusselkartongerna, Lasse! Fort!' },
                     { speaker: 'pappa', text: 'Ingen här. Reläet måste ha hängt sig. Så. Sexton volt, som det står i instruktionen. Duktig Krokodil.' },
-                    { speaker: 'pappa', text: 'Två Treo till. Och så sätter jag mig här en minut och vilar ögonen. Klockan i hallen står på kvart över fyra. Det hinner jag... gott... och väl...' },
+                    { speaker: 'pappa', text: 'Karin har rätt. Jag ska vila ögonen en stund. Klockan i hallen står på kvart över fyra. Det hinner jag… gott och väl…' },
                     { speaker: 'lasse', text: 'Han somnade i fåtöljen med handen på transformatorn. Och pannrumsdörren står på vid gavel!' },
                     { speaker: 'conny', text: 'Smyg, Lasse. Farsans ritbord står där inne, å där ligger allt han inte törs ha på jobbet.' }
                 ], () => { window.Engine.loadScene('villa_tagbana'); });
@@ -878,7 +878,7 @@
                 window.GoTo('villa_tagbana_narbild');
                 return true;
             case 'mj_pappa':
-                if (verb === 'PRATA MED') seq([['lasse', 'Farbror? Hallå?'], ['pappa', 'Mmm... luftintagen... sexton volt... inte röra Krokodilen...'], ['conny', 'Han sover som en stock i Kolmården. Två Treo å ett helt världsläge.']]);
+                if (verb === 'PRATA MED') seq([['lasse', 'Farbror? Hallå?'], ['pappa', 'Mmm... luftintagen... sexton volt... inte röra Krokodilen...'], ['conny', 'Låt honom sova du, Lasse. Ja lägger filten över knäna på honom.']]);
                 else if (verb === 'ANVÄND' || verb === 'PLOCKA UPP') say('conny', 'Rör inte farsan! Väcker du honom får vi sitta å lyssna på föredrag om deltavingar till jul.');
                 else say('lasse', 'Chefskonstruktören sover i fåtöljen med glasögonen på sned och handen på den blå transformatorn. Han ser nästan fridfull ut.');
                 if (A) A.playSFX('snore');

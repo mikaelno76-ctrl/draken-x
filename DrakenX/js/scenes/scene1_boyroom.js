@@ -60,6 +60,10 @@ window.Engine.registerScene('scene1_boyroom', {
         }
     },
 
+    onExit() {
+        Homecoming.close();
+    },
+
     update(dt, timestamp) {
         const t = timestamp * 0.001;
         if (this.turntablePlatter && this.isPlayingRecord) {
@@ -673,39 +677,31 @@ window.Engine.registerScene('scene1_boyroom', {
                 text: 'Vad tror du om fotbollen i höst då? Tar IFK Norrköping eller Åtvidaberg hem det?',
                 onSelect: () => {
                     window.Engine.endDialogue();
-                    gs.setFlag('talkedGirlsAndFootball', true);
-                    gs.setFlag('dadCameHome', true);
-
-                    window.Engine.after(1200, () => {
-                        if (A) A.playSFX('footstep_wood');
-                    });
-
+                    // Förbered stillbilderna medan pojkarna fortfarande pratar.
+                    Homecoming.preload();
                     V.speakSequence([
-                        {
-                            speaker: 'lasse',
-                            text: 'Vad tror du om fotbollen i höst då, Conny? Håller Pekings guldform eller kommer Åtvidaberg ikapp?'
-                        },
-                        {
-                            speaker: 'conny',
-                            text: 'Äh, så länge inte domarn är mutad så... VÄNTA LITE! Hörde du dä där?!'
-                        },
-                        {
-                            speaker: 'pappa',
-                            text: '(Nerifrån hallen:) Åh herregud... hela världen rämnar... allt hopp är ute... var la jag Treo-röret?!'
-                        },
-                        {
-                            speaker: 'conny',
-                            text: 'Dä va farsan som kom hem och smällde igen ytterdörren! Mitt på blanka eftermiddan?! Han brukar ju aldrig lämna SAAB:s ritkontor före sju! Kom Lasse, vi går ner i hallen å slår på AGA-radion för att höra vad som har hänt i världen!'
-                        }
-                    ]);
+                        { speaker: 'lasse', text: 'Vad tror du om fotbollen i höst då, Conny? Håller Pekings guldform eller kommer Åtvidaberg ikapp?' },
+                        { speaker: 'conny', text: 'Äh, så länge inte domarn är mutad så…' }
+                    ], () => {
+                        A?.playSFX('front_door');
+                        V.speakSequence([
+                            { speaker: 'conny', text: 'Vänta lite. Dä där va ju farsan. Så här dags?' }
+                        ], () => Homecoming.play(() => {
+                            // Samma säkra punkt för genomspelad och överhoppad film.
+                            gs.setFlag('talkedGirlsAndFootball');
+                            gs.setFlag('dadCameHome');
+                            V.speak('conny', 'Farsan brukar ju aldrig gå från SAAB före sju. Nu gick han ner i källarn. Kom, Lasse. Vi slår på AGA-radion i hallen.');
+                            Engine.flushSave();
+                        }));
+                    });
                 }
             });
         } else if (!gs.getFlag('listenedToRadio')) {
             opts.push({
-                text: 'Varför lät din farsa så förtvivlad när han kom hem?',
+                text: 'Varför kom din farsa hem så tidigt, tror du?',
                 onSelect: () => {
                     window.Engine.endDialogue();
-                    V.speak('conny', 'Ingen aning, han lät helt knäckt! Vi tar trappan ner till bottenplan och slår på AGA-radion på teakskänken!');
+                    V.speak('conny', 'Vet inte. Men dä måste ha hänt nåt. Vi går ner å sätter på AGA-radion på teakskänken.');
                 }
             });
         } else if (!gs.getFlag('drankNerveBeer')) {

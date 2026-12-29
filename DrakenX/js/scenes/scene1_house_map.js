@@ -39,7 +39,7 @@ window.HouseMap = {
             floorColor: 0x6e4526,
             woodFloor: true,
             ambient: 0.58,
-            intro: 'Föräldrarnas sovrum i vänstra flygeln! Kolla in mässingsljuskronan, den runda ljusblå sammetskudden på det blåa överkastet och nattduksbordet med franslampan!',
+            intro: 'Sch… Nä, här är ingen. Lampan på nattduksbordet lyser än.',
             doors: [
                 { id: 'to_hall', x: 5.8, label: 'Dörr tillbaka ut till Hallen', target: 'scene1_villa', walkX: 1100 }
             ]
@@ -52,7 +52,7 @@ window.HouseMap = {
             wallpaperType: 'wp_bersa',
             ambient: 0.62,
             furnitureSet: 'kitchen',
-            intro: 'Kolla in Stig Lindbergs Berså-tapet på väggarna, Bumling-lampan över det runda bordet och Kavlis Raketost på bänken! Och där står Tant Karin!',
+            intro: 'Där står tant Karin vid diskbänken. Det luktar lingon ända ut i hallen.',
             doors: [
                 { id: 'to_hall', x: -5.8, label: 'Dörr ut till Hallen & Vardagsrummet', target: 'scene1_villa', walkX: 180 },
                 { id: 'to_matsal', x: 5.8, label: 'Serveringsgång till Finrum & Matsal', target: 'villa_matsal', walkX: 1100 }
@@ -292,9 +292,8 @@ window.HouseMap = {
                     const door = cfg.doors.find(d => d.id === hotspotId);
                     if (door) {
                         if (door.target === 'villa_tvatt_pannrum' && !window.GameState.getFlag('pannrumOpen')) {
-                            if (window.AudioEngine) window.AudioEngine.playSFX('treo_fizz');
                             window.VoiceEngine.speakSequence([
-                                { speaker: 'pappa', text: '(Inifrån pannrummet:) Upptaget! Jag räknar på luftintagen och får inte störas. Ställ maten utanför!' },
+                                { speaker: 'pappa', text: 'Är det du, Karin? Jag ska bara räkna färdigt på luftintagen. Jag kommer snart, jag lovar.' },
                                 { speaker: 'conny', text: 'Gubben har låst inifrån. Dä finns bara en sak i hela världen som får ut honom: att nån kör hans tågbana fel.' }
                             ]);
                             return true;
@@ -309,7 +308,7 @@ window.HouseMap = {
                             window.VoiceEngine.speakSequence([
                                 {
                                     speaker: 'lasse',
-                                    text: 'På handfatskanten ligger ett tomt Treo-rör och en blöt lapp ur farsans skjortficka: "Har slängt ifrån mig mässingsnyckeln till J 35X Tors Vrede på virkade duken i hallen och skrivit utkast till polisanmälan mot Bulten på Facit-maskinen på det röda skrivbordet i arbetsrummet!"'
+                                    text: 'Det ligger en fuktig lapp på handfatskanten. Det är din pappas stil, Conny. ”Mässingsnyckeln till J 35X Tors Vrede på virkade duken i hallen. Anmälan mot Bulten i Facit-maskinen på röda skrivbordet i arbetsrummet.”'
                                 },
                                 {
                                     speaker: 'conny',
@@ -473,10 +472,11 @@ window.HouseMap = {
         bowlIn.position.y = 0.955;
         const faucet = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 10), chrome);
         faucet.position.set(0, 1.05, -0.17);
-        const tube = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.14), new THREE.MeshStandardMaterial({ color: 0xe6e0d0, roughness: 0.5 }));
-        tube.position.set(-0.22, 1.0, 0.0);
-        tube.rotation.y = 0.4;
-        sink.add(ped, bowlS, bowlIn, faucet, tube);
+        const note = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.006, 0.19), new THREE.MeshStandardMaterial({ color: 0xffefbf, roughness: 0.65 }));
+        note.position.set(-0.30, 0.086, 0.08);
+        note.rotation.y = 0.16;
+        bowlS.add(note);
+        sink.add(ped, bowlS, bowlIn, faucet);
         add(sink, 1.8, 0, -3.05);
 
         // Spegelskåp med lampa

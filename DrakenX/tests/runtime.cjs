@@ -38,9 +38,10 @@ Renderer.init();
 UI.init();
 Engine.started = true;
 const fresh = Engine.initialFlags = {...GameState.flags};
-function flush(){
+function flush(until){
     let n=0;
     while (timers.size && n++ < 1000) {
+        if (until?.()) return;
         const [id,fn] = timers.entries().next().value;
         timers.delete(id);
         fn();

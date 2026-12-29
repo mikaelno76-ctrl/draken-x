@@ -282,7 +282,7 @@ window.Engine = {
         } else if (itemId === 'lerhjarta_dagis') {
             window.VoiceEngine.speak(
                 'conny',
-                'Haha! Försök inte ge ditt gamla dagis-lerhjärta till mej, Lasse! Spara dä till Britt-Marie eller nån utländsk prinsessa på resan!'
+                'Behåll dä du, Lasse. Morsan har ju sparat på dä där i elva år. Då kan väl du ha dä i fickan ett tag.'
             );
         } else if (itemId === 'messing_nyckel') {
             window.VoiceEngine.speak('conny', 'Håll i nyckeln till Tors Vrede tills vi är redo att dra till bergsrummet, Lasse!');
