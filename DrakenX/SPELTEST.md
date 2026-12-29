@@ -10,6 +10,15 @@ Den här provversionen bygger på julaftonsversionen med elva kapitel i `claude/
 - På små skärmar visas separata knappar för verb, väska och dialog. Tryck på ett föremål för att välja det, sedan på målet. Välj **Gå till** för att avbryta valet.
 - I **Fältbok** finns aktuellt mål, ledtrådar där sådana finns, senaste replikerna, ljudval och en väg tillbaka till startmenyn.
 
+## Rösttest
+
+Prologens fem berättartexter och TT-nyheten i villan har varsin AI-inspelning. På övriga ställen används enhetens talsyntes när en passande röst finns. Om du hör något märkligt, öppna Fältbok och skicka gärna replikens nummer, vad du hörde och vilken enhet du använde. Ett nummer identifierar samma replik även när filen byts ut.
+
+- Undertexten kommer från scenen. I `js/tal/manus.js` matchas roll och text mot ett stabilt ID, språk och eventuell annan taltext. Ett tomt talfält markerar en stum handling. Dynamisk text utan träff går till den vanliga talsyntesen.
+- `js/tal/inspelat.js` pekar ut grundinspelningarna. I `js/tal/extra.js` kan ett nytt paket lägga till eller ersätta enskilda filnamn. De är relativa till `assets/tal/`. Ge en ny tagning ett nytt filnamn så att webbläsaren hämtar rätt version.
+- Lägg ihop posterna om flera paket importeras. Byt bara ut de ID:n som finns i det nya paketet. Ingen API-nyckel behövs i spelet.
+- När en fil inte går att spela fortsätter repliken med talsyntes eller undertext. Tal kan stängas av även mitt i ett klipp.
+
 ## Prologen (december 2026)
 
 - En ny bildsekvens i fem klipp ersätter den ursprungliga polygonprologen i alla tre spellägen.

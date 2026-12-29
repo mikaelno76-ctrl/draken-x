@@ -341,10 +341,10 @@ window.Engine = {
         return this.devMode ? 'drakenx_test_v2' : 'drakenx_spar_v2';
     },
 
-    rememberLine(who, text) {
+    rememberLine(who, text, clipId) {
         const last = this.log[this.log.length - 1];
         if (!last || last.who !== who || last.text !== text) {
-            this.log.push({ who, text });
+            this.log.push({ who, text, clipId });
             if (this.log.length > 32) this.log.shift();
         }
     },

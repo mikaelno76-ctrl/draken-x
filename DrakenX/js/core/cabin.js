@@ -138,7 +138,7 @@
             select.value = Object.hasOwn(modes, prefs?.graphics) ? prefs.graphics : 'full';
             const setMode = () => {
                 settings.graphics = select.value;
-                put('mode-info', modes[settings.graphics]);
+                put('mode-info', modes[settings.graphics] + ' Tal med AI-röster och enhetens talsyntes.');
             };
             select.onchange = setMode;
             setMode();
@@ -276,7 +276,7 @@
             put('hint-text', clue);
             $('log').replaceChildren(...Engine.log.slice().reverse().map(line => {
                 const p = document.createElement('p'), b = document.createElement('b');
-                b.textContent = line.who + '  ';
+                b.textContent = line.who + (line.clipId ? ' · ' + line.clipId : '') + '  ';
                 p.append(b, line.text);
                 return p;
             }));

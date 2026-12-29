@@ -262,6 +262,63 @@ check('Tidig verkstadsrunda, avbrott vid telefonen och redan avklarat samtal',()
     use('karin_bench');
     assert(!gs.hasItem('telefonsladd') && !gs.interaction.inDialogue);
 });
+check('Talpaket per roll, engelsk Kennedy, svensk text och sena ljudhändelser',()=>{
+    gs.settings.voiceEnabled = true;
+    const keys = Object.keys(DXLines).filter(k=>k.startsWith('kennedy|'));
+    assert.equal(keys.length,63);
+    const key = keys[0], text = key.slice(key.indexOf('|')+1);
+    const [id,lang,spoken] = DXLines[key];
+    assert.equal(lang,'en-US');
+    assert(spoken && text !== spoken);
+    let exited=0,clips=[],heard=[];
+    const saved=VoiceEngine.synth;
+    global.Audio = class {
+        constructor(src) { this.src=src; clips.push(this); }
+        play(){ this.onplaying(); }
+        pause(){this.paused=true;}
+    };
+    global.SpeechSynthesisUtterance = class { constructor(text){ this.text=text; } };
+    VoiceEngine.voices=[];
+    VoiceEngine.synth={getVoices:()=>[],speak:u=>heard.push(u),cancel:()=>{}};
+    try {
+        DXAudio[id]='kennedy/ny.wav';
+        VoiceEngine.speak('kennedy',text,{onComplete:()=>exited++});
+        assert.equal(gs.subtitle.text,text);
+        assert.equal(clips[0].src,'assets/tal/kennedy/ny.wav');
+        assert.equal(Engine.log.at(-1).clipId,id);
+        const late=clips[0].onended;
+        VoiceEngine.skip();
+        assert(clips[0].paused);
+        VoiceEngine.speak('kennedy',text);
+        late();
+        assert(gs.subtitle.active);
+        const fail=clips[1].onerror;
+        fail();fail();
+        assert.equal(heard.length,1);
+        assert.equal(heard[0].text,spoken);
+        assert.equal(heard[0].lang,'en-US');
+        heard[0].onend();
+        assert(!gs.subtitle.active);
+        assert.equal(exited,1);
+        const intro=Object.keys(DXLines).find(k=>k.startsWith('berattare|'));
+        VoiceEngine.speak('berattare',intro.split('|')[1]);
+        assert(clips[2].src.startsWith('assets/tal/berattare/'));
+        VoiceEngine.muteCurrent();
+        assert(clips[2].paused);
+        flush();
+        assert.equal(heard.length,1);
+        gs.settings.voiceEnabled=false;
+        VoiceEngine.speak('kennedy',text);
+        flush();
+        assert.equal(clips.length,3);
+    } finally {
+        VoiceEngine.stop();
+        delete DXAudio[id];
+        delete global.Audio;
+        delete global.SpeechSynthesisUtterance;
+        VoiceEngine.synth=saved;
+    }
+});
 check('Stäng av talet mitt över Nordsjön',()=>{
     gs.settings.voiceEnabled=true;
     Engine.loadScene('scene4_nordsjon');

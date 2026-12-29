@@ -93,8 +93,47 @@ window.VoiceEngine = {
         return !!(this.sequence?.done || (this.line?.done && !this.sequence));
     },
 
+    _releaseClip() {
+        clearTimeout(this.clipTimer);
+        const audio = this.currentAudio;
+        this.currentAudio = null;
+        if (!audio) return;
+        audio.onended = audio.onerror = audio.onplaying = null;
+        try { audio.pause(); } catch (_) {}
+    },
+
+    // En misslyckad hämtning får aldrig låsa dialogen eller spela över nästa replik.
+    _playClip(path, token, fallback) {
+        let audio;
+        const active = () => token === this.speechToken && this.currentAudio === audio;
+        const fail = () => {
+            if (!active()) return;
+            this._releaseClip();
+            fallback();
+        };
+        try {
+            audio = new Audio('assets/tal/' + path);
+            this.currentAudio = audio;
+            audio.onended = () => { if (active()) this._finish(token); };
+            audio.onerror = fail;
+            audio.onplaying = () => {
+                if (!active()) return;
+                clearTimeout(this.clipTimer);
+                const length = Number.isFinite(audio.duration) && audio.duration > 0
+                    ? audio.duration * 1000 : Math.max(30000, this.line.duration * 2);
+                this.clipTimer = setTimeout(() => { if (active()) this._finish(token); }, length + 5000);
+            };
+            this.clipTimer = setTimeout(fail, 4500);
+            audio.play()?.catch(fail);
+        } catch (_) {
+            if (audio) fail();
+            else fallback();
+        }
+    },
+
     _silence() {
         ++this.speechToken;
+        this._releaseClip();
         clearInterval(this.blipInterval);
         clearTimeout(this.subtitleTimeout);
         this.blipInterval = this.subtitleTimeout = null;
@@ -151,25 +190,47 @@ window.VoiceEngine = {
         Object.assign(gs.subtitle, { active: true, speaker: profile.name, speakerId, text, color: profile.color });
         gs.player.isTalking = speakerId === (gs.playerSpeakerId || 'lasse');
         gs.companion.isTalking = speakerId === 'conny';
-        window.Engine?.rememberLine?.(profile.name, text);
-        const lang = options.lang || profile.lang;
-        if (gs.settings.voiceEnabled && this.synth && !options.blip && typeof SpeechSynthesisUtterance !== 'undefined') {
+        const entry = window.DXLines?.[speakerId + '|' + text.trim()];
+        const [clipId, language, reading] = entry || [];
+        window.Engine?.rememberLine?.(profile.name, text, clipId);
+        if (reading === '') line.quietFallback = true;
+        if (!gs.settings.voiceEnabled || reading === '' || (options.blip && !reading)) {
+            this._textTimer(line, token);
+            return;
+        }
+
+        const lang = language || options.lang || profile.lang || 'sv-SE';
+        const synthesize = () => {
+            if (token !== this.speechToken || this.line !== line) return;
+            if (!this.synth || typeof SpeechSynthesisUtterance === 'undefined') {
+                this._textTimer(line, token);
+                return;
+            }
             const fallback = () => { if (token === this.speechToken) this.muteCurrent(); };
             try {
-                const utter = this.utterance = new SpeechSynthesisUtterance(options.spokenText ||
-                    (options.lang ? text : this._applyPhoneticDialect(text, profile.dialect)));
+                const voice = this._findBestVoice(lang, speakerId);
+                // En telefon som bara har svenska röster ska inte stava sig genom amhariska.
+                if (!voice && this.voices.length && language && !language.startsWith('sv')) {
+                    line.quietFallback = true;
+                    this._textTimer(line, token);
+                    return;
+                }
+                const spoken = reading || options.spokenText ||
+                    (options.lang || !lang.startsWith('sv') ? text : this._applyPhoneticDialect(text, profile.dialect));
+                const utter = this.utterance = new SpeechSynthesisUtterance(spoken);
                 utter.lang = lang;
                 utter.pitch = profile.pitch;
                 utter.rate = profile.rate;
-                const voice = this._findBestVoice(lang, speakerId);
                 if (voice) utter.voice = voice;
                 utter.onend = () => this._finish(token);
                 utter.onerror = fallback;
-                // Vissa telefoner ger aldrig onend om en röst saknas.
-                this.subtitleTimeout = setTimeout(() => this._finish(token), Math.max(line.duration + 5000, 15000));
+                this.subtitleTimeout = setTimeout(() => this._finish(token), Math.max(line.duration + 5000, spoken.length * 105, 15000));
                 this.synth.speak(utter);
             } catch (_) { fallback(); }
-        } else this._textTimer(line, token);
+        };
+        const path = clipId && window.DXAudio?.[clipId];
+        if (path && typeof Audio !== 'undefined') this._playClip(path, token, synthesize);
+        else synthesize();
     },
 
     speak(speakerId, text, options = {}) {
