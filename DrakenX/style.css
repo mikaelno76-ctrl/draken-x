@@ -211,3 +211,103 @@ body.flyg-lage #viewport-wrapper { height: 100vh; height: 100dvh; }
 body.flyg-lage #game-frame { width: 100%; height: 100%; }
 body.flyg-lage #ui-canvas { touch-action: none; cursor: crosshair; }
 body.flyg-lage #cinema-overlay.cinema-active { opacity: 0.45; }
+
+/* Filmprolog: samma grafiska sekvens oavsett spelmotor. */
+body.start #prologue, body.prologue #top-bar, body.prologue #viewport-wrapper { display: none !important; }
+#prologue {
+    --film-paper: #f2e9d8;
+    --film-gold: #dfab69;
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; min-height: 0;
+    background: #0c0e0e; color: var(--film-paper);
+}
+.intro-header {
+    min-height: 62px; display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 9px clamp(14px, 3.2vw, 52px); border-bottom: 1px solid #87877b40;
+}
+.intro-wordmark {
+    font: 700 clamp(19px, 2.4vw, 30px)/1.1 var(--type);
+    text-transform: uppercase; letter-spacing: .025em; color: var(--film-paper);
+}
+.intro-wordmark span { font-weight: 500; color: #b6aaa0; }
+.intro-tools { display: flex; align-items: center; gap: 8px; }
+.intro-tools button {
+    background: transparent; padding: 7px 12px; border: 1px solid #b7ad9a50;
+    font-size: 13px; font-weight: 500; color: #d3cbba; min-height: 40px;
+}
+.intro-tools button[aria-pressed="true"] { border-color: #dfab6970; color: var(--film-gold); background: transparent; }
+#prologue-skip { border-color: #b7ad9a88; color: var(--film-paper); }
+.intro-screen {
+    width: min(100%, 1500px); height: 100%; min-height: 0; margin: auto;
+    position: relative; display: grid; grid-template-rows: minmax(0,1fr) auto;
+}
+.intro-art { position: relative; min-height: 0; overflow: hidden; background: #111415; }
+.intro-art img {
+    width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover;
+    object-position: 50% 46%; opacity: 0; transition: opacity .65s ease;
+    transform: scale(1.015);
+}
+.intro-art img.visible { opacity: 1; animation: intro-drift 18s cubic-bezier(.15,.55,.3,1) both; }
+.intro-art img[data-shot="1"] { object-position: 50% 42%; transform-origin: 50% 42%; }
+.intro-art img[data-shot="2"] { transform-origin: 48% 45%; }
+.intro-art img[data-shot="3"] { transform-origin: 60% 48%; }
+.intro-art img[data-shot="4"] { transform-origin: 52% 50%; }
+@keyframes intro-drift { from { transform: scale(1.015); } to { transform: scale(1.085); } }
+.intro-story {
+    position: relative; min-width: 0; max-width: 1100px; width: 100%; margin: auto;
+    padding: 20px clamp(20px, 4vw, 64px) max(16px, env(safe-area-inset-bottom));
+}
+.intro-meta { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 10px; }
+.intro-location {
+    font: 700 clamp(12px, 1.2vw, 16px)/1.25 var(--mono);
+    letter-spacing: .065em; text-transform: uppercase; color: var(--film-gold);
+}
+.intro-progress { display: flex; gap: 5px; flex-shrink: 0; }
+.intro-progress span { height: 3px; width: 25px; background: #d9cfb838; transition: background .3s; }
+.intro-progress span.filled { background: var(--film-gold); }
+#prologue-caption { font: clamp(20px, 2.05vw, 30px)/1.36 Georgia, serif; min-height: 2.75em; text-wrap: pretty; }
+.intro-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 15px; }
+.intro-footer span { font: 12px/1.35 Arial,sans-serif; color: #b5ac9e; }
+#prologue-next {
+    min-height: 44px; padding: 10px 24px; flex-shrink: 0;
+    background: var(--film-paper); border: 0; color: #24221b; font-size: 15px;
+}
+#prologue-next:hover { background: #fce1b3; color: #24221b; }
+#prologue button:focus-visible { outline-color: var(--film-gold); }
+@media (min-width: 900px) and (min-height: 600px) {
+    .intro-screen { grid-template-rows: minmax(0,1fr); overflow: hidden; }
+    .intro-art img { object-position: 50% 45%; }
+    .intro-art::after {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(0deg,#0c0e0ef7 0%,#0c0e0ec4 17%,#0c0e0e34 35%,transparent 55%);
+    }
+    .intro-story { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); }
+}
+@media (max-aspect-ratio: 6/5) {
+    .intro-header { flex-direction: column; align-items: flex-start; gap: 9px; }
+    .intro-tools { width: 100%; }
+    #prologue-skip { margin-left: auto; }
+    .intro-screen { grid-template-rows: auto minmax(0,1fr); overflow-y: auto; }
+    .intro-art { width: 100%; aspect-ratio: 16/9; align-self: start; }
+    .intro-story { display: flex; flex-direction: column; justify-content: safe center; margin: 0 auto; padding-top: 20px; overflow-y: auto; }
+    .intro-footer { margin-top: 24px; }
+    .intro-progress span { width: 15px; }
+    #prologue-caption { font-size: clamp(19px, 5.3vw, 26px); }
+}
+@media (max-height: 600px) and (min-aspect-ratio: 6/5) {
+    .intro-header { min-height: 46px; padding-block: 4px; }
+    .intro-wordmark { font-size: 19px; }
+    .intro-tools button { min-height: 36px; padding: 5px 9px; }
+    .intro-screen { grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); grid-template-rows: minmax(0,1fr); }
+    .intro-art img { object-fit: contain; }
+    .intro-story { padding: 12px 16px; max-height: 100%; overflow-y: auto; }
+    .intro-meta { flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    .intro-progress span { width: 15px; }
+    #prologue-caption { font-size: clamp(17px, 2.25vw, 24px); min-height: 0; }
+    .intro-footer { margin-top: 8px; flex-wrap: wrap; gap: 6px; }
+    #prologue-next { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .intro-art img.visible { animation: none; transform: none; }
+    .intro-art img, .intro-progress span { transition: none; }
+}

@@ -44,6 +44,37 @@
             </div>
         </article>
     </main>
+    <!-- Filmisk prolog. Alla bildlägen, även radioäventyret, använder samma bilder. -->
+    <section id="prologue" aria-label="Prolog: Skuggorna över Katanga" hidden>
+        <header class="intro-header">
+            <div class="intro-wordmark">Draken X <span>· Tors vrede</span></div>
+            <div class="intro-tools">
+                <button id="prologue-voice" type="button" aria-pressed="true">Tal på</button>
+                <button id="prologue-audio" type="button" aria-pressed="true">Miljöljud på</button>
+                <button id="prologue-skip" type="button">Hoppa över</button>
+            </div>
+        </header>
+        <div class="intro-screen">
+            <div class="intro-art">
+                <img data-shot="0" src="assets/prolog/mine.webp" alt="" fetchpriority="high">
+                <img data-shot="1" src="assets/prolog/workers.webp" alt="" decoding="async">
+                <img data-shot="2" src="assets/prolog/night.webp" alt="" decoding="async">
+                <img data-shot="3" src="assets/prolog/dawn.webp" alt="" decoding="async">
+                <img data-shot="4" src="assets/prolog/radio.webp" alt="" decoding="async">
+            </div>
+            <div class="intro-story">
+                <div class="intro-meta">
+                    <div class="intro-location" id="prologue-place"></div>
+                    <div class="intro-progress" id="prologue-progress" role="img" aria-label="Bild 1 av 5"><span></span><span></span><span></span><span></span><span></span></div>
+                </div>
+                <p id="prologue-caption" aria-live="polite"></p>
+                <footer class="intro-footer">
+                    <span>Historisk bakgrund · Bilderna är dramatiseringar</span>
+                    <button id="prologue-next" type="button">Nästa →</button>
+                </footer>
+            </div>
+        </div>
+    </section>
     <header id="top-bar">
         <div class="locator"><b id="chapter"></b><span id="place"></span></div>
         <span id="save-state" role="status"></span>
@@ -97,7 +128,7 @@
         <div class="toggles"><button id="btn-toggle-voice"></button><button id="btn-toggle-sfx"></button><button id="btn-toggle-fx"></button></div>
         <div id="test-info" hidden>Testläge med separat sparning</div>
         <select id="dev-scene-select" aria-label="Scen i testläget" hidden>
-                <option value="scene0_intro">Prolog: Katanga & Ndola 1961 (3D)</option>
+                <option value="scene0_intro">Prolog: Katanga & Ndola 1961</option>
                 <option value="scene1_boyroom">Övre plan: Pojkrummet "Mitt rum" (Start)</option>
                 <option value="villa_ovre_hall">Övre plan: Övre Hall (Sybordet med filmrullen)</option>
                 <option value="villa_tvrum">Övre plan: TV- & Musikrum (Tjock-TV & Ball Chair)</option>

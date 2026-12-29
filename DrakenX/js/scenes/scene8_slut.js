@@ -94,7 +94,7 @@
         onEnter(c) {
             const sc = this;
             beats(sc, c, [
-                { shot: 0, lines: [['berattare', 'Hemma i Sverige hade Lasses östgötska gått ut i radio, direkt från Katanga. Legosoldaterna skulle gripas av svensk polis. Frågan var bara: av vilka?'],
+                { shot: 0, lines: [['berattare', 'Hemma i Sverige hade Lasses östgötska gått ut i radio, direkt från Katanga. I vår skröna kom FN och den svenska regeringen överens om att fyra misstänkta skulle föras till Sverige för rättslig prövning. Frågan var bara: vem skulle hämta dem?'],
                                    ['berattare', 'Rikspolisen löste saken med ett nationellt lotteri till förmån för pensionsfonden. Konstaplar pantsatte sina klockor och köpte lotter för miljoner.']] },
                 { shot: 1, lines: [['bilhandlare', 'Tredje skiftet i natt, mina herrar! En Jaguar E-Type åt konstapeln, en Porsche åt överkonstapeln. Och nej, sirenen ingår inte, den får ni montera själva!'],
                                    ['berattare', 'Hur ett lotteri till förmån för pensionsfonden kunde sluta med att bilhandlarna på Strandvägen gick treskift har ingen kunnat förklara. Allra minst Riksrevisionen.']] },
@@ -217,8 +217,8 @@
                 if (item === 'bridgeblandning') { c.say(who, 'Det är Grym som sköter förplägnaden. Jag ger påsen till honom, så får han dela rättvist.'); return true; }
                 if (open && act) {
                     c.set('gransDone'); c.sfx('handcuffs'); window.Engine.after(500, () => c.sfx('handcuffs'));
-                    c.seq([[who, 'Mina herrar. I Konungens namn, och i rikspolischefens, och i pensionsfondens: händerna, tack.'], ['berattare', 'Klick. Klick. Klick. Klick. Fyra par Yale-handbojor, och inte ett ont ord.'], ['legosoldat', 'Vi lade ner vapnen i rabatterna, monsieur. Sedan gick vi hit. Vi trodde att ni skulle vara fler. Och svalare.'], ['polis', 'Dä ä klart, Johansson. Kan vi åka hem nu? Ja har en raggare å ta itu mä.'],
-                           ['berattare', 'Så slutade slaget om Katanga: utan ett skott, med en fällkniv, en påse smält godis och två sextonåringar som redan var på väg hem.']], () => c.go('scene8_epilog'));
+                    c.seq([[who, 'Mina herrar. I Konungens namn, och i rikspolischefens, och i pensionsfondens: händerna, tack.'], ['berattare', 'Klick. Klick. Klick. Klick. Fyra par Yale-handbojor, och inte ett ont ord.'], ['legosoldat', 'Vi lade ner vapnen i rabatterna, monsieur. Sedan gick vi hit. Vi trodde att ni skulle vara fler. Och svalare.'], ['polis', 'Dä ä klart, Johansson. Nu får rätten avgöra saken hemma i Sverige. Å ja har en raggare å ta itu mä.'],
+                           ['berattare', 'Så slutade pojkarnas äventyr i Katanga: med en fällkniv, en påse smält godis och fyra misstänkta som fördes till Sverige. Om de var skyldiga skulle avgöras i rätten, inte i ett jaktplan.']], () => c.go('scene8_epilog'));
                     return true;
                 }
                 if (!act) { c.say(who, 'Fyra legosoldater med blickar som en gång var kalla som pansarstål. Nu är de mest varma. De sitter i skuggan och väntar på att bli gripna.'); return true; }
@@ -348,7 +348,7 @@
                     ['berattare', heart ? 'I ett palats i Addis Abeba stod under alla dessa år ett skevt lerhjärta från en lekskola i Linköping, på en hylla mellan gåvor från tre kungar.' : 'Vad som stod i breven vet ingen. Men han svarade på vartenda ett, med sin starka trea i engelska.']] },
                 { shot: 6, hold: 1600, lines: [
                     ['berattare', 'Och Skogaholmslimpan med fjällbrynt messmör? Den rörde Conny aldrig mer i hela sitt liv.'],
-                    ['berattare', 'Skrönan är påhittad från början till slut. Men den trettionde september 1961 lämnade fem svenska J 29 Tunnan verkligen Sverige för FN-tjänst i Kongo. Och samma höst fick Dag Hammarskjöld Nobels fredspris.']] }
+                    ['berattare', 'Lasses och Connys äventyr är påhittat, liksom gripandet och den svenska rättsprocessen. I verkligheten är orsaken till katastrofen vid Ndola fortfarande inte fastställd. Men den trettionde september 1961 lämnade fem svenska J 29 Tunnan verkligen Sverige för FN-tjänst i Kongo. Och samma höst tilldelades Dag Hammarskjöld Nobels fredspris.']] }
             ], () => { c.set('spelKlart'); if (window.UI && window.UI.showTitleCard) window.UI.showTitleCard('SLUT', 'Draken X: Tors Vrede'); });
             return true;
         },

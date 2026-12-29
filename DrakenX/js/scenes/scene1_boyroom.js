@@ -710,7 +710,7 @@ window.Engine.registerScene('scene1_boyroom', {
             });
         } else if (!gs.getFlag('drankNerveBeer')) {
             opts.push({
-                text: 'De har skjutit ner Dag Hammarskjöld i Ndola! Vad fan tar vi oss till, Conny?!',
+                text: 'Ja tror de har skjutit ner Dag Hammarskjöld i Ndola! Vad fan tar vi oss till, Conny?!',
                 onSelect: () => {
                     window.Engine.endDialogue();
                     V.speak('conny', 'Jag skakar i hela kroppen av ilska, Lasse! Öppna din svarta väska på sängen så tar vi varsin ljummen pilsner för att lugna nerverna å tänka ut en plan!');

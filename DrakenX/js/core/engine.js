@@ -75,6 +75,7 @@ window.Engine = {
         for (const id of this.sceneTimers) clearTimeout(id);
         this.sceneTimers.clear();
         if (window.VoiceEngine) window.VoiceEngine.stop();
+        this.activeSceneObj?.onExit?.();
         if (window.Flyg) window.Flyg.reset();
         gs.interaction.inDialogue = false;
         gs.interaction.activeDialogueTree = null;
@@ -105,7 +106,7 @@ window.Engine = {
         if (typeof sceneDef.init === 'function') {
             sceneDef.init();
         }
-        if (window.Renderer?.finalizeScene && !Renderer.radio) window.Renderer.finalizeScene(sceneId);
+        if (window.Renderer?.finalizeScene && !Renderer.radio && !sceneDef.cinematic) window.Renderer.finalizeScene(sceneId);
 
         // Kapitelkort när ett nytt kapitel börjar + automatisk sparning
         if (window.Chapters) {
@@ -138,9 +139,11 @@ window.Engine = {
             this.activeSceneObj.update(dt, timestamp);
         }
 
-        if (window.Renderer) window.Renderer.renderFrame();
-        if (window.UI && !window.Renderer.radio) window.UI.render();
-        window.Cabin?.sync?.();
+        if (!this.activeSceneObj?.cinematic) {
+            if (window.Renderer) window.Renderer.renderFrame();
+            if (window.UI && !window.Renderer.radio) window.UI.render();
+            window.Cabin?.sync?.();
+        }
         if (window.MJ?.P && GameState.currentScene.startsWith('villa_tagbana') &&
             (timestamp - (this._trainSave || 0)) > 2500 && (MJ.power || MJ.ttAngle !== MJ.ttTarget)) {
             this._trainSave = timestamp;

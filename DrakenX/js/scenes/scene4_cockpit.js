@@ -358,7 +358,8 @@
             ['berattare', 'Torsdag, strax före gryningen. Katangas röda jord låg svart under dem, och någonstans därnere stod Moïse Tshombes palats, vaktat av legosoldater med blickar kalla som pansarstål.'],
             ['conny', 'Aj! Böngrytan, Lasse! Dunderböna slår volter i buken! Ja kan inte hålla spaken still!'],
             ['legosoldat', 'Radarn visar ett föremål som hoppar i sidled, upp och ner, och baklänges! Mon capitaine, det där är inget flygplan. Det är ett ufo!'],
-            ['lasse', 'De tror att vi är ett ufo! Conny, det är ju lysande. Hade vi bara haft något som LYSTE också...']
+            ['lasse', 'De tror att vi är ett ufo! Conny, det är ju lysande. Hade vi bara haft något som LYSTE också...'],
+            ['berattare', 'I vår skröna hade FN fått uppgifter om att fyra män ur palatsvakten kunde ha varit inblandade i katastrofen vid Ndola. Nu ville pojkarna få dem ställda inför rätta.']
         ],
         interact(c, id, verb, item) {
             const fx = this.fx, gs = c.gs;

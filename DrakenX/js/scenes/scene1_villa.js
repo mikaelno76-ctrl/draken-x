@@ -413,11 +413,11 @@ window.Engine.registerScene('scene1_villa', {
                     V.speakSequence([
                         {
                             speaker: 'radio',
-                            text: 'Från TT och Sveriges Radio: FN:s generalsekreterare Dag Hammarskjölds flygplan Albertina har störtat utanför Ndola. Misstankar riktas mot utländska legosoldater i Katanga, men stormakterna avvaktar.'
+                            text: 'Från TT och Sveriges Radio: FN:s generalsekreterare Dag Hammarskjölds flygplan Albertina har störtat utanför Ndola. Orsaken till katastrofen är ännu okänd. Uppgifter om ett möjligt angrepp står obekräftade.'
                         },
                         {
                             speaker: 'lasse',
-                            text: 'Ska de dära legoknäckarna få mörda vår egen Dagge utan att nån säjer ifrån?! Är alla vuxna i det här landet totalt fega, eller?'
+                            text: 'Ja tror att de dära legoknäckarna har gjort dä, Conny! Ska alla vuxna bara sitta tysta när vår egen Dagge ä död?!'
                         },
                         {
                             speaker: 'conny',

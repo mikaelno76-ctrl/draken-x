@@ -129,7 +129,7 @@ window.VoiceEngine = {
     _textTimer(line, token) {
         const remaining = Math.max(400, line.duration - (performance.now() - line.start));
         // Avstängt tal betyder tyst läsning. Miljöljud styrs separat.
-        if (GameState.settings.voiceEnabled && GameState.settings.sfxEnabled) {
+        if (GameState.settings.voiceEnabled && GameState.settings.sfxEnabled && !line.quietFallback) {
             this.blipInterval = setInterval(() => window.AudioEngine?.playSFX('voice_blip'), 95);
         }
         this.subtitleTimeout = setTimeout(() => this._finish(token), remaining);
@@ -147,7 +147,7 @@ window.VoiceEngine = {
         this._hide();
         const token = this.speechToken, gs = window.GameState;
         const profile = this.profiles[speakerId] || this.profiles.lasse;
-        const line = this.line = { start: performance.now(), duration: Math.max(2550, text.length * 62), done };
+        const line = this.line = { start: performance.now(), duration: Math.max(2550, text.length * 62), quietFallback: options.quietFallback, done };
         Object.assign(gs.subtitle, { active: true, speaker: profile.name, speakerId, text, color: profile.color });
         gs.player.isTalking = speakerId === (gs.playerSpeakerId || 'lasse');
         gs.companion.isTalking = speakerId === 'conny';

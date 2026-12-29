@@ -10,6 +10,13 @@ Den här provversionen bygger på julaftonsversionen med elva kapitel i `claude/
 - På små skärmar visas separata knappar för verb, väska och dialog. Tryck på ett föremål för att välja det, sedan på målet. Välj **Gå till** för att avbryta valet.
 - I **Fältbok** finns aktuellt mål, ledtrådar där sådana finns, senaste replikerna, ljudval och en väg tillbaka till startmenyn.
 
+## Prologen (december 2026)
+
+- En ny bildsekvens i fem klipp ersätter den ursprungliga polygonprologen i alla tre spellägen.
+- Berättarrösten följer bilderna. Spelaren kan läsa, hoppa till nästa replik, stänga av tal eller miljöljud, eller gå direkt till pojkrummet.
+- Prologen gör ingen historisk utsaga om orsaken till olyckan. Den efterföljande berättelsen om de fyra misstänkta är uttryckligen fiktiv.
+- Se [PROLOG.md](PROLOG.md) för källor och ändringar inför röstproduktionen.
+
 ## Sparningar
 
 Webbläsaren sparar lokalt på samma webbplats och i samma webbläsarprofil. Det finns ingen server eller synkning mellan telefoner. Om man öppnar spelet på en annan domän får det en annan lokal lagringsyta. Den äldre filen `drakenx_spar_v1` läses om en giltig `drakenx_spar_v2` saknas. Originalfilen lämnas kvar. Gamla sparningar kan redan innehålla föremål som tilldelades automatiskt i den tidigare versionen.

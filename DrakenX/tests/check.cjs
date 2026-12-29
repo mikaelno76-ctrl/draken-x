@@ -49,13 +49,43 @@ function reload(){
     assert(Engine.continueGame());
     flush();
 }
-check('Alla 49 originalscener byggs med Three.js',()=>{
+check('Alla 49 scener kan initieras',()=>{
     assert.equal(Object.keys(Scenes).length,49);
     for(const id of Object.keys(Scenes)){
         reset();
         assert(Chapters.of(id),id);
         Engine.loadScene(id,true);
         Engine.activeSceneObj.update?.(.016,1000);
+    }
+});
+check('Prolog: fem bilder, osäker haveriorsak, hopp och sparning',()=>{
+    for (const radio of [false,true]) {
+        Renderer.radio=radio;
+        gs.inventory=[];
+        Engine.loadScene('scene0_intro');
+        const intro=Engine.activeSceneObj;
+        assert(intro.cinematic && intro.shot===0);
+        assert.equal(Renderer.roomGroup.children.length,0);
+        assert.equal(gs.subtitle.text,intro.shots[0].text);
+        assert.equal(gs.subtitle.speakerId,'berattare');
+        assert(VoiceEngine.skip());
+        flush();
+        assert.equal(intro.shot,4);
+        for (const shot of intro.shots) assert(Engine.log.some(line=>line.text===shot.text));
+        at('scene1_boyroom');
+        assert.equal(JSON.parse(localStorage.getItem(Engine.SAVE_KEY)).scene,'scene1_boyroom');
+        assert(Engine.log.some(l=>l.text.includes('inte klarlagt')));
+        assert.equal(gs.getFlag('listenedToRadio'),false);
+        assert.deepEqual(gs.inventory,[]);
+        assert.equal(intro.current(),false);
+        reset();
+        Renderer.radio=radio;
+        Engine.loadScene('scene0_intro');
+        intro.finish();
+        flush();
+        at('scene1_boyroom');
+        assert.equal(intro.current(),false);
+        assert.equal(gs.getFlag('listenedToRadio'),false);
     }
 });
 check('Gångmotorn stannar även vid låg bildfrekvens',()=>{
