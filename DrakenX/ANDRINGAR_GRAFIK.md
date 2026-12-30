@@ -147,3 +147,49 @@ Det tafatta är Connys. Kejsaren svarar med värdighet, marskalken med gott hum�
 ### Sant och påhittat
 - Påhittat: dammsugaren, projektorn, brevet och paketen.
 - Ur minnet, inte kontrollerat mot källa: att Tito gärna såg film om kvällarna.
+
+## Figurerna (nyår 2026, efter ChatGPT:s genomgång)
+
+ChatGPT gick igenom grafik och rörelser och satte figurerna överst: ”De ser fortfarande ganska mycket ut som ledade dockor.” Det stämde. Axlarna var klot, bålen en tunna, och varje arm och ben bestod av två stela korvar med en mörk ring i leden. `js/core/characters.js` är därför ombyggd (Karaktärer v3). Allt som scenerna använder är kvar: samma `Characters.create` och `Characters.update`, samma fält på figuren och samma mått i skelettet, så sittande och knästående ställningar fungerar som förut.
+
+### Kroppen
+- **Armar och ben är hela stycken** som böjs mjukt i armbåge och knä. Leden syns inte längre som en skarv.
+- **Bålen har axlar som sluttar, bröstkorg, midja och rygg.** Jackan går ner över byxlinningen, och axeln sitter i kroppen i stället för utanpå.
+- **Smalare axlar, synlig hals och något mindre huvud.** Stilen är fortfarande tecknad, men proportionerna är en människas.
+- **Kavaj** för den som bär slips (skjortbröst, slag, knappar). Pojkarna har blixtlåsjacka med mudd, och Conny har kragen uppfälld.
+- **Byxan vilar på skon**, händerna har tumme och hänger med handflatan mot låret, och ögonbrynen är mörkare än håret så att de syns på den som är blond eller gråhårig.
+
+### Gången
+Höften pendlar, knät viker sig i steget, hälen sätts i först och foten skjuter ifrån på tårna. Det ben som bär kroppen står i golvet, i stället för att figuren gungar upp och ner efter en egen kurva. Den som går i lång klänning tar korta steg, så att benen stannar under kjolen.
+
+### Var och en har sitt sätt
+Tabellen `MANNER` styr hur någon står, går, gestikulerar och ser ut i ansiktet. Ett sätt väljs efter vem det är, och kan sättas direkt med `manner` i figurens stil.
+
+| Vem | Sätt | Så syns det |
+|---|---|---|
+| Conny | `kaxig` | Vilar på ena benet med tummarna i fickorna, hakan upp, snett leende. Går med gung. Drar ibland handen genom luggen. |
+| Lasse | `tankfull` | Står rakt med armarna hängande, små gester. Tar sig ibland om hakan och tittar upp. |
+| Tage Erlander | `farbror` | Händerna på ryggen, lätt framåtlutad, lugna gester med en hand. Korta steg. |
+| John F. Kennedy | `president` | Högra handen i kavajfickan. När han talar slår den andra handen takten. |
+| Tito | `marskalk` | Händerna i sidan, bröstet fram. Talar med båda armarna. |
+| Haile Selassie | `kejsare` | Händerna knäppta framför sig. Står nästan helt stilla och gör mycket små gester. |
+| Karin | `husmor` | Händerna i sidan. |
+| Konstaplar | `konstapel` | Händerna på ryggen, vaggar ibland på hälarna. |
+| Damer | `dam` | Händerna knäppta framför sig, korta steg. |
+| Soldater | `soldat` | Vilar på ena benet, sparsamma gester. |
+
+Statsmännen har fått hållning, inte karikatyr. Det som skiljer dem åt är sådant som syns på fotografier av dem: handen i fickan, händerna på ryggen, stillheten.
+
+### Ansiktet
+Mungiporna är egna delar och bär grundminen (Connys sneda leende, konstapelns raka mun). Repliken styr resten: ett utropstecken lyfter ögonbrynen och spärrar upp ögonen, ett frågetecken lyfter ena brynet, och den som lyssnar är lite mer uppmärksam än den som bara står. `Renderer.renderFrame` skickar med replikens text och vem som lyssnar.
+
+### Teknik
+- Lemmarna är `SkinnedMesh` på riktiga ben (`Bone`). Scenernas kod vrider samma höft, knä, axel och armbåge som förut.
+- I den här versionen av three.js kan ett material inte delas mellan en stel yta och en som böjs. Varje lem får därför en egen tvilling av tygets material (`skinTwin`).
+- `Renderer.clearScene` frigör skeletten när en scen lämnas.
+- Antalet ritanrop per bild är oförändrat eller något lägre (terrassen i Belgrad 1223 → 1121, tronsalen 1021 → 956), eftersom en arm nu är ett stycke i stället för två.
+
+### Kontrollerat och inte kontrollerat
+- Nytt prov i `tests/check.cjs`: ”Figurerna · hela lemmar, eget kroppsspråk, fötter i golvet och orörda sittställningar”.
+- Sett i bild: pojkarna i vila, gång och samtal, Kennedy och prinsessan i gång, Erlander, Kennedy, Tito och Haile Selassie i vila och i samtal, Karin, konstapeln, doktor Ragnarök, en soldat, June, Connys pappa och Korv-Olle i vila, kejsaren på tronen, middagsgästerna i Belgrad, miss Finch på knä och besättningen i förarkabinen.
+- Inte kontrollerat: bildfrekvens på en riktig telefon. Böjliga lemmar räknas ut på grafikkortet och borde inte märkas, men det är inte uppmätt.

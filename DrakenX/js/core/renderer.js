@@ -98,6 +98,7 @@ window.Renderer = {
                 root.traverse(obj => {
                     if (obj.geometry) release.add(obj.geometry);
                     if (obj.isInstancedMesh) release.add(obj);
+                    if (obj.isSkinnedMesh && obj.skeleton) release.add(obj.skeleton);
                     if (obj.shadow?.map) release.add(obj.shadow.map);
                     if (!obj.material) return;
                     for (const mat of [].concat(obj.material)) {
@@ -578,6 +579,7 @@ window.Renderer = {
         const dt = this._lastDt;
         const C = window.Characters;
         const talkingId = gs && gs.subtitle && gs.subtitle.active ? gs.subtitle.speakerId : null;
+        const lineText = talkingId ? (gs.subtitle.text || '') : '';   // repliken styr ansiktsuttrycket
 
         if (this.lasseActor && gs) {
             const A = this.lasseActor;
@@ -609,7 +611,7 @@ window.Renderer = {
                 faceYaw = THREE.MathUtils.clamp(dxToConny * 0.5, -0.6, 0.6);
             }
 
-            if (C) C.update(A, { t: elapsed, dt, walking: gs.player.isWalking, speed: this._lasseSpeed, talking: gs.player.isTalking, faceYaw, lookDx: dxToConny });
+            if (C) C.update(A, { t: elapsed, dt, walking: gs.player.isWalking, speed: this._lasseSpeed, talking: gs.player.isTalking, text: lineText, listening: !!talkingId && !gs.player.isTalking, faceYaw, lookDx: dxToConny });
         }
 
         if (this.connyActor && gs) {
@@ -626,7 +628,7 @@ window.Renderer = {
             if (lasse && (Math.abs(dx) < 3.4 || gs.player.isTalking || gs.companion.isTalking)) {
                 faceYaw = THREE.MathUtils.clamp(dx * 0.45, -0.6, 0.6);
             }
-            if (C) C.update(A, { t: elapsed, dt, walking: false, speed: 0, talking: gs.companion.isTalking, faceYaw, lookDx: dx });
+            if (C) C.update(A, { t: elapsed, dt, walking: false, speed: 0, talking: gs.companion.isTalking, text: lineText, listening: !!talkingId && !gs.companion.isTalking, faceYaw, lookDx: dx });
         }
 
         // Övriga figurer (Tant Karin, överkonstapeln ...) lever också: andas, blinkar, tittar
@@ -639,7 +641,7 @@ window.Renderer = {
                 const talking = talkingId === A.id;
                 // Den som sitter bortvänd (t.ex. i cockpit) ska inte snurra runt när den pratar
                 const faceYaw = (talking && Math.abs(A.anim.baseYaw) < 1.0 && !A.pose) ? THREE.MathUtils.clamp(dx * 0.3, -0.6, 0.6) : A.anim.baseYaw;
-                C.update(A, { t: elapsed, dt, walking: false, speed: 0, talking, faceYaw, lookDx: dx });
+                C.update(A, { t: elapsed, dt, walking: false, speed: 0, talking, text: lineText, listening: !!talkingId && !talking, faceYaw, lookDx: dx });
             });
         }
 

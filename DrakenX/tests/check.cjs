@@ -155,6 +155,105 @@ check('Connys orderblock · korvlådan, projektorn, kejsarens dammsugare och pos
         assert(said('förnämsta kund dittills')); assert(!said('Belgrad, förtullad')); assert(!said('reklam'));
     } finally { Engine.rememberLine=keep; }
 });
+check('Figurerna · hela lemmar, eget kroppsspråk, fötter i golvet och orörda sittställningar',()=>{
+    // Figurernas småsaker styrs av slumpen. Här får slumpen ett fast frö, så att provet ger samma svar varje gång.
+    const slump=Math.random; let seed=7; Math.random=()=>(seed=seed*16807%2147483647)/2147483647;
+    try {
+    load('scene1_villa');
+    const C=Characters, T=THREE, M=C.MANNER;
+    const mk=(id,style)=>SceneKit.person(Renderer,id,style,0,0,0,0,1);
+    const cast={
+        lasse:Renderer.lasseActor, conny:Renderer.connyActor,
+        erlander:mk('erlander',{kind:'teen',portrait:'erlander',tie:0x7a1c22,heightScale:1.08}),
+        kennedy:mk('kennedy',{kind:'teen',portrait:'kennedy',tie:0x1a1a22,heightScale:1.08}),
+        tito:mk('tito',{kind:'teen',medals:3,epaulettes:true,tie:0x1a1a22,shoulderScale:1.22}),
+        kejsare:mk('kejsare',{kind:'teen',beard:'full',medals:3,epaulettes:true,sash:0x2a8a4a,tie:0x5a5234,heightScale:0.9}),
+        mamma:mk('mamma',{}), polis:mk('polis',{kind:'cop'}), merc1:mk('merc1',{kind:'merc'}),
+        prinsessen:mk('prinsessen',{kind:'woman',dress:'long',apron:false})
+    };
+    // Var och en har sitt eget sätt att vara
+    const want={lasse:'tankfull',conny:'kaxig',erlander:'farbror',kennedy:'president',tito:'marskalk',kejsare:'kejsare',mamma:'husmor',polis:'konstapel',merc1:'soldat',prinsessen:'dam'};
+    for(const id in want) assert.equal(cast[id].manner,M[want[id]],id+' ska ha sättet '+want[id]);
+    assert.equal(cast.prinsessen.legAmp,0.5,'lång klänning ger korta steg');
+
+    for(const id in cast){
+        const a=cast[id], skins=[], rigid=new Set();
+        a.group.traverse(o=>{ if(o.isSkinnedMesh) skins.push(o); else if(o.isMesh) rigid.add(o.material); });
+        // Två armar och två ben i ett stycke, vart och ett med sin konturhinna, bundna till skelett
+        assert.equal(skins.length,8,id+' ska ha fyra lemmar och fyra konturer');
+        for(const m of skins){
+            assert(m.skeleton&&m.skeleton.bones.length>=2,id+' saknar skelett');
+            assert.equal(m.material.skinning,true);
+            assert(!rigid.has(m.material),id+': ett böjligt material får inte delas med en stel yta');
+        }
+        for(const k of ['leftLeg','rightLeg','leftArm','rightArm']) assert(a[k].isBone,id+' '+k);
+        assert(a.leftLeg.userData.knee.isBone&&a.leftLeg.userData.foot&&a.leftArm.userData.elbow.isBone&&a.leftArm.userData.hand);
+        assert.equal(a.mouthCorners.length,2); assert.equal(a.eyebrows.length,2);
+        for(const k of ['group','lower','upperBody','torsoGroup','headGroup','mouthMesh','upperLip','lowerLip','hitbox','blob']) assert(a[k],id+' saknar '+k);
+    }
+
+    // Gång: det ben som bär kroppen står i golvet, och inget värde spårar ur
+    const finite=a=>{ a.group.traverse(o=>{ for(const v of [o.position.x,o.position.y,o.position.z,o.rotation.x,o.rotation.y,o.rotation.z]) assert(Number.isFinite(v),a.id+' fick ett ogiltigt värde'); }); };
+    const ankle=(a,leg)=>{ a.group.updateMatrixWorld(true); return leg.userData.foot.getWorldPosition(new T.Vector3()).y/a.group.scale.y; };
+    for(const id of ['lasse','kennedy','prinsessen','erlander']){
+        const a=cast[id]; a.pose=null; a.baseY=0; let lo=9, hi=-9, kneeMax=0;
+        for(let i=0;i<240;i++){
+            C.update(a,{t:10+i/60,dt:1/60,walking:true,speed:2.4,talking:false,faceYaw:0.65,lookDx:0});
+            if(i>60){ const y=Math.min(ankle(a,a.leftLeg),ankle(a,a.rightLeg)); lo=Math.min(lo,y); hi=Math.max(hi,y); kneeMax=Math.max(kneeMax,a.leftLeg.userData.knee.rotation.x); }
+        }
+        finite(a);
+        assert(lo>0.05&&hi<0.15,id+': stödfoten ska stå i golvet, låg '+lo.toFixed(3)+'–'+hi.toFixed(3));
+        assert(kneeMax>(id==='prinsessen'?0.3:0.7),id+' ska böja knät i steget');
+    }
+
+    // Vila: Conny hänger på ena benet med tummarna i fickorna, Erlander har händerna på ryggen, kejsaren står stilla
+    const rest=(a,n=600,extra={})=>{ a.pose=null; for(let i=0;i<n;i++) C.update(a,Object.assign({t:50+i/60,dt:1/60,walking:false,speed:0,talking:false,faceYaw:0,lookDx:0},extra)); finite(a); };
+    // (ett viktskifte var, sedan stilla, så att mätningen inte hamnar mitt i ett byte av ben)
+    for(const id in cast){ const an=cast[id].anim; an.act=0; an.nextAct=1e9; an.nextShift=0; rest(cast[id],1); an.nextShift=1e9; rest(cast[id]); }
+    assert(Math.abs(cast.conny.rig.position.x)>0.012,'Conny ska vila på ena benet');
+    assert(Math.abs(cast.kejsare.rig.position.x)<0.004,'kejsaren står rakt');
+    assert(cast.erlander.leftArm.userData.elbow.rotation.x<-0.4&&cast.erlander.leftArm.rotation.x>0.2,'Erlander har händerna på ryggen');
+    assert(cast.conny.leftArm.userData.elbow.rotation.x<-0.5,'Conny har armbågarna böjda');
+    assert(Math.abs(cast.lasse.leftArm.userData.elbow.rotation.x)<0.35,'Lasses armar hänger');
+    // Presidenten har sin egen högra hand i fickan (figurens högra är vänster i bild)
+    assert(cast.kennedy.leftArm.userData.elbow.rotation.x<-0.5&&cast.kennedy.rightArm.userData.elbow.rotation.x>-0.35);
+
+    // Småsaker i vila: Lasse för handen mot hakan och släpper ner den igen, Conny drar handen genom luggen
+    cast.lasse.anim.nextAct=0; rest(cast.lasse,120);
+    assert(cast.lasse.leftArm.userData.elbow.rotation.x<-1.5,'Lasse ska ta sig om hakan');
+    cast.lasse.anim.nextAct=1e9; rest(cast.lasse,420);
+    assert(Math.abs(cast.lasse.leftArm.userData.elbow.rotation.x)<0.35,'och släppa ner handen igen');
+    cast.conny.anim.nextAct=0; rest(cast.conny,60);
+    assert(cast.conny.leftArm.rotation.x<-1.5,'Conny ska lyfta handen till luggen');
+    cast.conny.anim.nextAct=1e9; rest(cast.conny,300);
+    assert(cast.conny.leftArm.rotation.x>0,'och ta ner den igen');
+
+    // Tal: utrop lyfter ögonbrynen, och marskalken slår ut med båda armarna
+    const browY=a=>a.eyebrows[0].position.y;
+    const calm=browY(cast.conny);
+    rest(cast.conny,120,{talking:true,text:'Dä fixar morsan på en kvart!'});
+    assert(browY(cast.conny)>calm+0.008,'utrop ska synas i ögonbrynen');
+    rest(cast.tito,120,{talking:true,text:'Kypare!'});
+    assert(cast.tito.leftArm.rotation.x<-0.15&&cast.tito.rightArm.rotation.x<-0.15,'marskalken talar med båda armarna');
+    rest(cast.kennedy,120,{talking:true,text:'Ask not.'});
+    assert(cast.kennedy.leftArm.userData.elbow.rotation.x<-0.5,'handen stannar i fickan när den andra armen talar');
+
+    // Sittande och knästående ställningar från scenerna styr fortfarande benen exakt
+    const SIT={thigh:-1.5,knee:1.5,arm:-0.35,elbow:-0.9};
+    const k=cast.kejsare; k.pose=SIT;
+    for(let i=0;i<200;i++) C.update(k,{t:80+i/60,dt:1/60,walking:false,speed:0,talking:false,faceYaw:0,lookDx:0});
+    assert.equal(k.leftLeg.rotation.x,-1.5); assert.equal(k.rightLeg.userData.knee.rotation.x,1.5);
+    assert(Math.abs(k.leftArm.rotation.x+0.35)<0.03&&Math.abs(k.leftArm.userData.elbow.rotation.x+0.9)<0.03,'sittande armar följer ställningen');
+    assert.equal(k.leftLeg.userData.foot.rotation.x,0); assert.equal(k.rig.position.x,0);
+    k.pose={thigh:0.15,knee:1.75,lean:0.95,arm:-1.25,elbow:-0.5,head:0.2,y:-0.5}; k.baseY=0;
+    for(let i=0;i<200;i++) C.update(k,{t:90+i/60,dt:1/60,walking:false,speed:0,talking:false,faceYaw:0,lookDx:0});
+    assert.equal(k.group.position.y,-0.5); assert.equal(k.upperBody.rotation.x,0.95);
+
+    // Nästa scen ska kunna laddas och skeletten städas undan
+    load('scene5_ovala'); assert.equal(Renderer.lasseActor.manner,M.president);
+    load('scene4_addis');
+    } finally { Math.random=slump; }
+});
 check('Prolog: fem bilder, osäker haveriorsak, hopp och sparning',()=>{
     for (const radio of [false,true]) {
         Renderer.radio=radio;
