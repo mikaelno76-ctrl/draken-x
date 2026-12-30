@@ -274,3 +274,61 @@ ChatGPT: ”Blöt asfalt, gatlyktornas speglingar, tidstypiska fasader, bilarnas
 - Ravinen flugen på autopilot i en riktig webbläsare, utan fel och utan missar.
 - Samma klickytor nås med riktiga musklick före och efter i de tre nattscenerna.
 - Inte kontrollerat: bildfrekvens på en riktig telefon. Nattscenerna har fler genomskinliga ytor än förut, och ravinen har fler träd och block. Ingen människa har flugit ravinen med de nya träden i vägen för blicken.
+
+## Harpsund i regnet, Addis Abeba och djuren (nyår 2026, punkt 6–7 på ChatGPT:s lista)
+
+Tre nya verktygsfiler som fler scener kan använda:
+
+- `js/scenes/regn.js` (`window.Regn`): blöta ytor som speglar himlen, regn i tre djup, ringar efter droppar, stänk, pölar, takdropp, droppar och rännilar på glas, molntäcke, skogsrand i dis, rök som driver.
+- `js/scenes/gronska.js` (`window.Gronska`): träd, buskar, vass och gräs. Lövverket är ett mörkt inre med hundratals lövkort utanpå, och vinden räknas i grafikkortet. SceneKits `tree()` och `bush()` lämnar över hit, så Harpsund, Addis Abeba, gränsposten och epilogen har fått nya träd. Arterna är lövträd, björk, gran, palm, akacia, eukalyptus, cypress och falsk banan.
+- `js/scenes/djur.js` (`window.Djur`): lejon, liten sällskapshund och taxen Sputnik, med det som gör dem levande.
+
+### Harpsund (`js/scenes/scene5_harpsund.js`)
+ChatGPT: ”Krusningar på sjön, regndroppar i vattenpölar, blöta träytor, lövverk som rör sig i vinden och vattendroppar på fönstren”, och dessutom en eka som gungar, dropp från stuprännan och piprök som driver.
+
+- **Sjön:** små vågkammar vandrar mot land, vindbyar drar över ytan, regnet slår ringar, och den andra stranden är en skogsrand i dis med vass i förgrunden.
+- **Marken:** genomblöt gräsmatta, mörkt grus, pölar med oregelbunden kant som speglar himlen, och ringar i varje pöl.
+- **Verandan:** hängrännan droppar på åtta ställen, stupröret rinner hela tiden, och dropparna slår ringar på stenläggningen. Golvet och räcket är blanka av väta. En lykta under taket ger varmt ljus mot den grå morgonen.
+- **Lövverket** rör sig i vinden: äppelträdet, björkarna, lönnen, granen, buskarna, vassen och gräset. Det är september, så björkarna har börjat gulna, och det ligger fallfrukt och löv i gräset.
+- **Ekan** häver sig, rullar och svänger i förtöjningen. Det regnar ringar i slagvattnet tills ekan är öst. Öskaret ligger på toften, som repliken säger.
+- **Piprök:** en blågrå slinga som stiger och driver ut under verandataket när pipan är tänd.
+- **Fönstren:** droppar och rännilar på rutorna ovanför verandataket. Inne i arbetsrummet syns regnet falla utanför, rännilarna rinner på glaset, och det droppar från fönsterbrädan tills fönstret är stängt.
+- Bilden följer nu flaggorna vid omladdning: öst eka, plockade äpplen och tänd pipa syns när man kommer tillbaka.
+
+### Tronsalen i Addis Abeba (`scene4_addis` i `js/scenes/scene7_addis.js`)
+ChatGPT: ”Lejonen, kejsarens klädsel, palatsets utsmyckning, fontänen och den tropiska vegetationen.”
+
+- **Lejonen** är ombyggda med kropp, tassar, ansikte och yvig mörk man. De ligger vända mot besökaren. De andas, ser sig omkring med ryck och pauser, blinkar, vrider på öronen, slår med svansen och gäspar ibland. Det vänstra gäspar när Lasse säger att det gäspar.
+- **Kejsaren** bär mörk mantel med guldkant över axlarna, kedja över bröstet, kragspeglar, fyra rader släpspännen och två ordensstjärnor. Hållning, repliker och allt han gör är orört.
+- **Salen:** ådrad och blankpolerad marmor, matta med guldbård och medaljonger, förgyllda pelarhuvuden och väggfält, sköldar med korslagda spjut, processionskors bakom tronen, snidad krönbåge, fotpall, och solstrålar som faller in genom de höga fönstren.
+- **Flaggan** har fått ett riktigt Juda lejon med krona, korsstav och vimpel.
+- **Lulu** på sammetskudden andas, blinkar och viftar.
+
+### Palatsträdgården (`scene7_tradgard`)
+- **Fontänen:** bassäng med profilerad kant, svarvad pelare, en skål som svämmar över i åtta strålar, och ett stenlejon som sprutar en båge ur gapet. Vattnet rinner i strålarna, slår ringar där det landar och bär jakarandablommor.
+- **Växtligheten:** jakarandor i blom med blommor på marken under, eukalyptus mot kvällshimlen, cypresser, palmer, falsk banan, bougainvillea på palatsväggen och rabatter längs gången.
+- **Palatset:** pilastrar, bågar med omfattning och balustrad.
+
+### Djuren (`js/scenes/djur.js`)
+ChatGPT ville att Sputnik och lejonen skulle röra sig trovärdigare.
+
+- **Sputnik** är nu en strävhårig tax med lång rygg, korta ben, skägg och buskiga ögonbryn. Han travar diagonalt i takt med sträckan (ett steg per tretton centimeter), kommer upp i fart och saktar in, och vänder sig mjukt. När han stannar nosar han i golvet eller ser sig omkring. Klappar man honom tittar han upp och viftar.
+- **Hunden på Amalienborg och Lulu** är samma lilla hund med ny kropp. Den darrar med svansen mellan benen när den är rädd.
+
+### Sant och påhittat
+- Lejonen i Addis Abebas djurpark härstammar från kejsarens egna, och hanarna är kända för sin mörka man som går ner över bröstet och buken. Det är så lejonen i tronsalen ser ut.
+- Eukalyptusen kom till Addis Abeba 1895 på kejsar Menelik II:s initiativ och präglar staden än. Falsk banan (enset) är en av Etiopiens viktigaste grödor.
+- Släpspännen bärs på vänster bröst. Förut satt de på höger sida på alla figurer med medaljer, och det är rättat.
+- Sköldarna, korsen och tronens utsmyckning är fritt gjorda efter etiopisk tradition, inte efter fotografier av den riktiga tronsalen.
+
+### Kontrollerat och inte kontrollerat
+- Nytt prov i `tests/check.cjs`: ”Harpsund, Addis Abeba och djuren · regnet, vinden och lejonen lever, och klickytorna står kvar”. 25 av 25 prov godkända. Provet är provat mot avsiktligt trasig kod på tre ställen (steglängd, gäspning, ringar i öst eka) och larmar varje gång.
+- Alla 51 scener laddade och ritade i en riktig webbläsare utan fel.
+- Samma klickytor nås med riktiga musklick före och efter i sju scener: Harpsund ute och inne, tronsalen, trädgården, palatsköket, villans hall och Amalienborg.
+- Ritanrop före och efter: Harpsund 580 → 577, tronsalen 956 → 1 174, trädgården 494 → 637, villans hall 633 → 664.
+- Inte kontrollerat: bildfrekvens på en riktig telefon. Tronsalen och trädgården ritar en fjärdedel fler delar än förut. Vinden i lövverken bygger på ett tillägg i grafikkortets program, och det är bara provat i en webbläsare på en dator.
+- Inte kontrollerat: gränsposten och epilogen har fått de nya träden på köpet. De ritas utan fel, men jag har bara sett en stillbild av vardera.
+- Ingen människa har spelat.
+
+### Kvar på ChatGPT:s lista
+Flygningarna till Köpenhamn och Bryssel, statsmännens kroppsspråk utöver hållningen, epilogen samt villans material och ljus.
