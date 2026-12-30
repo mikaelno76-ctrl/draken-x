@@ -572,6 +572,7 @@ window.Renderer = {
 
         const elapsed = this.clock.getElapsedTime();
         if (this.updateAtmosphere) this.updateAtmosphere(elapsed);
+        if (window.Gronska) window.Gronska.tick(elapsed);          // vinden i lövverken
         this._lastDt = Math.min(0.1, Math.max(0.001, elapsed - (this._prevElapsed !== undefined ? this._prevElapsed : elapsed - 0.016)));
         this._prevElapsed = elapsed;
         const gs = window.GameState;

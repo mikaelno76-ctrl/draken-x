@@ -313,6 +313,99 @@ check('Bergrummet och starten 04.15 · strålar, skuggor, replikstyrd tändning,
         assert.equal(PostFX.heat.amt,0,'värmedallret följer inte med till nästa scen');
     } finally { global.__FAST=fast; }
 });
+check('Ravinen, Phantom-planen och nattgatan · bara bilden är ny, väggarna står kvar och replikerna styr',()=>{
+    const fast=global.__FAST;
+    try {
+        // Katanga: det som planet kan slå i (väggar, golvbredd, kant) ska vara exakt som före ombyggnaden
+        const K=FlygKatanga, got=[];
+        for(const s of [300,1400,2260,3250,4300]) for(const side of [-1,1]) got.push([s,side,+K.wallAt(s,side,40).toFixed(3),+K.wallAt(s,side,120).toFixed(3),+K.halfW(s,side).toFixed(3),+K.rim(s).toFixed(3)].join(','));
+        assert.equal(got.join(' | '),'300,-1,92.018,109.368,76.773,138 | 300,1,84.612,97.647,66.696,138 | 1400,-1,87.606,105.275,71.509,138 | 1400,1,86.449,100.868,69.856,138 | 2260,-1,104.29,121.162,86.71,138 | 2260,1,97.344,115.907,81.453,138 | 3250,-1,81.27,95.855,62.746,138 | 3250,1,72.822,84.851,54.614,138 | 4300,-1,138.685,158.745,123.481,112.289 | 4300,1,133.737,147.696,113.816,112.289');
+        load('scene4_flyg_katanga');
+        assert(Engine.activeSceneObj.haze.length>=10,'disslöjor längs ravinen'); assert(Engine.activeSceneObj.flowTex,'strömfåror i floden'); assert(Engine.activeSceneObj.wash,'damm efter planet');
+
+        // Phantom-planen: de viker av först när Lasse har fått sitt glosord, och scenen väntar in det
+        global.__FAST=false;
+        load('scene4_fantomer');
+        let sc=Engine.activeSceneObj, ms=0; const run=(sec)=>{ const end=ms+sec*1000; for(;ms<end&&Engine.activeSceneObj===sc;ms+=1000/30) sc.update(1/30,ms); };
+        sc._pendingDone=null;
+        assert.equal(sc.ph.length,2); assert(sc.ph[0].userData.flames.length===4&&sc.ph[0].userData.beacon,'två motorer och antikollisionsljus');
+        run(2); assert(sc.ph[0].position.z>20&&sc.ph[0].position.y<-2,'de kommer bakifrån och underifrån');
+        run(8); assert(Math.abs(sc.ph[0].position.x+15.5)<2.2&&Math.abs(sc.ph[1].position.x-15.5)<2.2,'och lägger sig vid var sin vinge');
+        Object.assign(gs.subtitle,{active:true,speakerId:'amerikan',text:'Did you ask for homework help at Mach two?! The word is afterburner!'});
+        run(1.2); assert(sc.rock!==null,'amerikanen vickar på vingarna'); assert.equal(sc.T1,null);
+        Object.assign(gs.subtitle,{active:true,speakerId:'lasse',text:'Afterburner. Det ska jag skriva upp.'});
+        run(0.2); assert(sc.T1!==null,'nu viker de av'); const T1=sc.T1; assert.equal(sc._minTime(),T1+5);
+        gs.subtitle.active=false;
+        run(3.5); assert(sc.ph[0].position.x<-40&&sc.ph[1].position.x>40,'åt var sitt håll'); assert(Math.abs(sc.ph[0].rotation.z)>0.8,'i brant sväng');
+        assert(Number.isFinite(sc.ph[0].position.y)&&Number.isFinite(sc.ph[0].rotation.x));
+        global.__FAST=fast;
+
+        // Nattgatan: alla tre utomhusscenerna är våta, och klickytorna är kvar
+        const want={scene2_centrum:['centrum_bio','centrum_konditori','centrum_domkyrka','centrum_bil','korv_olle','centrum_exit_shell','centrum_exit_gate'],
+            scene2_shell:['shell_cheva','shell_bulten','shell_skylt','shell_verkstad_dorr','shell_exit_gate','shell_exit_centrum'],
+            scene2_gate:['rondell_lykta','overkonstapel_grym','vagvisare_shell']};
+        for(const id in want){ reset(); load(id); const o=Engine.activeSceneObj, ids=hots().map(h=>h.id);
+            assert(o.natt&&o.natt.lamps.length>=1,id+' ska ha blöt gata och lyktsken');
+            for(const h of want[id]) assert(ids.includes(h),id+': klickytan '+h+' ska finnas kvar');
+            o.update(1/30,1000); o.update(1/30,1033); }
+        // Bultens däckrök ryker bara medan han river runt rondellen
+        const g=Engine.activeSceneObj; assert.equal(g.smokeJets.length,3); assert(g.smokeJets.every(j=>!j.on));
+        g.chaseSequence.active=true; g.chaseSequence.timer=0; g.update(1/30,2000);
+        assert(g.smokeJets.every(j=>j.on),'rök under jakten');
+        for(let i=0;i<200&&g.chaseSequence.active;i++) g.update(1/30,2033+i*33);
+        g.update(1/30,9000); assert(g.smokeJets.every(j=>!j.on),'och ingen rök efteråt');
+    } finally { global.__FAST=fast; }
+});
+check('Harpsund, Addis Abeba och djuren · regnet, vinden och lejonen lever, och klickytorna står kvar',()=>{
+    const rnd=Math.random; let seed=7; Math.random=()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; };
+    try {
+        // Harpsund ute: regn, sjö och vind, och sysslorna syns i bilden
+        reset(); load('scene5_harpsund');
+        let o=Engine.activeSceneObj, fx=o.fx, ms=0; const run=(sec,sc=o)=>{ const end=ms+sec*1000; for(;ms<end;ms+=1000/30) sc.update(1/30,ms); };
+        assert(fx.regn&&fx.rings&&fx.puddles&&fx.rain,'regn, ringar på sjön och i pölarna');
+        assert.equal(Gronska.uniforms.uGWind.value,1.7,'det blåser på Harpsund');
+        for(const h of ['dorr','dagbok','pipa','barometer','applen','eka','brygga','aina_npc']) assert(hots().map(x=>x.id).includes(h),'klickytan '+h+' ska finnas kvar');
+        run(2); assert(fx.bilgeRings.on,'det regnar i ekan'); assert(!fx.smoke.on,'pipan är inte tänd');
+        const y0=fx.eka.position.y, r0=fx.eka.rotation.z; run(0.7); assert(fx.eka.position.y!==y0&&fx.eka.rotation.z!==r0,'ekan rör sig i förtöjningen');
+        use('eka'); use('pipa'); use('applen'); run(0.5);
+        assert(!fx.bilgeRings.on,'öst eka: inga ringar i slagvattnet'); assert(fx.smoke.on,'tänd pipa: röken driver');
+        assert.equal(fx.apples.filter(a=>!a.visible).length,6,'hälften av äpplena är plockade'); assert(fx.basketApples.every(a=>a.visible));
+        // samma sak efter omladdning: bilden följer flaggorna
+        load('scene5_harpsund'); o=Engine.activeSceneObj; fx=o.fx; run(0.2);
+        assert(!fx.bilge.visible&&fx.smoking&&fx.apples.filter(a=>!a.visible).length===6,'ekan, pipan och äpplena minns vad som är gjort');
+        // inne: det droppar från fönsterbrädan tills fönstret är stängt
+        reset(); load('scene5_harpsund_inne'); o=Engine.activeSceneObj; fx=o.fx; run(0.3);
+        assert(fx.sillDrips.mesh.visible,'det regnar in'); use('fonster'); run(0.3); assert(!fx.sillDrips.mesh.visible,'stängt fönster: slut på droppet');
+        assert.equal(Gronska.uniforms.uGWind.value,1,'vinden nollställs i nästa scen');
+
+        // Tronsalen: lejonen andas och ser sig omkring, och det vänstra gäspar när man klickar på det
+        reset(); load('scene4_addis'); o=Engine.activeSceneObj; fx=o.fx;
+        assert.equal(fx.lions.length,2); const L=fx.lions[0].userData, h0=L.head.rotation.y;
+        run(9); assert(L.head.rotation.y!==h0,'lejonet ser sig omkring'); assert(Math.abs(L.jaw.rotation.z)<0.1,'munnen är stängd');
+        for(const h of ['lejon0','lejon1','kejsare_npc','flagga','lulu','guldtelefon','hovm_npc']) assert(hots().map(x=>x.id).includes(h),'klickytan '+h+' ska finnas kvar');
+        look('lejon0'); run(1.4); assert(L.jaw.rotation.z<-0.4,'lejonet gäspar'); assert(L.eyes[0].scale.y<0.5,'och kniper ihop ögonen');
+        run(3); assert(Math.abs(L.jaw.rotation.z)<0.1,'sedan stänger det munnen igen');
+        const torso=[]; fx.kejsare.group.traverse(m=>{ if(m.isMesh&&m.geometry.index&&m.geometry.index.count===1188) torso.push(m); });
+        assert.equal(torso.length,1,'kejsaren bär mantel över axlarna');
+        // Trädgården: fontänen rinner
+        reset(); load('scene7_tradgard'); o=Engine.activeSceneObj; fx=o.fx; run(1);
+        assert.equal(fx.jets.length,9,'åtta strålar från skålen och en ur lejonets gap'); assert(fx.flowTex.offset.x<0,'vattnet rinner');
+        for(const h of ['fontan','in_igen','prinsessa_npc','hovm_tr']) assert(hots().map(x=>x.id).includes(h),'klickytan '+h+' ska finnas kvar');
+
+        // Sputnik: går i takt med sträckan, stannar mjukt, nosar eller tittar upp
+        const D=Djur, a=D.dachshund(null), st={x:-1.8,z:0,targetX:2.2,speed:0.95,direction:1,pauseTimer:0};
+        let t=0; const go=(sec)=>{ for(let i=0;i<sec*30;i++){ t+=1/30; D.walkDachshund(a,st,1/30,t); } };
+        go(0.1); assert(a.v<0.5,'han kommer upp i fart, han startar inte tvärt');
+        go(1.5); assert(st.x>-1.0&&a.v>0.8,'han travar mot målet'); assert(Math.abs(a.legs[0].rotation.z-a.legs[3].rotation.z)<1e-9&&Math.abs(a.legs[0].rotation.z+a.legs[1].rotation.z)<1e-9,'diagonal trav');
+        const p0=a.phase, x0=st.x; go(0.5); assert(Math.abs((a.phase-p0)-(st.x-x0)/0.13)<1e-6,'ett steg per tretton centimeter, oavsett fart');
+        go(6); assert(st.pauseTimer>0||a.v<0.9,'han har varit framme och stannat');
+        st.pauseTimer=3; a.sniff=1; go(1); assert(a.sniffK>0.8&&a.headGroup.position.y<0.36,'nosen i golvet'); assert(Math.abs(a.legs[0].rotation.z)<0.05,'och benen stilla');
+        a.sniff=0; go(1); assert(a.sniffK<0.1,'eller så tittar han upp');
+        // den lilla hunden darrar när den är rädd, och viftar annars
+        const d=D.dog(); d.userData.tick(1/30,1,{}); const wag=d.userData.tail.rotation.z; d.userData.tick(1/30,1.03,{tremble:true}); assert(d.userData.tail.rotation.z>wag+1,'svansen mellan benen');
+    } finally { Math.random=rnd; }
+});
+
 check('Prolog: fem bilder, osäker haveriorsak, hopp och sparning',()=>{
     for (const radio of [false,true]) {
         Renderer.radio=radio;
