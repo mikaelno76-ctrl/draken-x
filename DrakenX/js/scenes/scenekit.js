@@ -304,7 +304,8 @@
     // ------------------------------------------------------------------
     // Rekvisita
     // ------------------------------------------------------------------
-    function tree(parent, kind, x, z, h = 3, col) {
+    function tree(parent, kind, x, z, h = 3, col, opts) {
+        if (window.Gronska) return window.Gronska.tree(parent, kind, x, z, h, col, opts);     // lövverk som rör sig i vinden
         const g = new T.Group();
         if (kind === 'spruce') {
             cyl(g, 0.08 * h / 3, 0.13 * h / 3, h * 0.3, 0, h * 0.15, 0, mat(0x4a3220, 0.95), 7);
@@ -336,7 +337,8 @@
         return g;
     }
 
-    function bush(parent, x, z, s = 0.6, col = 0x2f6a30, flower) {
+    function bush(parent, x, z, s = 0.6, col = 0x2f6a30, flower, opts) {
+        if (window.Gronska) return window.Gronska.bush(parent, x, z, s, col, flower, opts);
         const g = new T.Group();
         ball(g, s, 0, s * 0.7, 0, mat(col, 0.95)).scale.set(1.2, 0.8, 1);
         ball(g, s * 0.7, s * 0.7, s * 0.55, 0.1, mat(col, 0.95));
@@ -615,6 +617,7 @@
                 if (def.dust === false || mode !== 'room') R.dustEnabled = false;
                 this.fx = {};
                 this.t = 0; this._t0 = null; this._pendingDone = null;
+                if (window.Gronska) window.Gronska.reset();      // varje scen börjar med stilla sommarvind
                 def.build.call(this, R, gs);
                 if (mode === 'room') R.spawnMainActors(def.conny !== false && !def.playAs);
                 if (def.playAs) {
