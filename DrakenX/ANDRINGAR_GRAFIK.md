@@ -246,7 +246,7 @@ ChatGPT: ”Mindre regelbundna klippformationer, realistisk vegetation, rinnande
 - **Vattnet rinner:** ljusa strömfåror driver nedströms ovanpå floden.
 - **Djup och damm:** tätare dis mot fjärran, tunna slöjor tvärs över dalen (de syns bara nerifrån ravinen) och damm som rivs upp efter planet när det går lågt.
 
-Sant och påhittat: miombo är den skog som faktiskt växer på Kundelungu, och den slår ut röd före regnen. Ravinens form är fortfarande påhittad.
+Sant och påhittat: miombo är den skog som täcker större delen av Katanga, och den slår ut i rött och guld några veckor före regnen. Ravinens form är fortfarande påhittad.
 
 ### Flygningen med Phantom-planen (`scene4_fantomer` i `js/scenes/scene4_cockpit.js`)
 ChatGPT: ”Molnen och Alperna ser förenklade ut. Mer detaljerade flygplansmodeller och trovärdigare rörelser.”
@@ -258,7 +258,7 @@ ChatGPT: ”Molnen och Alperna ser förenklade ut. Mer detaljerade flygplansmode
 - **Sex kamerabilder** växlar, bland annat över ryggen på en Phantom och rakt framifrån. Förut var det tre som stod stilla.
 - Scenen väntar in repliken ”Afterburner. Det ska jag skriva upp.” och får sedan fem sekunder till.
 
-Sant och påhittat: flottan fick sina första F4H-1 i slutet av 1960, och flygvapnet först 1963, så det är flottans färger som gäller. Mötet över Alperna är påhittat.
+Sant och påhittat: flottan fick sina första Phantom-plan den 30 december 1960, och flygvapnet sina först i november 1963, så det är flottans färger som gäller. Mötet över Alperna är påhittat.
 
 ### Linköping i natten (`js/scenes/nattgata.js`, ny fil)
 ChatGPT: ”Blöt asfalt, gatlyktornas speglingar, tidstypiska fasader, bilarnas kromdetaljer, avgaser och strålkastare.” Verktygen ligger i `window.Nattgata` och delas av Stora Torget, Shell-macken och SAAB-grinden.
