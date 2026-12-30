@@ -114,6 +114,7 @@
             room.add(moon);
 
             // Underlag: asfalt och betongplatta under taket
+            const N = this.natt = window.Nattgata.create(R, room);      // natten efter regnet: våt asfalt, speglingar, pölar
             const asph = new T.Mesh(new T.PlaneGeometry(40, 20), mat(0x1c2027, 0.5, 0.1));
             asph.rotation.x = -Math.PI / 2; asph.receiveShadow = true; asph.position.z = -2; room.add(asph);
             const slab = new T.Mesh(new T.PlaneGeometry(13.5, 5.6), mat(0x3b424b, 0.85));
@@ -274,10 +275,26 @@
             const arrow2 = sign(sg2, 'LINKÖPING C →\nSTORA TORGET', 1.6, 0.52, 0, 1.9, 0.04, { bg: '#1d4e89', fg: '#ffffff', font: 28 });
             sg2.position.set(-4.7, 0, 0.9); room.add(sg2);
             hot(arrow2, 'shell_exit_centrum', 'Vägen in till centrum', -4.7, 'front', 640);
+
+            // Natten efter regnet
+            N.wet(asph); N.wet(slab, 0.5);
+            [-3.2, 0, 3.2].forEach(x => { N.pool(x - 1.2, -1.4, 0xfff0c8, 2.4, 0.16); N.reflect(x - 1.2, 1.5, 0xfff0c8, { w: 1.5, len: 4.4, a: 0.3 }); });   // lysrören under taket
+            N.lamp(-4.75, 3.95, 0.6, 0xffd9a0, { len: 4.8 });
+            N.reflect(-6.1, -1.0, 0xffc72c, { w: 1.9, len: 6.4, a: 0.42 });                    // Shell-skylten
+            N.reflect(-2.9, 0.3, 0xffd98a, { w: 1.4, len: 3.2, a: 0.22 }); N.reflect(0.5, 0.3, 0xffe3a8, { w: 1.4, len: 3.2, a: 0.22 });   // kioskens fönster
+            [[2.6, 2.5, 1.7, 0.75, 0.2], [-4.2, 3.3, 1.3, 0.6, -0.3], [8.0, 2.8, 1.5, 0.7, 0.1], [-0.6, 4.1, 2.2, 0.7, 0], [-8.6, 1.6, 1.2, 0.55, 0.4], [5.6, 4.6, 1.0, 0.5, -0.2]].forEach(q => N.puddle(q[0], q[1], q[2], q[3], q[4]));
+            N.mist([[-9, 1.2, -6.5, 9], [6, 1.0, -7.5, 11], [12, 1.4, -5.5, 8]]);
+            if (this.fx.cheva) {
+                // Chevan står och går på tomgång: krom, tända lyktor och avgaser som hänger kvar i nattluften
+                N.chrome(this.fx.cheva); N.detail(this.fx.cheva, 'E 5757');
+                N.headlights(this.fx.cheva, { len: 7 });
+                N.exhaust(this.fx.cheva, { rate: 5, size: 0.28, grow: 1.5, life: 2.0, alpha: 0.3, back: 0.8 });
+            }
         },
         update(dt, t) {
             if (this.fx.canopyLights) this.fx.canopyLights.forEach((l, i) => { l.intensity = 1.0 + Math.sin(t * 40 + i * 2.1) * (Math.sin(t * 0.7 + i) > 0.985 ? 0.5 : 0.015); });
             if (this.fx.cheva) this.fx.cheva.position.y = Math.sin(t * 38) * 0.006; // tomgång
+            if (this.natt) this.natt.update(dt, t);
             if (this.fx.pinLight) { const k = Math.floor(t * 3) % 3; this.fx.pinLight.color.setHex([0xff5a8a, 0x5ac8ff, 0xffd24a][k]); this.fx.pinLight.intensity = 0.55 + 0.25 * Math.sin(t * 9); }
         },
         interact(c, id, verb, item) {
@@ -341,6 +358,7 @@
             moon.shadow.camera.left = -13; moon.shadow.camera.right = 13; moon.shadow.camera.top = 10; moon.shadow.camera.bottom = -8;
             room.add(moon);
 
+            const N = this.natt = window.Nattgata.create(R, room);      // natten efter regnet: våt kullersten, speglingar, pölar
             // Kullersten
             const cobble = canvasTexture(256, 256, (g, w, h) => {
                 g.fillStyle = '#4a4d52'; g.fillRect(0, 0, w, h);
@@ -375,21 +393,36 @@
             room.add(flood); room.add(flood.target);
             hot(dom.children[0], 'centrum_domkyrka', 'Linköpings domkyrka', 1.0, 'front', 600);
 
-            // Hus längs sidorna med upplysta fönster
-            const mkHouse = (x, z, w, h, col, floors, signText) => {
-                const g = new T.Group();
-                box(g, w, h, 3, 0, h / 2, 0, mat(col, 0.92));
-                box(g, w + 0.2, 0.3, 3.2, 0, h + 0.1, 0, mat(0x4a403a, 0.8));
+            // Hus längs sidorna: putsade stenhus från sekelskiftet, med sockel, gesimser, fönsteromfattningar,
+            // brutet plåttak, takkupor och skorstenar. Klockan är tre på natten, så de flesta fönster är mörka.
+            const mkHouse = (x, z, w, h, col, floors) => {
+                const g = new T.Group(), wall = mat(col, 0.92), trim = mat(new T.Color(col).lerp(new T.Color(0xf2ead8), 0.6).getHex(), 0.9), plinth = mat(new T.Color(col).multiplyScalar(0.55).getHex(), 0.95), tin = mat(0x2b3238, 0.55, 0.35);
+                const glass = new T.MeshStandardMaterial({ color: 0x0d1420, roughness: 0.1, metalness: 0.7, envMap: N.env, envMapIntensity: 1.3 });
+                box(g, w, h, 3, 0, h / 2, 0, wall);
+                box(g, w + 0.08, 0.6, 3.08, 0, 0.3, 0, plinth);                                    // sockel
+                box(g, w + 0.34, 0.24, 3.34, 0, h - 0.02, 0, trim);                                // takgesims
+                [-1, 1].forEach(sd => box(g, 0.3, h - 0.72, 0.08, sd * (w / 2 - 0.15), h / 2 + 0.24, 1.52, trim));   // hörnkedjor
+                box(g, w + 0.1, 1.0, 2.7, 0, h + 0.6, -0.1, tin); box(g, w - 0.6, 0.25, 2.0, 0, h + 1.2, -0.1, tin);  // brutet tak
                 const cols = Math.max(2, Math.floor(w / 1.6));
-                for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++)
-                    if (Math.random() > 0.35 || f === 0) windowLit(g, 0.7, 1.0, -w / 2 + (c + 0.5) * (w / cols), 1.8 + f * 2.0, 1.52, Math.random() > 0.5 ? 0xffd98a : 0xffeebd);
+                for (let c = 0; c < cols; c += 2) { const dx = -w / 2 + (c + 0.5) * (w / cols); box(g, 0.8, 0.8, 0.5, dx, h + 0.55, 1.15, tin); box(g, 0.5, 0.5, 0.04, dx, h + 0.55, 1.41, glass); }   // takkupor
+                [-0.3, 0.32].forEach(k => { box(g, 0.5, 1.3, 0.5, k * w, h + 1.6, -0.5, plinth); box(g, 0.6, 0.1, 0.6, k * w, h + 2.28, -0.5, tin); });   // skorstenar
+                for (let f = 0; f < floors; f++) {
+                    if (f > 0) box(g, w + 0.06, 0.1, 0.1, 0, 0.95 + f * 2.0, 1.52, trim);           // gördelgesims
+                    for (let c = 0; c < cols; c++) {
+                        const wx = -w / 2 + (c + 0.5) * (w / cols), wy = 1.8 + f * 2.0;
+                        box(g, 0.96, 0.08, 0.14, wx, wy - 0.56, 1.54, trim); box(g, 1.0, 0.12, 0.1, wx, wy + 0.6, 1.53, trim);   // fönsterbänk och överstycke
+                        if (Math.random() > 0.56 || f === 0) windowLit(g, 0.7, 1.0, wx, wy, 1.52, Math.random() > 0.5 ? 0xffd98a : 0xffeebd);
+                        else windowLit(g, 0.7, 1.0, wx, wy, 1.52).children[0].material = glass;     // släckt: rutan speglar torget
+                    }
+                }
                 g.position.set(x, 0, z);
                 room.add(g);
                 return g;
             };
             const left = mkHouse(-8.0, -7.5, 5.2, 7.2, 0xc7a67e, 3);
             const right = mkHouse(10.2, -7.0, 6.6, 6.4, 0x9fae9a, 3);
-            
+            mkHouse(-14.8, -8.8, 6.2, 8.6, 0xb98f7a, 4); mkHouse(17.4, -8.4, 6.4, 7.8, 0xc9b98a, 3);   // kvarteren fortsätter åt båda håll
+            void left; void right;
 
             // Bio med neonmarkis (vänster hus)
             const bio = new T.Group();
@@ -446,6 +479,7 @@
             // Parkerade bilar
             const volvo = makeCar({ body: 0x2f5b7a, top: 0xd9d4c4 }); volvo.position.set(-6.2, 0, -2.4); volvo.rotation.y = 0.08; volvo.scale.setScalar(0.85); room.add(volvo);
             const sedan = makeCar({ body: 0x8a2a2a, top: 0x8a2a2a }); sedan.position.set(5.9, 0, -1.9); sedan.rotation.y = Math.PI - 0.1; sedan.scale.setScalar(0.85); room.add(sedan);
+            N.chrome(volvo); N.detail(volvo, 'E 21961'); N.chrome(sedan); N.detail(sedan, 'E 30415');
             hot(volvo.children[0], 'centrum_bil', 'Parkerad Volvo (olåst, men bromsvätskan luktar)', -6.2, 'front', 625);
 
             // Cykelställ och cyklar
@@ -517,6 +551,8 @@
                 const sirenMesh = ball(room, 0.08, -4.6, 1.3, -2.9, glow(0x3a7bff));
                 this.fx.siren = siren; this.fx.sirenMesh = sirenMesh;
                 hot(pol.children[0], 'centrum_polisbil', 'Tomt polisfordon med blåljuset på', -4.6, 'front', 625);
+                N.chrome(pol); N.detail(pol, 'E 110'); N.headlights(pol, { len: 6 });
+                this.fx.sirenGlow = N.reflect(-4.6, -2.2, 0x3a7bff, { w: 2.2, len: 4.6, a: 0.5 });       // blåljuset i den våta stenen
             }
 
             // Utgångar: vägvisare
@@ -530,15 +566,27 @@
             const aR = sign(sgR, 'SAAB →\nGRINDEN', 1.4, 0.62, 0, 1.9, 0.04, { bg: '#1d4e89', fg: '#ffffff', font: 36 });
             sgR.position.set(7.6, 0, 0.8); room.add(sgR);
             hot(aR, 'centrum_exit_gate', 'Mot SAAB-grinden', 7.6, 'right', 640);
+
+            // Natten efter regnet
+            N.wet(ground);
+            [[-3.6, 0.2], [4.4, 0.0], [-6.8, -1.0], [7.6, -2.0]].forEach(([x, z], i) => N.lamp(x + 0.85, 4.15, z, 0xffd9a0, { len: i < 2 ? 5.6 : 4.4, a: i < 2 ? 0.34 : 0.26, flicker: i === 3 }));
+            this.fx.bioGlow = N.reflect(-5.6, -5.4, 0xff4d6a, { w: 3.2, len: 5.0, a: 0.42 });       // BIO-neonen
+            N.reflect(5.3, -5.6, 0xffcc88, { w: 2.8, len: 4.4, a: 0.4 });                           // konditoriets fönster
+            N.reflect(-1.6, -8.2, 0xffe6b0, { w: 3.4, len: 5.0, a: 0.2 });                          // den upplysta domkyrkan
+            [[-1.2, 2.6, 1.2, 0.42, 0.2], [3.4, 3.4, 0.9, 0.34, -0.3], [-8.4, 1.9, 0.8, 0.3, 0.1], [9.2, 2.4, 1.0, 0.36, 0.3], [1.4, -3.0, 0.9, 0.34, 0]].forEach(q => N.puddle(q[0], q[1], q[2], q[3], q[4]));
+            N.mist([[-11, 1.3, -6.6, 10], [8, 1.1, -8.2, 12], [0, 1.6, -9.4, 14]]);
         },
         update(dt, t) {
+            if (this.natt) this.natt.update(dt, t);
             if (this.fx.siren) {
                 const on = Math.sin(t * 9) > 0;
                 this.fx.siren.intensity = on ? 2.2 : 0.2;
                 this.fx.siren.color.set(on ? 0x3a7bff : 0xff3a3a);
                 this.fx.sirenMesh.material.color.set(on ? 0x3a7bff : 0xff3a3a);
+                if (this.fx.sirenGlow) { this.fx.sirenGlow.material.color.set(on ? 0x3a7bff : 0xff3a3a); this.fx.sirenGlow.material.opacity = on ? 0.55 : 0.25; }
             }
             if (this.fx.bioLight) this.fx.bioLight.intensity = 0.8 + (Math.sin(t * 17) > 0.6 ? 0.5 : 0);
+            if (this.fx.bioGlow) this.fx.bioGlow.material.opacity = 0.32 + (Math.sin(t * 17) > 0.6 ? 0.2 : 0);   // neonen flimrar också i gatan
             if (this.fx.water) this.fx.water.material.emissiveIntensity = 0.45 + Math.sin(t * 2.2) * 0.1;
             if (this.fx.steam) this.fx.steam.forEach((p, i) => { const k = (t * 0.35 + i / 3) % 1; p.position.y = 1.5 + k * 1.3; p.position.x = -1.55 + Math.sin(t + i) * 0.08; p.material.opacity = 0.35 * (1 - k); p.scale.setScalar(0.35 + k * 0.5); });
         },
@@ -574,7 +622,18 @@
                         ? [['korvgubbe', 'Sett? Han for förbi tre gånger efter en Cheva å skrek nåt om nittonhundrafemtiett års vägtrafikstadga. Sen parkera han där borta å sprang till fots.'], ['conny', 'Då ä han upptagen ett tag till. Bra.']]
                         : [['korvgubbe', 'Grym står väl vid SAAB-grinden som vanlit å väntar på raggare. Han har vaktat den där rondellen sen i somras.'], ['conny', 'Då får vi ge honom en raggare å jaga.']])],
                     ['Vi ska ingenting ha, tack.', about([['korvgubbe', 'Dä säjer alla. Sen kommer dom tillbaks klocka fyra.']])]
-                ]);
+                ].concat(window.Maskinservice && !Maskinservice.har(c.gs, 'korvolle') ? [
+                    // Conny tar upp beställningar åt Karins Maskinservice, även klockan tre på natten.
+                    ['(Conny:) ”Olle, dä susar i korvlåda di.”', () => {
+                        const nr = Maskinservice.skrivUpp(c.gs, 'korvolle');
+                        c.seq([['conny', 'Olle. Korvlåda di susar. Dä ä termostaten som står å tvekar. Morsan lagar sånt, Karins Maskinservice i källarn hos oss. Ska ja skriva upp dej?'],
+                               ['korvgubbe', 'Den har susat sen före kriget, pojk. Dä ä susandet som håller korven varm.'],
+                               ['conny', 'Ja skriver upp dej ändå. Nummer ' + nr + '. Om den tystnar vet du vart du ska gå.'],
+                               ['korvgubbe', 'Om den tystnar går ja i pension.'],
+                               ['lasse', 'Du har orderblocket med dig. Klockan tre på natten.'],
+                               ['conny', 'Fel sover inte, Lasse.']]);
+                    }]
+                ] : []));
                 return true;
             }
             return false;

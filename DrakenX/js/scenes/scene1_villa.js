@@ -56,6 +56,8 @@ window.Engine.registerScene('scene1_villa', {
         }
 
         // 4. Spawna Lasse och Conny
+        if (window.Villa1961) window.Villa1961.furnish(R, 'scene1_villa');
+
         R.spawnMainActors(true);
     },
 
@@ -398,6 +400,8 @@ window.Engine.registerScene('scene1_villa', {
         const gs = window.GameState;
         const V = window.VoiceEngine;
         const A = window.AudioEngine;
+
+        if (window.Villa1961 && window.Villa1961.handle(hotspotId, verb)) return true;
 
         // 1. Kolla först taxen Sputnik och 1961-rekvisitan
         if (window.Scene1Props && window.Scene1Props.handlePropInteraction(hotspotId, verb, selectedItem)) {

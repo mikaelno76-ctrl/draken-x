@@ -58,6 +58,354 @@ check('Alla 51 scener kan initieras',()=>{
         Engine.activeSceneObj.update?.(.016,1000);
     }
 });
+check('Villan är möblerad · jaktrum, musikrum, flyttade möbler och orörda pussel',()=>{
+    const errors=[], original=console.error, ids=()=>hots().map(x=>x.id), said=s=>Engine.log.some(l=>l.text.includes(s));
+    console.error=(...a)=>errors.push(a.join(' '));
+    try {
+        // Pusselsakerna står kvar, och varje rum har fått sina nya saker.
+        const rooms={
+            scene1_villa:['bakelittelefon','aga_radio','hall_hatthylla'],
+            villa_gastrum:['foraldrar_nattduksbord','sovrum_garderob','toalettbord_karin','brollopsfoto'],
+            villa_kok:['tant_karin_mamma','koks_klappgrot_skal','kok_kylskap','kok_bonad','kok_blastall'],
+            villa_matsal:['cado_barskap','gron_soffgrupp','matsal_bord','golvur_mora'],
+            villa_ovre_hall:['antikt_sybord_fack','rutig_lasfatolj','hall_familjefoton'],
+            villa_bad_uppe:['handfat_treo_spår','bad_badrockar','bad_vag'],
+            villa_tvrum:['klotfatolj_ballchair','tjock_tv_1961','piano_musikrum','dragspel','tramporgel'],
+            villa_mitt_sovrum:['facit_skrivmaskin','rod_vagghylla_ivar_lo','jakt_gevar','jakt_alg','jakt_tjader','cognac_laderfatolj'],
+            scene1_boyroom:['golv_grammofon','svensk_luta','pojkrum_modellplan','bordshockey'],
+            villa_krypin:['krypin_hobbybank','krypin_teleskop','krypin_koffert'],
+            villa_kallare_hall:['to_verkstad','gillestuga_dart','kund_apparater'],
+            villa_morkrum:['morkrum_forstoringsapparat','morkrum_tvattlina'],
+            villa_tvatt_pannrum:['kallare_kassaskap','konstruktorens_ritbord','teak_chefsskrivbord','pannrum_panna','pannrum_tvatt'],
+            villa_tagbana:['marklin_transformator','lokstall_vandskiva']
+        };
+        for(const [room,list] of Object.entries(rooms)){
+            reset(); Engine.loadScene(room,true);
+            for(const id of list) assert(ids().includes(id),id+' saknas i '+room);
+            assert.equal(Renderer.camera.near,.6,'Närplanet i '+room);
+        }
+        // De flyttade möblerna finns bara på sin nya plats.
+        reset(); Engine.loadScene('villa_tvrum',true);
+        assert(!ids().includes('cognac_laderfatolj') && !ids().includes('rutig_lasfatolj'));
+        Engine.loadScene('villa_matsal',true);
+        assert(!ids().includes('teak_chefsskrivbord'));
+        // Nästa scen utanför villan får tillbaka motorns vanliga närplan.
+        Engine.loadScene('scene2_gate',true);
+        assert.equal(Renderer.camera.near,.1);
+        assert.deepEqual(errors,[]);
+    } finally { console.error=original; }
+
+    // Bössorna får man titta på men inte röra. Conny blir kortare för varje försök.
+    reset(); load('villa_mitt_sovrum');
+    look('jakt_gevar'); assert(said('unionsupplösningen'));
+    take('jakt_gevar'); assert(said('Bössorna rör man ente'));
+    use('jakt_gevar'); assert(said('Händerna i fickorna'));
+    click('jakt_gevar','ÖPPNA'); assert.equal(Engine.log.at(-1).text,'Nä.');
+    assert(!gs.inventory.length);
+    look('cognac_laderfatolj'); assert(said('under älgen'));
+    look('facit_skrivmaskin'); assert(gs.getFlag('readFacitClue'));
+
+    // Musikrummet, kylskåpet och skrivbordet i källaren svarar på rätt verb.
+    reset(); load('villa_tvrum');
+    use('piano_musikrum'); assert(said('Gubben Noak'));
+    look('tramporgel'); assert(said('psalmbok'));
+    load('villa_kok');
+    look('kok_kylskap'); assert(!said('förgasare i en glasskål'));
+    click('kok_kylskap','ÖPPNA'); assert(said('förgasare i en glasskål'));
+    gs.setFlag('pannrumOpen',true); load('villa_tvatt_pannrum');
+    look('teak_chefsskrivbord'); assert(said('under almanackan'));
+});
+check('Connys orderblock · korvlådan, projektorn, kejsarens dammsugare och posten i epilogen',()=>{
+    const lines=[], keep=Engine.rememberLine, said=s=>lines.some(t=>t.includes(s));
+    Engine.rememberLine=function(who,text,clip){lines.push(text);return keep.call(this,who,text,clip);};
+    try {
+        // Fru Linds dammsugare var nummer sjutton. Första kunden under resan blir nummer arton.
+        load('scene2_centrum');
+        click('centrum_korvvagn','PRATA MED'); choose('susar i korvlåda');
+        assert(said('Nummer arton')); assert.equal(Maskinservice.nummer(gs,'korvolle'),'arton');
+        click('centrum_korvvagn','PRATA MED');
+        assert(!gs.interaction.activeDialogueTree.options.some(o=>o.text.includes('korvlåda')),'Olle ska bara skrivas upp en gång');
+        choose('ingenting ha');
+
+        // Belgrad: först skålar man, sen säljer man.
+        gs.setFlag('terrassIntro',true); load('scene6_terrass');
+        look('projektor'); assert(said('surrar ojämnt'));
+        use('projektor'); assert(said('Först skålar man. Sen säljer man.')); assert(!Maskinservice.har(gs,'tito'));
+        gs.setFlag('belgradToast',true);
+        use('projektor'); assert(said('Jag väntade på kyssen')); assert(said('nummer nitton'));
+        use('projektor'); assert(said('Nummer nitton. Stötsäkert'));
+
+        // Addis Abeba: beställningen tas upp i huvudspåret, efter grytan.
+        for(const f of ['addisIntro','addisGreeted','addisPhone','addisCooked']) gs.setFlag(f,true);
+        load('scene4_addis');
+        look('hovdammsugare'); assert(said('rätt tillfälle'));
+        use('bord'); assert(said('Jag regerade.')); assert(said('nummer tjugo')); assert(gs.getFlag('addisAte'));
+        look('hovdammsugare'); assert(said('Nummer tjugo. Morsan'));
+
+        // Epilogen: brevet till Harpsund, visitkortet och paketen.
+        gs.setFlag('visitkortRagnarok',true); lines.length=0;
+        load('scene8_epilog');
+        assert(said('Förlåt för flygplanet')); assert(said('Dammsugaren som tappar sugen'));
+        assert(said('filmprojektor från Belgrad') && said('kejserligt sigill') && said('dammsugare från Harpsund'));
+        assert(said('Dä va reklam, farsan.')); assert(gs.getFlag('spelKlart'));
+
+        // Utan en enda beställning blir Harpsund ensam kund, och ingen talar om visitkort.
+        reset(); lines.length=0;
+        load('scene8_epilog');
+        assert(said('förnämsta kund dittills')); assert(!said('Belgrad, förtullad')); assert(!said('reklam'));
+    } finally { Engine.rememberLine=keep; }
+});
+check('Figurerna · hela lemmar, eget kroppsspråk, fötter i golvet och orörda sittställningar',()=>{
+    // Figurernas småsaker styrs av slumpen. Här får slumpen ett fast frö, så att provet ger samma svar varje gång.
+    const slump=Math.random; let seed=7; Math.random=()=>(seed=seed*16807%2147483647)/2147483647;
+    try {
+    load('scene1_villa');
+    const C=Characters, T=THREE, M=C.MANNER;
+    const mk=(id,style)=>SceneKit.person(Renderer,id,style,0,0,0,0,1);
+    const cast={
+        lasse:Renderer.lasseActor, conny:Renderer.connyActor,
+        erlander:mk('erlander',{kind:'teen',portrait:'erlander',tie:0x7a1c22,heightScale:1.08}),
+        kennedy:mk('kennedy',{kind:'teen',portrait:'kennedy',tie:0x1a1a22,heightScale:1.08}),
+        tito:mk('tito',{kind:'teen',medals:3,epaulettes:true,tie:0x1a1a22,shoulderScale:1.22}),
+        kejsare:mk('kejsare',{kind:'teen',beard:'full',medals:3,epaulettes:true,sash:0x2a8a4a,tie:0x5a5234,heightScale:0.9}),
+        mamma:mk('mamma',{}), polis:mk('polis',{kind:'cop'}), merc1:mk('merc1',{kind:'merc'}),
+        prinsessen:mk('prinsessen',{kind:'woman',dress:'long',apron:false})
+    };
+    // Var och en har sitt eget sätt att vara
+    const want={lasse:'tankfull',conny:'kaxig',erlander:'farbror',kennedy:'president',tito:'marskalk',kejsare:'kejsare',mamma:'husmor',polis:'konstapel',merc1:'soldat',prinsessen:'dam'};
+    for(const id in want) assert.equal(cast[id].manner,M[want[id]],id+' ska ha sättet '+want[id]);
+    assert.equal(cast.prinsessen.legAmp,0.5,'lång klänning ger korta steg');
+
+    for(const id in cast){
+        const a=cast[id], skins=[], rigid=new Set();
+        a.group.traverse(o=>{ if(o.isSkinnedMesh) skins.push(o); else if(o.isMesh) rigid.add(o.material); });
+        // Två armar och två ben i ett stycke, vart och ett med sin konturhinna, bundna till skelett
+        assert.equal(skins.length,8,id+' ska ha fyra lemmar och fyra konturer');
+        for(const m of skins){
+            assert(m.skeleton&&m.skeleton.bones.length>=2,id+' saknar skelett');
+            assert.equal(m.material.skinning,true);
+            assert(!rigid.has(m.material),id+': ett böjligt material får inte delas med en stel yta');
+        }
+        for(const k of ['leftLeg','rightLeg','leftArm','rightArm']) assert(a[k].isBone,id+' '+k);
+        assert(a.leftLeg.userData.knee.isBone&&a.leftLeg.userData.foot&&a.leftArm.userData.elbow.isBone&&a.leftArm.userData.hand);
+        assert.equal(a.mouthCorners.length,2); assert.equal(a.eyebrows.length,2);
+        for(const k of ['group','lower','upperBody','torsoGroup','headGroup','mouthMesh','upperLip','lowerLip','hitbox','blob']) assert(a[k],id+' saknar '+k);
+    }
+
+    // Gång: det ben som bär kroppen står i golvet, och inget värde spårar ur
+    const finite=a=>{ a.group.traverse(o=>{ for(const v of [o.position.x,o.position.y,o.position.z,o.rotation.x,o.rotation.y,o.rotation.z]) assert(Number.isFinite(v),a.id+' fick ett ogiltigt värde'); }); };
+    const ankle=(a,leg)=>{ a.group.updateMatrixWorld(true); return leg.userData.foot.getWorldPosition(new T.Vector3()).y/a.group.scale.y; };
+    for(const id of ['lasse','kennedy','prinsessen','erlander']){
+        const a=cast[id]; a.pose=null; a.baseY=0; let lo=9, hi=-9, kneeMax=0;
+        for(let i=0;i<240;i++){
+            C.update(a,{t:10+i/60,dt:1/60,walking:true,speed:2.4,talking:false,faceYaw:0.65,lookDx:0});
+            if(i>60){ const y=Math.min(ankle(a,a.leftLeg),ankle(a,a.rightLeg)); lo=Math.min(lo,y); hi=Math.max(hi,y); kneeMax=Math.max(kneeMax,a.leftLeg.userData.knee.rotation.x); }
+        }
+        finite(a);
+        assert(lo>0.05&&hi<0.15,id+': stödfoten ska stå i golvet, låg '+lo.toFixed(3)+'–'+hi.toFixed(3));
+        assert(kneeMax>(id==='prinsessen'?0.3:0.7),id+' ska böja knät i steget');
+    }
+
+    // Vila: Conny hänger på ena benet med tummarna i fickorna, Erlander har händerna på ryggen, kejsaren står stilla
+    const rest=(a,n=600,extra={})=>{ a.pose=null; for(let i=0;i<n;i++) C.update(a,Object.assign({t:50+i/60,dt:1/60,walking:false,speed:0,talking:false,faceYaw:0,lookDx:0},extra)); finite(a); };
+    // (ett viktskifte var, sedan stilla, så att mätningen inte hamnar mitt i ett byte av ben)
+    for(const id in cast){ const an=cast[id].anim; an.act=0; an.nextAct=1e9; an.nextShift=0; rest(cast[id],1); an.nextShift=1e9; rest(cast[id]); }
+    assert(Math.abs(cast.conny.rig.position.x)>0.012,'Conny ska vila på ena benet');
+    assert(Math.abs(cast.kejsare.rig.position.x)<0.004,'kejsaren står rakt');
+    assert(cast.erlander.leftArm.userData.elbow.rotation.x<-0.4&&cast.erlander.leftArm.rotation.x>0.2,'Erlander har händerna på ryggen');
+    assert(cast.conny.leftArm.userData.elbow.rotation.x<-0.5,'Conny har armbågarna böjda');
+    assert(Math.abs(cast.lasse.leftArm.userData.elbow.rotation.x)<0.35,'Lasses armar hänger');
+    // Presidenten har sin egen högra hand i fickan (figurens högra är vänster i bild)
+    assert(cast.kennedy.leftArm.userData.elbow.rotation.x<-0.5&&cast.kennedy.rightArm.userData.elbow.rotation.x>-0.35);
+
+    // Småsaker i vila: Lasse för handen mot hakan och släpper ner den igen, Conny drar handen genom luggen
+    cast.lasse.anim.nextAct=0; rest(cast.lasse,120);
+    assert(cast.lasse.leftArm.userData.elbow.rotation.x<-1.5,'Lasse ska ta sig om hakan');
+    cast.lasse.anim.nextAct=1e9; rest(cast.lasse,420);
+    assert(Math.abs(cast.lasse.leftArm.userData.elbow.rotation.x)<0.35,'och släppa ner handen igen');
+    cast.conny.anim.nextAct=0; rest(cast.conny,60);
+    assert(cast.conny.leftArm.rotation.x<-1.5,'Conny ska lyfta handen till luggen');
+    cast.conny.anim.nextAct=1e9; rest(cast.conny,300);
+    assert(cast.conny.leftArm.rotation.x>0,'och ta ner den igen');
+
+    // Tal: utrop lyfter ögonbrynen, och marskalken slår ut med båda armarna
+    const browY=a=>a.eyebrows[0].position.y;
+    const calm=browY(cast.conny);
+    rest(cast.conny,120,{talking:true,text:'Dä fixar morsan på en kvart!'});
+    assert(browY(cast.conny)>calm+0.008,'utrop ska synas i ögonbrynen');
+    rest(cast.tito,120,{talking:true,text:'Kypare!'});
+    assert(cast.tito.leftArm.rotation.x<-0.15&&cast.tito.rightArm.rotation.x<-0.15,'marskalken talar med båda armarna');
+    rest(cast.kennedy,120,{talking:true,text:'Ask not.'});
+    assert(cast.kennedy.leftArm.userData.elbow.rotation.x<-0.5,'handen stannar i fickan när den andra armen talar');
+
+    // Sittande och knästående ställningar från scenerna styr fortfarande benen exakt
+    const SIT={thigh:-1.5,knee:1.5,arm:-0.35,elbow:-0.9};
+    const k=cast.kejsare; k.pose=SIT;
+    for(let i=0;i<200;i++) C.update(k,{t:80+i/60,dt:1/60,walking:false,speed:0,talking:false,faceYaw:0,lookDx:0});
+    assert.equal(k.leftLeg.rotation.x,-1.5); assert.equal(k.rightLeg.userData.knee.rotation.x,1.5);
+    assert(Math.abs(k.leftArm.rotation.x+0.35)<0.03&&Math.abs(k.leftArm.userData.elbow.rotation.x+0.9)<0.03,'sittande armar följer ställningen');
+    assert.equal(k.leftLeg.userData.foot.rotation.x,0); assert.equal(k.rig.position.x,0);
+    k.pose={thigh:0.15,knee:1.75,lean:0.95,arm:-1.25,elbow:-0.5,head:0.2,y:-0.5}; k.baseY=0;
+    for(let i=0;i<200;i++) C.update(k,{t:90+i/60,dt:1/60,walking:false,speed:0,talking:false,faceYaw:0,lookDx:0});
+    assert.equal(k.group.position.y,-0.5); assert.equal(k.upperBody.rotation.x,0.95);
+
+    // Nästa scen ska kunna laddas och skeletten städas undan
+    load('scene5_ovala'); assert.equal(Renderer.lasseActor.manner,M.president);
+    load('scene4_addis');
+    } finally { Math.random=slump; }
+});
+check('Bergrummet och starten 04.15 · strålar, skuggor, replikstyrd tändning, fria vingspetsar och lyft',()=>{
+    const fast=global.__FAST; global.__FAST=false;
+    try {
+        // Bergrummet: gryningens strålar syns först när portarna öppnas, och då är det gryningen som kastar skuggorna
+        load('scene3_hangar');
+        let H=Engine.activeSceneObj.H;
+        assert.equal(H.rigs.length,12,'tolv lampor som kan pendla');
+        assert(!H.shafts.group.visible,'inga strålar genom stängda portar');
+        assert(H.key.castShadow&&!H.dawn.castShadow);
+        const ids=hots().map(h=>h.id);
+        for(const id of ['hangar_hide','hangar_tools','hangar_balder','hangar_balder_dial','hangar_breaker','hangar_panel','hangar_fuel','hangar_cockpit','hangar_schematics','hangar_huvudstrom','hangar_sakring','hangar_exit','hangar_portar','hangar_draken'])
+            assert(ids.includes(id),'klickytan '+id+' ska finnas kvar');
+        gs.setFlag('hangarDoorsOpen',true); load('scene3_hangar'); H=Engine.activeSceneObj.H;
+        tick(5);
+        assert(H.shafts.group.visible,'strålar genom öppna portar');
+        assert(H.dawn.castShadow&&!H.key.castShadow,'gryningen kastar skuggorna när portarna står öppna');
+
+        // Starten: bilderna väntar in repliken. Ingen tändning förrän Conny har sagt sitt.
+        const start=()=>{ load('scene3_start'); const sc=Engine.activeSceneObj; let ms=0;
+            return {sc, run(sec,each){ const end=ms+sec*1000; for(;ms<end&&Engine.activeSceneObj===sc;ms+=1000/30){ sc.update(1/30,ms); if(each) each(); } }, get t(){return ms/1000;}}; };
+        let S=start(), sc=S.sc; sc._pendingDone=null;
+        Object.assign(gs.subtitle,{active:true,speakerId:'conny',text:'Då rör vi den.'});
+        S.run(12); assert.equal(sc.T0,null,'tändningen väntar på berättaren');
+        assert.equal(sc._minTime(),1e9);
+        Object.assign(gs.subtitle,{active:true,speakerId:'berattare',text:'Klockan fyra och femton dånade Tors Vrede ut i gryningen. I en villa i Linköping ringde en väckarklocka, dovt och kladdigt, utan att någon hörde den.'});
+        S.run(0.1); assert(sc.T0>11.9&&sc.T0<12.2,'tändning när berättaren säger fyra och femton');
+        gs.subtitle.active=false;
+
+        // Utan röst är replikerna slut direkt: då tänder motorn efter de första bilderna, aldrig före 6,5 sekunder
+        S=start(); sc=S.sc; H=sc.H;
+        assert(sc._pendingDone,'sekvensen ska vänta på bilderna');
+        const x0=H.jet.position.x, z0=H.jet.position.z;
+        S.run(6.4); assert.equal(sc.T0,null);
+        S.run(0.2); assert(sc.T0>=6.5&&sc.T0<6.7);
+        const T0=sc.T0;
+        S.run(T0+1.3-S.t); assert.equal(PostFX.heat.amt>0,true,'värmedaller redan när motorn går');
+        assert(!sc.plume.group.children[0].visible,'ingen låga före tändningen');
+        S.run(1.0); assert(sc.plume.group.children[0].visible,'efterbrännkammaren har tänt');
+        assert(Math.abs(H.jet.position.x-x0)<0.01&&Math.abs(H.jet.position.z-z0)<0.01,'bromsarna håller tills lågan står');
+
+        // Rullningen: båda vingspetsarna ska gå fria från portstolparna (öppningen är 1,05–14,95)
+        const RX=Math.SQRT1_2, tips=()=>[[H.jet.position.x-4.7*RX,H.jet.position.z-4.7*RX],[H.jet.position.x+4.7*RX,H.jet.position.z+4.7*RX]];
+        let prev=tips(); const cross=[null,null];
+        S.run(T0+10-S.t,()=>{ const now=tips(); now.forEach((p,i)=>{ if(cross[i]===null&&prev[i][1]>-14&&p[1]<=-14){ const k=(prev[i][1]+14)/(prev[i][1]-p[1]); cross[i]=prev[i][0]+(p[0]-prev[i][0])*k; } }); prev=now; });
+        assert(cross[0]!==null&&cross[1]!==null,'planet ska ha rullat ut genom porten');
+        assert(cross[0]>1.12,'vänster vingspets tar i stolpen: '+cross[0].toFixed(2));
+        assert(cross[1]<14.88,'höger vingspets tar i stolpen: '+cross[1].toFixed(2));
+
+        // Lyftet: i luften med stället infällt, och scenen slutar först när bilderna är klara
+        S.run(T0+15.5-S.t);
+        assert(H.jet.position.y>12,'Tors Vrede ska ha lyft'); assert(H.jet.rotation.x<-0.2,'med nosen upp');
+        assert(!H.jet.userData.gear.visible,'och stället infällt');
+        at('scene3_start');
+        assert.equal(sc._minTime(),T0+16.4);
+        S.run(1.2); flush();
+        at('scene5_flyg_kobenhavn');
+        assert.equal(PostFX.heat.amt,0,'värmedallret följer inte med till nästa scen');
+    } finally { global.__FAST=fast; }
+});
+check('Ravinen, Phantom-planen och nattgatan · bara bilden är ny, väggarna står kvar och replikerna styr',()=>{
+    const fast=global.__FAST;
+    try {
+        // Katanga: det som planet kan slå i (väggar, golvbredd, kant) ska vara exakt som före ombyggnaden
+        const K=FlygKatanga, got=[];
+        for(const s of [300,1400,2260,3250,4300]) for(const side of [-1,1]) got.push([s,side,+K.wallAt(s,side,40).toFixed(3),+K.wallAt(s,side,120).toFixed(3),+K.halfW(s,side).toFixed(3),+K.rim(s).toFixed(3)].join(','));
+        assert.equal(got.join(' | '),'300,-1,92.018,109.368,76.773,138 | 300,1,84.612,97.647,66.696,138 | 1400,-1,87.606,105.275,71.509,138 | 1400,1,86.449,100.868,69.856,138 | 2260,-1,104.29,121.162,86.71,138 | 2260,1,97.344,115.907,81.453,138 | 3250,-1,81.27,95.855,62.746,138 | 3250,1,72.822,84.851,54.614,138 | 4300,-1,138.685,158.745,123.481,112.289 | 4300,1,133.737,147.696,113.816,112.289');
+        load('scene4_flyg_katanga');
+        assert(Engine.activeSceneObj.haze.length>=10,'disslöjor längs ravinen'); assert(Engine.activeSceneObj.flowTex,'strömfåror i floden'); assert(Engine.activeSceneObj.wash,'damm efter planet');
+
+        // Phantom-planen: de viker av först när Lasse har fått sitt glosord, och scenen väntar in det
+        global.__FAST=false;
+        load('scene4_fantomer');
+        let sc=Engine.activeSceneObj, ms=0; const run=(sec)=>{ const end=ms+sec*1000; for(;ms<end&&Engine.activeSceneObj===sc;ms+=1000/30) sc.update(1/30,ms); };
+        sc._pendingDone=null;
+        assert.equal(sc.ph.length,2); assert(sc.ph[0].userData.flames.length===4&&sc.ph[0].userData.beacon,'två motorer och antikollisionsljus');
+        run(2); assert(sc.ph[0].position.z>20&&sc.ph[0].position.y<-2,'de kommer bakifrån och underifrån');
+        run(8); assert(Math.abs(sc.ph[0].position.x+15.5)<2.2&&Math.abs(sc.ph[1].position.x-15.5)<2.2,'och lägger sig vid var sin vinge');
+        Object.assign(gs.subtitle,{active:true,speakerId:'amerikan',text:'Did you ask for homework help at Mach two?! The word is afterburner!'});
+        run(1.2); assert(sc.rock!==null,'amerikanen vickar på vingarna'); assert.equal(sc.T1,null);
+        Object.assign(gs.subtitle,{active:true,speakerId:'lasse',text:'Afterburner. Det ska jag skriva upp.'});
+        run(0.2); assert(sc.T1!==null,'nu viker de av'); const T1=sc.T1; assert.equal(sc._minTime(),T1+5);
+        gs.subtitle.active=false;
+        run(3.5); assert(sc.ph[0].position.x<-40&&sc.ph[1].position.x>40,'åt var sitt håll'); assert(Math.abs(sc.ph[0].rotation.z)>0.8,'i brant sväng');
+        assert(Number.isFinite(sc.ph[0].position.y)&&Number.isFinite(sc.ph[0].rotation.x));
+        global.__FAST=fast;
+
+        // Nattgatan: alla tre utomhusscenerna är våta, och klickytorna är kvar
+        const want={scene2_centrum:['centrum_bio','centrum_konditori','centrum_domkyrka','centrum_bil','korv_olle','centrum_exit_shell','centrum_exit_gate'],
+            scene2_shell:['shell_cheva','shell_bulten','shell_skylt','shell_verkstad_dorr','shell_exit_gate','shell_exit_centrum'],
+            scene2_gate:['rondell_lykta','overkonstapel_grym','vagvisare_shell']};
+        for(const id in want){ reset(); load(id); const o=Engine.activeSceneObj, ids=hots().map(h=>h.id);
+            assert(o.natt&&o.natt.lamps.length>=1,id+' ska ha blöt gata och lyktsken');
+            for(const h of want[id]) assert(ids.includes(h),id+': klickytan '+h+' ska finnas kvar');
+            o.update(1/30,1000); o.update(1/30,1033); }
+        // Bultens däckrök ryker bara medan han river runt rondellen
+        const g=Engine.activeSceneObj; assert.equal(g.smokeJets.length,3); assert(g.smokeJets.every(j=>!j.on));
+        g.chaseSequence.active=true; g.chaseSequence.timer=0; g.update(1/30,2000);
+        assert(g.smokeJets.every(j=>j.on),'rök under jakten');
+        for(let i=0;i<200&&g.chaseSequence.active;i++) g.update(1/30,2033+i*33);
+        g.update(1/30,9000); assert(g.smokeJets.every(j=>!j.on),'och ingen rök efteråt');
+    } finally { global.__FAST=fast; }
+});
+check('Harpsund, Addis Abeba och djuren · regnet, vinden och lejonen lever, och klickytorna står kvar',()=>{
+    const rnd=Math.random; let seed=7; Math.random=()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; };
+    try {
+        // Harpsund ute: regn, sjö och vind, och sysslorna syns i bilden
+        reset(); load('scene5_harpsund');
+        let o=Engine.activeSceneObj, fx=o.fx, ms=0; const run=(sec,sc=o)=>{ const end=ms+sec*1000; for(;ms<end;ms+=1000/30) sc.update(1/30,ms); };
+        assert(fx.regn&&fx.rings&&fx.puddles&&fx.rain,'regn, ringar på sjön och i pölarna');
+        assert.equal(Gronska.uniforms.uGWind.value,1.7,'det blåser på Harpsund');
+        for(const h of ['dorr','dagbok','pipa','barometer','applen','eka','brygga','aina_npc']) assert(hots().map(x=>x.id).includes(h),'klickytan '+h+' ska finnas kvar');
+        run(2); assert(fx.bilgeRings.on,'det regnar i ekan'); assert(!fx.smoke.on,'pipan är inte tänd');
+        const y0=fx.eka.position.y, r0=fx.eka.rotation.z; run(0.7); assert(fx.eka.position.y!==y0&&fx.eka.rotation.z!==r0,'ekan rör sig i förtöjningen');
+        use('eka'); use('pipa'); use('applen'); run(0.5);
+        assert(!fx.bilgeRings.on,'öst eka: inga ringar i slagvattnet'); assert(fx.smoke.on,'tänd pipa: röken driver');
+        assert.equal(fx.apples.filter(a=>!a.visible).length,6,'hälften av äpplena är plockade'); assert(fx.basketApples.every(a=>a.visible));
+        // samma sak efter omladdning: bilden följer flaggorna
+        load('scene5_harpsund'); o=Engine.activeSceneObj; fx=o.fx; run(0.2);
+        assert(!fx.bilge.visible&&fx.smoking&&fx.apples.filter(a=>!a.visible).length===6,'ekan, pipan och äpplena minns vad som är gjort');
+        // inne: det droppar från fönsterbrädan tills fönstret är stängt
+        reset(); load('scene5_harpsund_inne'); o=Engine.activeSceneObj; fx=o.fx; run(0.3);
+        assert(fx.sillDrips.mesh.visible,'det regnar in'); use('fonster'); run(0.3); assert(!fx.sillDrips.mesh.visible,'stängt fönster: slut på droppet');
+        assert.equal(Gronska.uniforms.uGWind.value,1,'vinden nollställs i nästa scen');
+
+        // Tronsalen: lejonen andas och ser sig omkring, och det vänstra gäspar när man klickar på det
+        reset(); load('scene4_addis'); o=Engine.activeSceneObj; fx=o.fx;
+        assert.equal(fx.lions.length,2); const L=fx.lions[0].userData, h0=L.head.rotation.y;
+        run(9); assert(L.head.rotation.y!==h0,'lejonet ser sig omkring'); assert(Math.abs(L.jaw.rotation.z)<0.1,'munnen är stängd');
+        for(const h of ['lejon0','lejon1','kejsare_npc','flagga','lulu','guldtelefon','hovm_npc']) assert(hots().map(x=>x.id).includes(h),'klickytan '+h+' ska finnas kvar');
+        look('lejon0'); run(1.4); assert(L.jaw.rotation.z<-0.4,'lejonet gäspar'); assert(L.eyes[0].scale.y<0.5,'och kniper ihop ögonen');
+        run(3); assert(Math.abs(L.jaw.rotation.z)<0.1,'sedan stänger det munnen igen');
+        const torso=[]; fx.kejsare.group.traverse(m=>{ if(m.isMesh&&m.geometry.index&&m.geometry.index.count===1188) torso.push(m); });
+        assert.equal(torso.length,1,'kejsaren bär mantel över axlarna');
+        // Trädgården: fontänen rinner
+        reset(); load('scene7_tradgard'); o=Engine.activeSceneObj; fx=o.fx; run(1);
+        assert.equal(fx.jets.length,9,'åtta strålar från skålen och en ur lejonets gap'); assert(fx.flowTex.offset.x<0,'vattnet rinner');
+        for(const h of ['fontan','in_igen','prinsessa_npc','hovm_tr']) assert(hots().map(x=>x.id).includes(h),'klickytan '+h+' ska finnas kvar');
+
+        // Sputnik: går i takt med sträckan, stannar mjukt, nosar eller tittar upp
+        const D=Djur, a=D.dachshund(null), st={x:-1.8,z:0,targetX:2.2,speed:0.95,direction:1,pauseTimer:0};
+        let t=0; const go=(sec)=>{ for(let i=0;i<sec*30;i++){ t+=1/30; D.walkDachshund(a,st,1/30,t); } };
+        go(0.1); assert(a.v<0.5,'han kommer upp i fart, han startar inte tvärt');
+        go(1.5); assert(st.x>-1.0&&a.v>0.8,'han travar mot målet'); assert(Math.abs(a.legs[0].rotation.z-a.legs[3].rotation.z)<1e-9&&Math.abs(a.legs[0].rotation.z+a.legs[1].rotation.z)<1e-9,'diagonal trav');
+        const p0=a.phase, x0=st.x; go(0.5); assert(Math.abs((a.phase-p0)-(st.x-x0)/0.13)<1e-6,'ett steg per tretton centimeter, oavsett fart');
+        go(6); assert(st.pauseTimer>0||a.v<0.9,'han har varit framme och stannat');
+        st.pauseTimer=3; a.sniff=1; go(1); assert(a.sniffK>0.8&&a.headGroup.position.y<0.36,'nosen i golvet'); assert(Math.abs(a.legs[0].rotation.z)<0.05,'och benen stilla');
+        a.sniff=0; go(1); assert(a.sniffK<0.1,'eller så tittar han upp');
+        // den lilla hunden darrar när den är rädd, och viftar annars
+        const d=D.dog(); d.userData.tick(1/30,1,{}); const wag=d.userData.tail.rotation.z; d.userData.tick(1/30,1.03,{tremble:true}); assert(d.userData.tail.rotation.z>wag+1,'svansen mellan benen');
+    } finally { Math.random=rnd; }
+});
+
 check('Prolog: fem bilder, osäker haveriorsak, hopp och sparning',()=>{
     for (const radio of [false,true]) {
         Renderer.radio=radio;
