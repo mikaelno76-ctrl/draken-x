@@ -54,6 +54,16 @@
         return new T.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 1.6, vertexColors: true, roughness: 0.96, metalness: 0 });
     }
 
+    // Det som bara syns (kollisionen räknas på wallAt/rim/halfW ovan och är orörd):
+    /** Lagerföljden bugtar och förskjuts längs ravinen, så att banden i klippan inte ligger som linjaler. */
+    const dipAt = (s, side) => N1(s * 0.0032, side * 5.3) * 26 + N1(s * 0.0105, side * 2.1 + 7) * 9 + Math.round(N2(s * 0.0016, side * 3.7) * 1.6) * 11;
+    /** Mesor och klackar uppe på högslätten, en bit in från kanten. Själva kanten ligger kvar på radarhöjden. */
+    const MESA_Q = [[0, 0], [10, 0], [26, 0.12], [60, 0.75], [120, 1], [210, 0]];
+    const mesaAt = (s, side, q) => { let i = 0; while (i < MESA_Q.length - 2 && q > MESA_Q[i + 1][0]) i++; const a = MESA_Q[i], b = MESA_Q[i + 1], w = a[1] + (b[1] - a[1]) * cl((q - a[0]) / (b[0] - a[0]), 0, 1); return Math.max(0, N1(s * 0.0021 + side * 31, 4.2) - 0.05) * 80 * (rim(s) / H) * w; };
+    const plateY = (s, side, q) => { const h = rim(s), d = wallAt(s, side, h) + q; return h + N1(s * 0.008 + d * 0.004, d * 0.011) * 5 * Math.min(1, q / 30) + q * 0.02 * (h / H) + mesaAt(s, side, q); };
+    const riverC = (s) => Math.sin(s * 0.011) * 13 + Math.sin(s * 0.027) * 6 - Math.pow(Math.max(0, s - MOUTH + 260), 1.45) * 0.055;
+    const riverW = (s) => 8 + N1(s * 0.01, 50) * 3 + 14 * Math.exp(-Math.pow((s - 2250) / 60, 2));
+
     function buildRavine(sc, R) {
         const room = R.roomGroup, ST = 12, n = Math.floor((MOUTH + 420) / ST), r = rng(5);
         // Profil: golv, rasbrant, klippa med avsatser, kant, högslätt
@@ -67,9 +77,18 @@
                 for (let j = 0; j < P; j++) {
                     let d, y, c;
                     if (j === 0) { d = 0; y = 0.4 + N1(s * 0.03, 3) * 0.6; c = sand; }
-                    else if (j < ys.length) { y = ys[j] * h; d = wallAt(s, side, y) + (j > 3 ? N1(s * 0.055, j * 1.7 + side * 13) * 2.2 : 0); c = new T.Color().copy(dark).lerp(light, 0.25 + ys[j] * 0.75); if (j === 1) { d -= 14; y = 0.6 + N1(s * 0.05, side) * 0.8; c = green; } }
-                    else { const q = plate[j - ys.length + 1] || 210; d = wallAt(s, side, h) + q; y = h + N1(s * 0.008 + d * 0.004, d * 0.011) * 5 * Math.min(1, q / 30) + q * 0.02 * (h / H); c = new T.Color(0xb8925a).lerp(green, 0.5 + N1(s * 0.012, d * 0.02) * 0.5); }
-                    const w = world(s, side * d, Math.max(y, 0)); pos.push(w[0], w[1], w[2]); uv.push(s / 90, j < ys.length ? y / 74 : (h + (d - wallAt(s, side, h)) * 0.2) / 74); col.push(c.r, c.g, c.b); uv2.push(w[0] / 90, w[2] / 90);
+                    else if (j < ys.length) {
+                        y = ys[j] * h; d = wallAt(s, side, y) + (j > 3 ? N1(s * 0.055, j * 1.7 + side * 13) * 2.2 : 0);
+                        // övre halvan av väggen (ovanför flyghöjden): nischer som bryter den raka kanten
+                        if (ys[j] > 0.5) d += Math.max(-2, N1(s * 0.016, side * 23 + 40) * 9) * smooth(0.5, 0.95, ys[j]);
+                        c = new T.Color().copy(dark).lerp(light, 0.25 + ys[j] * 0.75);
+                        c.multiplyScalar(0.8 + 0.34 * N1(s * 0.0055 + side * 9, y * 0.018));                       // ljusare och mörkare partier
+                        const st = N2(s * 0.085, side * 17); if (st > 0.5 && ys[j] > 0.25) c.multiplyScalar(1 - (st - 0.5) * 0.9 * ys[j]);   // mörka rinnmärken från kanten
+                        if (j === 1) { d -= 14; y = 0.6 + N1(s * 0.05, side) * 0.8; c = green; }
+                    }
+                    else { const q = plate[j - ys.length + 1] || 210; d = wallAt(s, side, h) + q; y = plateY(s, side, q); c = new T.Color(0xb8925a).lerp(green, 0.5 + N1(s * 0.012, d * 0.02) * 0.5); const mz = mesaAt(s, side, q); if (mz > 5) c.lerp(new T.Color().copy(dark).lerp(light, 0.8), Math.min(1, mz / 22)); }
+                    const dip = dipAt(s, side);
+                    const w = world(s, side * d, Math.max(y, 0)); pos.push(w[0], w[1], w[2]); uv.push(s / 90, j < ys.length ? (y + dip) / 74 : (y + dip + (d - wallAt(s, side, h)) * 0.2) / 74); col.push(c.r, c.g, c.b); uv2.push(w[0] / 90, w[2] / 90);
                 }
             }
             for (let i = 0; i < n; i++) for (let j = 0; j < P - 1; j++) { const a = base + i * P + j, b = a + 1, c = a + P, d = c + 1, idx = j < 1 || j >= ys.length - 1 ? idx2 : IDX; if (side > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
@@ -87,7 +106,14 @@
         const [px, , pz] = world(FIELD + 1500, 0), plain = new T.Mesh(new T.PlaneGeometry(9000, 9000), new T.MeshStandardMaterial({ map: (() => { const t = gt.clone(); t.needsUpdate = true; t.repeat.set(75, 75); return t; })(), color: 0xc08a5a, roughness: 0.98 })); plain.rotation.x = -Math.PI / 2; plain.position.set(px, -0.5, pz); plain.receiveShadow = true; plain.userData.noContact = true; room.add(plain);
         // floden på botten
         const rp = [], ri = []; let k = 0; for (let s = -250; s < MOUTH + 900; s += 14) { const c = Math.sin(s * 0.011) * 13 + Math.sin(s * 0.027) * 6 - Math.pow(Math.max(0, s - MOUTH + 260), 1.45) * 0.055, w = 8 + N1(s * 0.01, 50) * 3 + 14 * Math.exp(-Math.pow((s - 2250) / 60, 2)); const a = world(s, c - w, 1.5), b = world(s, c + w, 1.5); rp.push(...a, ...b); if (k) ri.push(k * 2 - 2, k * 2 - 1, k * 2, k * 2 - 1, k * 2 + 1, k * 2); k++; }
-        const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.Float32BufferAttribute(rp, 3)); rg.setIndex(ri); sc.water = G.waterMat({ sun: SUN, deep: 0x3a3a30, horizon: 0xe8a066, sky: 0x8a78a0, sunColor: 0xffa860, glitter: 3, fog: 0xc88a68, fogDensity: 0.00042 }); sc.water.side = T.DoubleSide; const river = new T.Mesh(rg, sc.water); river.frustumCulled = false; river.userData.noContact = true; room.add(river);
+        const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.Float32BufferAttribute(rp, 3)); rg.setIndex(ri); sc.water = G.waterMat({ sun: SUN, deep: 0x3a3a30, horizon: 0xe8a066, sky: 0x8a78a0, sunColor: 0xffa860, glitter: 3, fog: 0xd09674, fogDensity: 0.0007 }); sc.water.side = T.DoubleSide; const river = new T.Mesh(rg, sc.water); river.frustumCulled = false; river.userData.noContact = true; room.add(river);
+        // strömfåror: ljusa strimmor som driver nedströms, så att man ser att vattnet rinner
+        { const fp = [], fu = [], fi = []; let n2 = 0; for (let s = -250; s < MOUTH + 900; s += 14) { const c = riverC(s), w = riverW(s) * 0.86, a = world(s, c - w, 1.62), b = world(s, c + w, 1.62); fp.push(...a, ...b); fu.push(0, s / 52, 1, s / 52); if (n2) fi.push(n2 * 2 - 2, n2 * 2 - 1, n2 * 2, n2 * 2 - 1, n2 * 2 + 1, n2 * 2); n2++; }
+            const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.Float32BufferAttribute(fp, 3)); fg.setAttribute('uv', new T.Float32BufferAttribute(fu, 2)); fg.setIndex(fi);
+            const ft = K.canvasTexture(128, 256, (g, w, h) => { const rr = rng(23); g.clearRect(0, 0, w, h); for (let i = 0; i < 70; i++) { const x = 8 + rr() * (w - 16), y = rr() * h, l = 24 + rr() * 90, a = 0.12 + rr() * 0.4, gr = g.createLinearGradient(0, y, 0, y + l); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,' + a + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x, y, 1 + rr() * 3.5, l); if (y + l > h) g.fillRect(x, y - h, 1 + rr() * 3.5, l); }
+                g.globalCompositeOperation = 'destination-in'; const e = g.createLinearGradient(0, 0, w, 0); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(0.2, 'rgba(0,0,0,1)'); e.addColorStop(0.8, 'rgba(0,0,0,1)'); e.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = e; g.fillRect(0, 0, w, h); });
+            ft.wrapS = ft.wrapT = T.RepeatWrapping; sc.flowTex = ft;
+            const fm = new T.Mesh(fg, new T.MeshBasicMaterial({ map: ft, color: 0xffe6cc, transparent: true, opacity: 0.46, depthWrite: false, side: T.DoubleSide })); fm.frustumCulled = false; fm.userData.noContact = true; fm.renderOrder = 1; room.add(fm); }
         // klippnålar
         const rocks = new T.Group();
         const needle = (s, d, r0, r1, h, seed) => { const [x, , z] = world(s, d), gg = new T.CylinderGeometry(1, 1, 1, 14, 16), p = gg.attributes.position, u = gg.attributes.uv; for (let i = 0; i < p.count; i++) { const q = p.getY(i) + 0.5, a = Math.atan2(p.getZ(i), p.getX(i)), on = Math.hypot(p.getX(i), p.getZ(i)) > 0.5, rr = on ? (r0 + (r1 - r0) * Math.pow(q, 0.6)) * (1 + 0.16 * N1(a * 1.4 + seed, q * 6) + 0.1 * Math.sin(q * 34)) : 0; p.setXYZ(i, Math.cos(a) * rr, q * h, Math.sin(a) * rr); u.setXY(i, u.getX(i) * 1.2, q * h / 74); } gg.computeVertexNormals(); const cc = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const q = 0.55 + 0.45 * p.getY(i) / h; cc.set([q, q, q], i * 3); } gg.setAttribute('color', new T.BufferAttribute(cc, 3)); const o = new T.Mesh(gg, rm); o.position.set(x, 0, z); o.castShadow = o.receiveShadow = true; o.userData.noContact = true; room.add(o); };
@@ -98,9 +124,43 @@
         // vattenfallet
         { const [s, side] = FALL, h = rim(s), top = wallAt(s, side, h), parts = sc.fall = []; const tx = K.canvasTexture(128, 512, (q, w, hh) => { const rr = rng(4); q.clearRect(0, 0, w, hh); for (let i = 0; i < 240; i++) { const x = rr() * w, y = rr() * hh, l = 40 + rr() * 160, a = 0.1 + rr() * 0.35, e = Math.min(1, Math.min(x, w - x) / 26); q.fillStyle = 'rgba(255,248,238,' + a * e + ')'; q.fillRect(x, y, 1 + rr() * 4, l); q.fillRect(x, y - hh, 1 + rr() * 4, l); } }); tx.wrapT = T.RepeatWrapping; [[0, 17, 1], [3, 11, 1.4]].forEach(([o, w, v]) => { const t = tx.clone(); t.needsUpdate = true; t.wrapT = T.RepeatWrapping; t.repeat.set(1, 1.4); const vg = new T.PlaneGeometry(w, h + 4, 1, 10), p = vg.attributes.position; for (let i = 0; i < p.count; i++) { const q = 1 - (p.getY(i) / (h + 4) + 0.5); p.setZ(i, Math.pow(q, 0.55) * 44 + o); p.setX(i, p.getX(i) * (0.7 + q * 0.7)); } vg.computeVertexNormals(); const f = new T.Mesh(vg, new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: T.DoubleSide, color: 0xffe2cc })); const w0 = world(s, side * (top - 4), h / 2), c = at(s); f.position.set(w0[0], w0[1], w0[2]); f.rotation.y = Math.atan2(-Math.cos(c.h) * side, -Math.sin(c.h) * side); f.userData.noContact = true; f.renderOrder = 2; room.add(f); parts.push({ t, v }); });
             sc.mistAt = new T.Vector3(...world(s, side * (halfW(s, side) + 4), 5)); }
-        // träd: uppe på kanten och nere vid vattnet
-        const tr = [], q = rng(19); for (let i = 0; i < 900; i++) { const s = -200 + q() * (MOUTH + 100), side = q() < 0.5 ? -1 : 1, h = rim(s), d = wallAt(s, side, h) + 8 + q() * q() * 170, w = world(s, side * d); tr.push([w[0], w[2], 6 + q() * 7, undefined, h + (d - wallAt(s, side, h)) * 0.02 - 0.6]); } for (let i = 0; i < 620; i++) { const s = -200 + q() * (MOUTH + 200), side = q() < 0.5 ? -1 : 1, d = 20 + q() * (halfW(s, side) - 24); const w = world(s, side * d); if (NEEDLES.some(z => Math.hypot(z[0] - s, z[1] - side * d) < z[2] + 5)) continue; tr.push([w[0], w[2], 3.5 + q() * 6, undefined, 0.5]); }
-        room.add(G.forest(tr, [0x5a6a30, 0x6e7a34, 0x86803a, 0x4e6230, 0x9a8a44]));
+        // Växtlighet. Uppe på slätten miombo: glesa, flatkroniga träd, och i september slår de nya löven ut kopparröda.
+        // Nere vid vattnet galleriskog, palmer och gräs. På klipphyllorna buskar. Allt i ett fåtal ritanrop.
+        const q = rng(19), inst = (geo, mat, items) => { const m = new T.InstancedMesh(geo, mat, items.length), m4 = new T.Matrix4(), qq = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sv = new T.Vector3(), cc = new T.Color();
+            items.forEach((it, k) => { e.set(it[7] || 0, it[6] || 0, it[8] || 0); qq.setFromEuler(e); m4.compose(v.set(it[0], it[1], it[2]), qq, sv.set(it[3], it[4], it[5])); m.setMatrixAt(k, m4); m.setColorAt(k, cc.set(it[9] === undefined ? 0xffffff : it[9]).multiplyScalar(0.84 + q() * 0.3)); });
+            m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.userData.noContact = true; room.add(m); return m; };
+        const lump = (det) => { const g = new T.IcosahedronGeometry(1, det), P2 = g.attributes.position; for (let k = 0; k < P2.count; k++) { const f = 0.84 + ((Math.sin(P2.getX(k) * 12.9 + P2.getY(k) * 78.2 + P2.getZ(k) * 37.7) * 43758.5) % 1 + 1) % 1 * 0.3; P2.setXYZ(k, P2.getX(k) * f, P2.getY(k) * f, P2.getZ(k) * f); } g.computeVertexNormals(); return g; };
+        const leaf = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.98, flatShading: true }), bark = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+        const stem = new T.CylinderGeometry(0.5, 1, 1, 5); stem.translate(0, 0.5, 0);
+        const pick = (a) => a[Math.floor(q() * a.length)], clear = (s, d) => !NEEDLES.some(z => Math.hypot(z[0] - s, z[1] - d) < z[2] + 6);
+        const crowns = [], stems = [], fronds = [], tufts = [], stones = [];
+        const MIOMBO = [0x7a7a34, 0x8a8038, 0x6a7030, 0x94903e, 0xa0703a, 0xb05a34, 0x86803a], GALLERI = [0x35562c, 0x3f6430, 0x2c4a2a, 0x4a6e34, 0x56703a], GRAS = [0xc8b060, 0xb8a850, 0x9a9a48, 0xd6c070];
+        // miombo på högslätten
+        for (let k = 0; k < 760; k++) { const s = -200 + q() * (MOUTH + 100), side = q() < 0.5 ? -1 : 1, off = 7 + q() * q() * 180, w = world(s, side * (wallAt(s, side, rim(s)) + off)), y = plateY(s, side, off) - 0.5, th = 4 + q() * 5, cw = th * (0.55 + q() * 0.3), col = pick(MIOMBO), ry = q() * 6;
+            stems.push([w[0], y, w[2], 0.3, th, 0.3, ry, (q() - 0.5) * 0.24, (q() - 0.5) * 0.24, 0x4a3626]);
+            crowns.push([w[0], y + th * 1.02, w[2], cw, th * 0.2, cw, ry, 0, 0, col]);
+            crowns.push([w[0] + Math.cos(ry) * cw * 0.55, y + th * 0.9, w[2] + Math.sin(ry) * cw * 0.55, cw * 0.6, th * 0.15, cw * 0.6, ry, 0, 0, col]); }
+        // galleriskog och palmer längs floden, gräs på bankarna
+        for (let k = 0; k < 520; k++) { const s = -200 + q() * (MOUTH + 260), sd = q() < 0.5 ? -1 : 1, near2 = q() < 0.7, d = near2 ? riverC(s) + sd * (riverW(s) + 3 + q() * q() * 20) : sd * (20 + q() * (halfW(s, sd) - 26)); if (Math.abs(d) > halfW(s, d < 0 ? -1 : 1) - 15 || !clear(s, d)) continue;
+            const w = world(s, d), h = near2 ? 8 + q() * 9 : 4 + q() * 5, ry = q() * 6, col = pick(near2 ? GALLERI : MIOMBO), cw = h * (near2 ? 0.34 : 0.5);
+            stems.push([w[0], 0.4, w[2], 0.42, h * 0.62, 0.42, ry, (q() - 0.5) * 0.2, (q() - 0.5) * 0.2, 0x3e2e22]);
+            crowns.push([w[0], 0.4 + h * 0.74, w[2], cw, h * (near2 ? 0.3 : 0.18), cw, ry, 0, 0, col]);
+            if (near2) crowns.push([w[0] + Math.cos(ry) * cw * 0.7, 0.4 + h * 0.6, w[2] + Math.sin(ry) * cw * 0.7, cw * 0.7, h * 0.22, cw * 0.7, ry, 0, 0, col]); }
+        for (let k = 0; k < 90; k++) { const s = -150 + q() * (MOUTH + 500), sd = q() < 0.5 ? -1 : 1, d = riverC(s) + sd * (riverW(s) + 1.5 + q() * 7); if (!clear(s, d)) continue; const w = world(s, d), h = 8 + q() * 7, lx = (q() - 0.5) * 0.3, lz = (q() - 0.5) * 0.3;
+            stems.push([w[0], 0.4, w[2], 0.2, h, 0.2, 0, lx, lz, 0x6a5a48]); fronds.push([w[0] - Math.sin(lz) * h, 0.4 + h * 0.99, w[2] + Math.sin(lx) * h, 3 + q() * 1.2, 2.2, 3 + q() * 1.2, q() * 6, lx, lz, pick(GALLERI)]); }
+        for (let k = 0; k < 640; k++) { const s = -200 + q() * (MOUTH + 500), sd = q() < 0.5 ? -1 : 1, d = riverC(s) + sd * (riverW(s) + 0.5 + q() * 9); if (!clear(s, d)) continue; const w = world(s, d), r2 = 1.1 + q() * 1.6; tufts.push([w[0], 0.35, w[2], r2, 0.8 + q() * 1.5, r2, q() * 6, 0, 0, pick(GRAS)]); }
+        // buskar på klipphyllorna
+        for (let k = 0; k < 340; k++) { const s = -150 + q() * (MOUTH - 300), side = q() < 0.5 ? -1 : 1, h = rim(s), lv = 2 + Math.floor(q() * 3), y = lv / 5 * h; if (h < 60) continue; const w = world(s, side * (wallAt(s, side, y - 0.6) + 1.3), y + 0.2), r2 = 1.1 + q() * 1.5; crowns.push([w[0], w[1] + r2 * 0.5, w[2], r2, r2 * 0.7, r2, q() * 6, 0, 0, pick(q() < 0.6 ? MIOMBO : GRAS)]); }
+        // nedrasade block på rasbranten och ute på ravinbotten
+        const ROCK = [0xb4694a, 0xa35c42, 0xc4825c, 0x8f503e, 0xbb7452];
+        for (let k = 0; k < 520; k++) { const s = -200 + q() * (MOUTH + 100), side = q() < 0.5 ? -1 : 1, yt = q() * 14, out = q() < 0.25 ? q() * 12 : 0, d = halfW(s, side) + yt * 0.75 - 1.2 - out, y = out ? 0.4 : yt, r2 = 0.8 + Math.pow(q(), 3) * 5.2; if (!clear(s, side * d)) continue; const w = world(s, side * d, y); stones.push([w[0], y + r2 * 0.25, w[2], r2, r2 * (0.55 + q() * 0.4), r2 * (0.8 + q() * 0.5), q() * 6, q() * 0.6, q() * 0.6, pick(ROCK)]); }
+        inst(lump(1), leaf, crowns); inst(stem, bark, stems); inst(lump(0), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, flatShading: true }), stones);
+        { const tg = new T.ConeGeometry(1, 1, 5); tg.translate(0, 0.5, 0); const tm = inst(tg, leaf, tufts); tm.castShadow = false; }
+        { const pg = new T.ConeGeometry(1, 0.5, 7, 1, true); const pm = inst(pg, new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true, side: T.DoubleSide }), fronds); void pm; }
+        // Dis som hänger kvar i ravinen: tunna, varma slöjor tvärs över dalen. De tonas in på håll och löses upp när man kommer nära.
+        { const ht = K.canvasTexture(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); const gr = g.createRadialGradient(w / 2, h * 0.62, 2, w / 2, h * 0.62, w * 0.5); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+            sc.haze = []; for (let s = 520; s < MOUTH - 150; s += 340) { const p = at(s), wd = halfW(s, -1) + halfW(s, 1) + 70, m = new T.Mesh(new T.PlaneGeometry(wd * 1.5, 190), new T.MeshBasicMaterial({ map: ht, color: 0xffc898, transparent: true, opacity: 0, depthWrite: false, fog: false, side: T.DoubleSide }));
+                m.position.set(p.x, 62, p.z); m.rotation.y = Math.PI - p.h; m.frustumCulled = false; m.userData.noContact = true; m.renderOrder = 3; room.add(m); sc.haze.push(m); } }
         // fåglar över ravinen
         const bp = new Float32Array(70 * 3); for (let i = 0; i < 70; i++) { bp[i * 3] = (q() - 0.5) * 70; bp[i * 3 + 1] = (q() - 0.5) * 24; bp[i * 3 + 2] = (q() - 0.5) * 70; } const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(bp, 3)); sc.birds = [620, 1900, 3650].map(s => { const b = new T.Points(bg, new T.PointsMaterial({ color: 0x2a1a1a, size: 3.2, map: G.birdTex(), transparent: true, depthWrite: false })); b.position.set(...world(s, 0, 128)); b.userData.noContact = true; room.add(b); return b; });
     }
@@ -147,7 +207,7 @@
     // ------------------------------------------------------------------
     const SUN = [-0.985, 0.17, -0.02];
     K.makeScene({
-        id: 'scene4_flyg_katanga', mode: 'cutscene', fog: [0xc88a68, 0.00042], ambience: 'heat',
+        id: 'scene4_flyg_katanga', mode: 'cutscene', fog: [0xd09674, 0.0007], ambience: 'heat',
         grade: { exposure: 1.42, bloom: 0.5, bloomThreshold: 0.88, vignette: 0.34, saturation: 0.86, contrast: 1.07, aberration: 0.001, shadowTint: [0.93, 0.95, 1.1], highTint: [1.12, 1.0, 0.86] },
         build(R, gs) {
             if (window.SceneKitEnsureBag) window.SceneKitEnsureBag(gs);
@@ -156,7 +216,7 @@
             room.add(G.sky({ sun: SUN, seed: 31, stops: [[1, '#2f4a92'], [0.55, '#5a6cb0'], [0.28, '#a084a8'], [0.13, '#e09a78'], [0.04, '#ffc078'], [0, '#ffd088'], [-0.04, '#c88a68'], [-1, '#8a5a48']], glow: 'rgba(255,196,110,A)', cloudLit: 'rgba(255,196,140,A)', cloudShade: 'rgba(150,100,130,A)', clouds: 52 }));
             this.disc = G.sunDisc(SUN, 0xffb060, 640); room.add(this.disc);
             buildRavine(this, R); buildField(this, R); locate.reset(0);
-            this.jet = G.flyJet(room); this.trail = G.puffPool(room, 70, 0xf0c8a0); this.dust = G.puffPool(room, 70, 0xd09a70); this.mist = G.puffPool(room, 34, 0xffeadc);
+            this.jet = G.flyJet(room); this.trail = G.puffPool(room, 70, 0xf0c8a0); this.dust = G.puffPool(room, 70, 0xd09a70); this.mist = G.puffPool(room, 34, 0xffeadc); this.wash = G.puffPool(room, 56, 0xe2b48c);
             const p0 = world(20, 0, 62); this.phase = 'ankomst'; this.ph = 0; this.clock = 0; this.seenHigh = 0; this.said = {};
             const solid = (x, y, z) => {
                 const q = locate.find(x, z), s = q.s, d = q.d, side = d < 0 ? -1 : 1, ad = Math.abs(d); if (y < 1.4) return { kind: ad < 24 && s < MOUTH ? 'vatten' : 'mark', name: 'marken' };
@@ -195,7 +255,12 @@
             this.fall.forEach(f => { f.t.offset.y = t * 0.55 * f.v; }); this.mt = (this.mt || 0) - dt; if (this.mt < 0) { this.mt = 0.16; this.mist.emit(new T.Vector3().copy(this.mistAt).add(new T.Vector3((Math.random() - 0.5) * 16, 0, (Math.random() - 0.5) * 16)), { life: 4.5, size: 12, grow: 34, alpha: 0.3, v: new T.Vector3(0, 5, 0) }); }
             this.birds.forEach((b, i) => { b.rotation.y = t * 0.2 + i * 2; b.position.y = 120 + Math.sin(t * 0.4 + i) * 6 + (this.s > [620, 1900, 3650][i] - 160 ? Math.min(60, (b.userData.u = (b.userData.u || 0) + dt * 18)) : 0); });
             const L2 = this.live; L2.sock.rotation.y = 0.6 + Math.sin(t * 1.3) * 0.12 + (this.shock ? Math.sin(t * 18) * 0.5 : 0);
-            this.trail.update(dt); this.dust.update(dt); this.mist.update(dt);
+            this.trail.update(dt); this.dust.update(dt); this.mist.update(dt); this.wash.update(dt);
+            // floden rinner, diset tätnar på håll, och lågt över ravinbotten river planet upp damm efter sig
+            // (diset syns bara nere i ravinen: uppifrån skulle slöjorna se ut som skivor)
+            if (this.flowTex) this.flowTex.offset.y = -(t * 0.42) % 1;
+            if (this.haze) { const cp = R.camera.position; this.haze.forEach(m => { const d = Math.hypot(m.position.x - cp.x, m.position.z - cp.z); m.material.opacity = 0.13 * smooth(70, 230, d) * (1 - smooth(800, 1500, d)) * (1 - smooth(70, 125, cp.y)); m.visible = m.material.opacity > 0.004; }); }
+            if (S.mode === 'fly' && this.phase === 'ravin' && S.pos.y < 58 && this.s < MOUTH + 500) { this.wt = (this.wt || 0) - dt; if (this.wt < 0) { const k = 1 - S.pos.y / 58; this.wt = 0.05 + (1 - k) * 0.12; const f = S.f || { x: 0, z: 0 }; this.wash.emit(new T.Vector3(S.pos.x - f.x * 16 + (Math.random() - 0.5) * 9, 1.4, S.pos.z - f.z * 16 + (Math.random() - 0.5) * 9), { life: 2.4, size: 4, grow: 20, alpha: 0.2 + 0.22 * k, v: new T.Vector3((Math.random() - 0.5) * 5, 2.2, (Math.random() - 0.5) * 5) }); } }
             if (S.mode === 'fly' && Math.abs(S.roll) > 0.75 && this.phase === 'ravin') { this.tt = (this.tt || 0) - dt; if (this.tt < 0) { this.tt = 0.035; [-4.6, 4.6].forEach(x => this.trail.emit(new T.Vector3(x, 0, -3.6).applyMatrix4(this.jet.matrixWorld), { life: 0.8, size: 0.35, grow: 0.9, alpha: 0.35 })); } }
         }
     });

@@ -147,3 +147,188 @@ Det tafatta är Connys. Kejsaren svarar med värdighet, marskalken med gott hum�
 ### Sant och påhittat
 - Påhittat: dammsugaren, projektorn, brevet och paketen.
 - Ur minnet, inte kontrollerat mot källa: att Tito gärna såg film om kvällarna.
+
+## Figurerna (nyår 2026, efter ChatGPT:s genomgång)
+
+ChatGPT gick igenom grafik och rörelser och satte figurerna överst: ”De ser fortfarande ganska mycket ut som ledade dockor.” Det stämde. Axlarna var klot, bålen en tunna, och varje arm och ben bestod av två stela korvar med en mörk ring i leden. `js/core/characters.js` är därför ombyggd (Karaktärer v3). Allt som scenerna använder är kvar: samma `Characters.create` och `Characters.update`, samma fält på figuren och samma mått i skelettet, så sittande och knästående ställningar fungerar som förut.
+
+### Kroppen
+- **Armar och ben är hela stycken** som böjs mjukt i armbåge och knä. Leden syns inte längre som en skarv.
+- **Bålen har axlar som sluttar, bröstkorg, midja och rygg.** Jackan går ner över byxlinningen, och axeln sitter i kroppen i stället för utanpå.
+- **Smalare axlar, synlig hals och något mindre huvud.** Stilen är fortfarande tecknad, men proportionerna är en människas.
+- **Kavaj** för den som bär slips (skjortbröst, slag, knappar). Pojkarna har blixtlåsjacka med mudd, och Conny har kragen uppfälld.
+- **Byxan vilar på skon**, händerna har tumme och hänger med handflatan mot låret, och ögonbrynen är mörkare än håret så att de syns på den som är blond eller gråhårig.
+
+### Gången
+Höften pendlar, knät viker sig i steget, hälen sätts i först och foten skjuter ifrån på tårna. Det ben som bär kroppen står i golvet, i stället för att figuren gungar upp och ner efter en egen kurva. Den som går i lång klänning tar korta steg, så att benen stannar under kjolen.
+
+### Var och en har sitt sätt
+Tabellen `MANNER` styr hur någon står, går, gestikulerar och ser ut i ansiktet. Ett sätt väljs efter vem det är, och kan sättas direkt med `manner` i figurens stil.
+
+| Vem | Sätt | Så syns det |
+|---|---|---|
+| Conny | `kaxig` | Vilar på ena benet med tummarna i fickorna, hakan upp, snett leende. Går med gung. Drar ibland handen genom luggen. |
+| Lasse | `tankfull` | Står rakt med armarna hängande, små gester. Tar sig ibland om hakan och tittar upp. |
+| Tage Erlander | `farbror` | Händerna på ryggen, lätt framåtlutad, lugna gester med en hand. Korta steg. |
+| John F. Kennedy | `president` | Högra handen i kavajfickan. När han talar slår den andra handen takten. |
+| Tito | `marskalk` | Händerna i sidan, bröstet fram. Talar med båda armarna. |
+| Haile Selassie | `kejsare` | Händerna knäppta framför sig. Står nästan helt stilla och gör mycket små gester. |
+| Karin | `husmor` | Händerna i sidan. |
+| Konstaplar | `konstapel` | Händerna på ryggen, vaggar ibland på hälarna. |
+| Damer | `dam` | Händerna knäppta framför sig, korta steg. |
+| Soldater | `soldat` | Vilar på ena benet, sparsamma gester. |
+
+Statsmännen har fått hållning, inte karikatyr. Det som skiljer dem åt är sådant som syns på fotografier av dem: handen i fickan, händerna på ryggen, stillheten.
+
+### Ansiktet
+Mungiporna är egna delar och bär grundminen (Connys sneda leende, konstapelns raka mun). Repliken styr resten: ett utropstecken lyfter ögonbrynen och spärrar upp ögonen, ett frågetecken lyfter ena brynet, och den som lyssnar är lite mer uppmärksam än den som bara står. `Renderer.renderFrame` skickar med replikens text och vem som lyssnar.
+
+### Teknik
+- Lemmarna är `SkinnedMesh` på riktiga ben (`Bone`). Scenernas kod vrider samma höft, knä, axel och armbåge som förut.
+- I den här versionen av three.js kan ett material inte delas mellan en stel yta och en som böjs. Varje lem får därför en egen tvilling av tygets material (`skinTwin`).
+- `Renderer.clearScene` frigör skeletten när en scen lämnas.
+- Antalet ritanrop per bild är oförändrat eller något lägre (terrassen i Belgrad 1223 → 1121, tronsalen 1021 → 956), eftersom en arm nu är ett stycke i stället för två.
+
+### Kontrollerat och inte kontrollerat
+- Nytt prov i `tests/check.cjs`: ”Figurerna · hela lemmar, eget kroppsspråk, fötter i golvet och orörda sittställningar”.
+- Sett i bild: pojkarna i vila, gång och samtal, Kennedy och prinsessan i gång, Erlander, Kennedy, Tito och Haile Selassie i vila och i samtal, Karin, konstapeln, doktor Ragnarök, en soldat, June, Connys pappa och Korv-Olle i vila, kejsaren på tronen, middagsgästerna i Belgrad, miss Finch på knä och besättningen i förarkabinen.
+- Inte kontrollerat: bildfrekvens på en riktig telefon. Böjliga lemmar räknas ut på grafikkortet och borde inte märkas, men det är inte uppmätt.
+
+## Berghangaren och starten 04.15 (nyår 2026, efter ChatGPT:s genomgång)
+
+Andra punkten på ChatGPT:s lista: metallytor, reflexer, ljusstrålar genom portarna, värmedaller från motorn och en mer filmisk start. Allt ligger i `js/scenes/scene3_hangar.js`, utom värmedallret som är en ny del av efterbehandlingen (`js/core/postfx.js`). Pusslen, flaggorna, klickytorna och replikerna är orörda.
+
+### Bergrummet (gäller både den spelbara scenen och startsekvensen)
+- **Blank plåt och blankt stål.** Rummet har fått en spegelbild (`hangarEnv`): lampraderna i valvet, det kalla arbetsljuset och, när portarna står öppna, gryningen. Planet, balkarna, portbladen, skåpen och det slipade golvet blänker av den. Bilden byggs en gång per spel, i två utföranden (stängda och öppna portar).
+- **Ljusstrålar genom portarna.** När portarna öppnas silar gryningen in genom dammet (`makeShafts`): två knippen genomskinliga ytor som tillsammans ser ut som en ljuskropp både framifrån och från sidan, med dammkorn som glimmar. Strålarna växer i takt med att portbladen går isär.
+- **Gryningen kastar skuggorna.** Med öppna portar är det den låga solen som ger skuggor, så att planet och pojkarna får långa skuggor tvärs över golvet. Med stängda portar är det arbetsljuset, som förut.
+- **Lamporna hänger i sina sladdar** och pendlar när portarna rör sig. Under varje lampa ligger en ljuspöl på golvet.
+- **Banljusen** är en enda punktsvärm med mjuk glöd i stället för 66 klot (65 ritanrop färre).
+- En glipa i bergväggen längst till vänster, där himlen lyste igenom, är igensatt.
+
+### Starten 04.15
+Den gamla sekvensen hade tre kamerabilder, varav den mittersta under ett par sekunder visade en tom vägg, och motorn tände innan Conny hunnit säga ”Då rör vi den”. Nu är den omklippt:
+
+| Tagning | Vad som syns |
+|---|---|
+| 1 | Bergrummet i gryningsljus: planet i helfigur, strålarna genom portarna |
+| 2 | Nosen och huven framifrån, två hjälmar |
+| 3 | Rakt bakifrån medan motorn varvar upp: utloppet glöder, luften dallrar |
+| 4 | Väggklockan: sekundvisaren når tolv och minutvisaren slår om till 04.15 |
+| 5 | Efterbrännkammaren tänder: låga med stötdiamanter, damm i tryckvågen, lampor som pendlar |
+| 6 | Vid portstolpen: planet rullar förbi och vingen sveper över kameran |
+| 7 | Ute vid banan med lång brännvidd: planet kommer ur den upplysta porten rakt mot kameran |
+| 8 | Från sidan: nosen lyfter, stället fälls in, Tors Vrede stiger mot gryningen |
+
+- **Bilderna väntar in replikerna.** Tagning 1–3 pågår medan pojkarna läser checklistan. Tändningen kommer när berättaren säger ”Klockan fyra och femton”, och då slår klockan om i bild. Utan röst tänder motorn efter 6,5 sekunder. Därefter går filmen 16,4 sekunder på klockan (`minTime` kan nu vara en funktion i `scenekit.js`).
+- **Värmedaller.** `PostFX.setHeat(punkt, kamera, storlek, styrka)` lägger en fläck i bilden där luften skälver. Den nollställs vid scenbyte. Sedd framifrån ligger hettan bakom planet, och då dallrar bara luften närmast banan.
+- **Bergrummet är möblerat som pojkarna lämnade det**, med stegen lagd längs väggen och slangen upprullad.
+- **Vingspetsarna går fria.** Förut skar vänster vingspets genom portstolpen (0,85 m mot stolpens 1,05). Planet rullar nu 35 cm längre åt höger.
+- **Berget utifrån** har fått klippvägg, toppar som bildar horisontlinjen, tallar vid foten, ljus som faller ut ur porten och dimma över fältet.
+
+### Kontrollerat och inte kontrollerat
+- Nytt prov i `tests/check.cjs`: ”Bergrummet och starten 04.15 · strålar, skuggor, replikstyrd tändning, fria vingspetsar och lyft”.
+- Alla 51 scener laddade och ritade i en riktig webbläsare utan fel.
+- Inte kontrollerat: bildfrekvens på en riktig telefon (strålarna är genomskinliga ytor som ritas ovanpå varandra, och gryningens skuggkarta är 2048 punkter bred), och hur sekvensen känns med riktiga röster. Tiderna är provade med påhittade repliklängder.
+
+### Kvar på ChatGPT:s lista
+Ravinerna i Katanga, flygningen med Phantom-planen, Linköping i natten, tronsalen och trädgården i Addis Abeba, Harpsund i regnet, flygningarna till Köpenhamn och Bryssel, epilogen, villans material och ljus samt Sputniks och lejonens rörelser. Statsmännens hållning och kroppsspråk är gjorda (se Figurerna), deras miljöer är det inte.
+
+## Katanga, Phantom-planen och Linköping i natten (nyår 2026, punkt 3–5 på ChatGPT:s lista)
+
+### Ravinerna i Katanga (`js/flyg/katanga.js`)
+ChatGPT: ”Mindre regelbundna klippformationer, realistisk vegetation, rinnande vatten, damm och atmosfäriskt djup.” Bara det som syns är ändrat. Det planet kan slå i (väggar, klippnålar, stenbroar, kantens höjd) räknas på samma funktioner som förut, och ett prov jämför dem mot värdena före ombyggnaden.
+
+- **Klippan:** lagerföljden bugtar och förkastar sig längs ravinen i stället för att ligga som linjaler. Väggarna har ljusare och mörkare partier, mörka rinnmärken från kanten och nischer i den övre halvan (ovanför flyghöjden).
+- **Högslätten:** mesor och klackar en bit in från kanten. Själva kanten ligger kvar på radarhöjden, så regeln ”håll er under kanten” ser ut som den räknas.
+- **Nedrasade block** på rasbranten och ute på ravinbotten.
+- **Växtligheten:** miombo på slätten, glesa och flatkroniga träd. I september slår miombons nya löv ut kopparröda, och det gör de här också. Vid floden galleriskog, palmer och gräs. Buskar på klipphyllorna. Allt ritas i sex anrop.
+- **Vattnet rinner:** ljusa strömfåror driver nedströms ovanpå floden.
+- **Djup och damm:** tätare dis mot fjärran, tunna slöjor tvärs över dalen (de syns bara nerifrån ravinen) och damm som rivs upp efter planet när det går lågt.
+
+Sant och påhittat: miombo är den skog som täcker större delen av Katanga, och den slår ut i rött och guld några veckor före regnen. Ravinens form är fortfarande påhittad.
+
+### Flygningen med Phantom-planen (`scene4_fantomer` i `js/scenes/scene4_cockpit.js`)
+ChatGPT: ”Molnen och Alperna ser förenklade ut. Mer detaljerade flygplansmodeller och trovärdigare rörelser.”
+
+- **Alperna** är terräng med snögräns och molnhav i dalarna, tre remsor som rullar under planen och byter plats utan skarv. Förut var de en platt bild med vita trianglar.
+- **Molnen:** upptornade moln på avstånd, slöjmoln högt upp och kondensstrimmor efter alla tre planen.
+- **Phantom-planen** är ombyggda som flottans F4H-1 så som den såg ut 1961: måsgrå ovansida, vit buk, svart nos, uppvinklade yttervingar, nedhängande stabilisatorer, två utlopp under stjärtbommen, luftintag, fälltankar, NAVY och stjärnan. Under huven sitter två man, och den främre har röd hjälm i det ena planet och gul i det andra (berättaren säger att Lasse kunde se färgen på hjälmarna).
+- **Rörelserna:** planen glider in bakifrån och underifrån, lägger sig vid var sin vinge och håller platsen med små rättningar som aldrig är i takt. Amerikanen vickar på vingarna när han svarar på engelska. När Lasse har fått sitt glosord viker båda av åt var sitt håll.
+- **Sex kamerabilder** växlar, bland annat över ryggen på en Phantom och rakt framifrån. Förut var det tre som stod stilla.
+- Scenen väntar in repliken ”Afterburner. Det ska jag skriva upp.” och får sedan fem sekunder till.
+
+Sant och påhittat: flottan fick sina första Phantom-plan den 30 december 1960, och flygvapnet sina först i november 1963, så det är flottans färger som gäller. Mötet över Alperna är påhittat.
+
+### Linköping i natten (`js/scenes/nattgata.js`, ny fil)
+ChatGPT: ”Blöt asfalt, gatlyktornas speglingar, tidstypiska fasader, bilarnas kromdetaljer, avgaser och strålkastare.” Verktygen ligger i `window.Nattgata` och delas av Stora Torget, Shell-macken och SAAB-grinden.
+
+- **Det har regnat.** Asfalt och kullersten är blanka och speglar natten. Gatlyktor, neonskyltar och skyltfönster har sina speglingar utdragna mot betraktaren, och BIO-neonen flimrar också i gatan. Pölar blänker till i lyktskenet.
+- **Lyktorna** har gloria, ett sken i den fuktiga luften och nattfjärilar.
+- **Fasaderna på Stora Torget** är putsade stenhus från sekelskiftet: sockel, gördelgesimser, fönsterbänkar och överstycken, hörnkedjor, brutet plåttak med takkupor och skorstenar. Klockan är tre på natten, så de flesta fönster är släckta och speglar torget. Två kvarter till skymtar längre bort åt båda håll.
+- **Bilarna** har krom som speglar gatan, grill, strålkastarringar, dörrhandtag, lister och svarta nummerskyltar med vita tecken och länsbokstaven E.
+- **Chevan** står på tomgång vid macken med tända lyktor och avgaser. När Bulten river runt rondellen ryker däcken, och polisbilen tänder lyktorna när den sätter efter.
+
+### Kontrollerat och inte kontrollerat
+- Nytt prov i `tests/check.cjs`: ”Ravinen, Phantom-planen och nattgatan · bara bilden är ny, väggarna står kvar och replikerna styr”. 24 av 24 prov godkända.
+- Ravinen flugen på autopilot i en riktig webbläsare, utan fel och utan missar.
+- Samma klickytor nås med riktiga musklick före och efter i de tre nattscenerna.
+- Inte kontrollerat: bildfrekvens på en riktig telefon. Nattscenerna har fler genomskinliga ytor än förut, och ravinen har fler träd och block. Ingen människa har flugit ravinen med de nya träden i vägen för blicken.
+
+## Harpsund i regnet, Addis Abeba och djuren (nyår 2026, punkt 6–7 på ChatGPT:s lista)
+
+Tre nya verktygsfiler som fler scener kan använda:
+
+- `js/scenes/regn.js` (`window.Regn`): blöta ytor som speglar himlen, regn i tre djup, ringar efter droppar, stänk, pölar, takdropp, droppar och rännilar på glas, molntäcke, skogsrand i dis, rök som driver.
+- `js/scenes/gronska.js` (`window.Gronska`): träd, buskar, vass och gräs. Lövverket är ett mörkt inre med hundratals lövkort utanpå, och vinden räknas i grafikkortet. SceneKits `tree()` och `bush()` lämnar över hit, så Harpsund, Addis Abeba, gränsposten och epilogen har fått nya träd. Arterna är lövträd, björk, gran, palm, akacia, eukalyptus, cypress och falsk banan.
+- `js/scenes/djur.js` (`window.Djur`): lejon, liten sällskapshund och taxen Sputnik, med det som gör dem levande.
+
+### Harpsund (`js/scenes/scene5_harpsund.js`)
+ChatGPT: ”Krusningar på sjön, regndroppar i vattenpölar, blöta träytor, lövverk som rör sig i vinden och vattendroppar på fönstren”, och dessutom en eka som gungar, dropp från stuprännan och piprök som driver.
+
+- **Sjön:** små vågkammar vandrar mot land, vindbyar drar över ytan, regnet slår ringar, och den andra stranden är en skogsrand i dis med vass i förgrunden.
+- **Marken:** genomblöt gräsmatta, mörkt grus, pölar med oregelbunden kant som speglar himlen, och ringar i varje pöl.
+- **Verandan:** hängrännan droppar på åtta ställen, stupröret rinner hela tiden, och dropparna slår ringar på stenläggningen. Golvet och räcket är blanka av väta. En lykta under taket ger varmt ljus mot den grå morgonen.
+- **Lövverket** rör sig i vinden: äppelträdet, björkarna, lönnen, granen, buskarna, vassen och gräset. Det är september, så björkarna har börjat gulna, och det ligger fallfrukt och löv i gräset.
+- **Ekan** häver sig, rullar och svänger i förtöjningen. Det regnar ringar i slagvattnet tills ekan är öst. Öskaret ligger på toften, som repliken säger.
+- **Piprök:** en blågrå slinga som stiger och driver ut under verandataket när pipan är tänd.
+- **Fönstren:** droppar och rännilar på rutorna ovanför verandataket. Inne i arbetsrummet syns regnet falla utanför, rännilarna rinner på glaset, och det droppar från fönsterbrädan tills fönstret är stängt.
+- Bilden följer nu flaggorna vid omladdning: öst eka, plockade äpplen och tänd pipa syns när man kommer tillbaka.
+
+### Tronsalen i Addis Abeba (`scene4_addis` i `js/scenes/scene7_addis.js`)
+ChatGPT: ”Lejonen, kejsarens klädsel, palatsets utsmyckning, fontänen och den tropiska vegetationen.”
+
+- **Lejonen** är ombyggda med kropp, tassar, ansikte och yvig mörk man. De ligger vända mot besökaren. De andas, ser sig omkring med ryck och pauser, blinkar, vrider på öronen, slår med svansen och gäspar ibland. Det vänstra gäspar när Lasse säger att det gäspar.
+- **Kejsaren** bär mörk mantel med guldkant över axlarna, kedja över bröstet, kragspeglar, fyra rader släpspännen och två ordensstjärnor. Hållning, repliker och allt han gör är orört.
+- **Salen:** ådrad och blankpolerad marmor, matta med guldbård och medaljonger, förgyllda pelarhuvuden och väggfält, sköldar med korslagda spjut, processionskors bakom tronen, snidad krönbåge, fotpall, och solstrålar som faller in genom de höga fönstren.
+- **Flaggan** har fått ett riktigt Juda lejon med krona, korsstav och vimpel.
+- **Lulu** på sammetskudden andas, blinkar och viftar.
+
+### Palatsträdgården (`scene7_tradgard`)
+- **Fontänen:** bassäng med profilerad kant, svarvad pelare, en skål som svämmar över i åtta strålar, och ett stenlejon som sprutar en båge ur gapet. Vattnet rinner i strålarna, slår ringar där det landar och bär jakarandablommor.
+- **Växtligheten:** jakarandor i blom med blommor på marken under, eukalyptus mot kvällshimlen, cypresser, palmer, falsk banan, bougainvillea på palatsväggen och rabatter längs gången.
+- **Palatset:** pilastrar, bågar med omfattning och balustrad.
+
+### Djuren (`js/scenes/djur.js`)
+ChatGPT ville att Sputnik och lejonen skulle röra sig trovärdigare.
+
+- **Sputnik** är nu en strävhårig tax med lång rygg, korta ben, skägg och buskiga ögonbryn. Han travar diagonalt i takt med sträckan (ett steg per tretton centimeter), kommer upp i fart och saktar in, och vänder sig mjukt. När han stannar nosar han i golvet eller ser sig omkring. Klappar man honom tittar han upp och viftar.
+- **Hunden på Amalienborg och Lulu** är samma lilla hund med ny kropp. Den darrar med svansen mellan benen när den är rädd.
+
+### Sant och påhittat
+- Lejonen i Addis Abebas djurpark härstammar från kejsarens egna, och hanarna är kända för sin mörka man som går ner över bröstet och buken. Det är så lejonen i tronsalen ser ut.
+- Eukalyptusen kom till Addis Abeba 1895 på kejsar Menelik II:s initiativ och präglar staden än. Falsk banan (enset) är en av Etiopiens viktigaste grödor.
+- Släpspännen bärs på vänster bröst. Förut satt de på höger sida på alla figurer med medaljer, och det är rättat.
+- Sköldarna, korsen och tronens utsmyckning är fritt gjorda efter etiopisk tradition, inte efter fotografier av den riktiga tronsalen.
+
+### Kontrollerat och inte kontrollerat
+- Nytt prov i `tests/check.cjs`: ”Harpsund, Addis Abeba och djuren · regnet, vinden och lejonen lever, och klickytorna står kvar”. 25 av 25 prov godkända. Provet är provat mot avsiktligt trasig kod på tre ställen (steglängd, gäspning, ringar i öst eka) och larmar varje gång.
+- Alla 51 scener laddade och ritade i en riktig webbläsare utan fel.
+- Samma klickytor nås med riktiga musklick före och efter i sju scener: Harpsund ute och inne, tronsalen, trädgården, palatsköket, villans hall och Amalienborg.
+- Ritanrop före och efter: Harpsund 580 → 577, tronsalen 956 → 1 174, trädgården 494 → 637, villans hall 633 → 664.
+- Inte kontrollerat: bildfrekvens på en riktig telefon. Tronsalen och trädgården ritar en fjärdedel fler delar än förut. Vinden i lövverken bygger på ett tillägg i grafikkortets program, och det är bara provat i en webbläsare på en dator.
+- Inte kontrollerat: gränsposten och epilogen har fått de nya träden på köpet. De ritas utan fel, men jag har bara sett en stillbild av vardera.
+- Ingen människa har spelat.
+
+### Kvar på ChatGPT:s lista
+Flygningarna till Köpenhamn och Bryssel, statsmännens kroppsspråk utöver hållningen, epilogen samt villans material och ljus.

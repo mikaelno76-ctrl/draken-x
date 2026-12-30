@@ -57,29 +57,62 @@
             ['erlander', 'Fyra små ärenden före frukost: ösa ekan, plocka äpplen åt Aina, tända pipan och skriva i dagboken. Ingen telefon, inga utredningar. Riket klarar sig en tisdag.']
         ],
         build(R, gs) {
-            const room = R.roomGroup, fx = this.fx;
-            room.add(skyDome([[0, '#6f7a84'], [0.45, '#9aa4aa'], [0.52, '#b4bcbc'], [0.56, '#6a746c'], [1, '#4a5248']]));
-            room.add(new T.HemisphereLight(0xcfd8dc, 0x4a5a3a, 0.95));
-            const sun = new T.DirectionalLight(0xe8eef0, 0.55); sun.position.set(-4, 9, 6); sun.castShadow = true;
+            const room = R.roomGroup, fx = this.fx, G = window.Gronska;
+            const W = fx.regn = window.Regn.create(R, room);
+            const nc = (m) => { m.userData.noContact = true; return m; };
+            G.setWind(1.7);
+            // Mulen himmel med ett molntäcke som driver, mjukt ljus utan skarpa skuggor
+            room.add(skyDome([[0, '#69747e'], [0.4, '#8f9aa2'], [0.5, '#b2babc'], [0.56, '#6a746c'], [1, '#4a5248']]));
+            W.clouds({ y: 34, z: -60, opacity: 0.8, speed: 0.006 });
+            room.add(new T.HemisphereLight(0xcfd8dc, 0x4a5a3a, 0.9));
+            const sun = new T.DirectionalLight(0xe8eef0, 0.5); sun.position.set(-4, 9, 6); sun.castShadow = true;
             sun.shadow.camera.left = -12; sun.shadow.camera.right = 12; sun.shadow.camera.top = 9; sun.shadow.camera.bottom = -6; room.add(sun);
-            // gräs som sluttar mot sjön, grusgång
-            const grass = new T.Mesh(new T.PlaneGeometry(60, 12), new T.MeshStandardMaterial({ map: (() => { const t = canvasTexture(128, 128, (g, w, h) => { g.fillStyle = '#4f7a3a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = 'hsl(' + (95 + Math.random() * 25) + ',38%,' + (22 + Math.random() * 16) + '%)'; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 3 + Math.random() * 3); } }); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(20, 5); return t; })(), roughness: 0.95 }));
-            grass.rotation.x = -Math.PI / 2; grass.position.set(0, 0, -1.5); grass.receiveShadow = true; room.add(grass);
-            const path = new T.Mesh(new T.PlaneGeometry(22, 1.5), mat(0xa89a84, 0.95)); path.rotation.x = -Math.PI / 2; path.position.set(0, 0.012, 0.6); path.receiveShadow = true; room.add(path);
-            fx.puddles = [[-1.6, 0.5], [2.4, 0.8], [5.2, 0.4]].map(([x, z]) => {
-                const p = new T.Mesh(new T.CircleGeometry(0.5, 20), mat(0x56646a, 0.08, 0.5)); p.rotation.x = -Math.PI / 2; p.scale.set(1.4, 0.7, 1); p.position.set(x, 0.02, z); room.add(p);
-                const ring = new T.Mesh(new T.RingGeometry(0.9, 1.0, 20), new T.MeshBasicMaterial({ color: 0xdfe8ec, transparent: true, opacity: 0.5, side: T.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.03, z); room.add(ring);
-                return ring;
+
+            // Gräsmattan: genomblöt, med mörkare fläckar där vattnet står
+            const lawnTex = canvasTexture(256, 256, (g, w, h) => {
+                g.fillStyle = '#41683a'; g.fillRect(0, 0, w, h);
+                for (let i = 0; i < 26; i++) { const x = Math.random() * w, y = Math.random() * h, r = 20 + Math.random() * 50; for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); const c = Math.random() < 0.5 ? '50,86,44' : '74,112,58'; gr.addColorStop(0, 'rgba(' + c + ',0.5)'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = gr; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2); } }
+                for (let i = 0; i < 1700; i++) { g.fillStyle = 'hsla(' + (96 + Math.random() * 26) + ',' + (26 + Math.random() * 14) + '%,' + (20 + Math.random() * 13) + '%,0.7)'; g.fillRect(Math.random() * w, Math.random() * h, 1, 2 + Math.random() * 3); }
+                for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(214,190,70,0.7)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 1.5); }
             });
-            // Harpsundssjön med regnringar och den disiga andra stranden
-            fx.lake = new T.Mesh(new T.PlaneGeometry(80, 40), new T.MeshStandardMaterial({ color: 0x66787e, roughness: 0.2, metalness: 0.35 }));
-            fx.lake.rotation.x = -Math.PI / 2; fx.lake.position.set(0, -0.12, -27.4); room.add(fx.lake);
+            lawnTex.wrapS = lawnTex.wrapT = T.RepeatWrapping; lawnTex.repeat.set(12, 2.4);
+            const grass = new T.Mesh(new T.PlaneGeometry(60, 12), new T.MeshStandardMaterial({ map: lawnTex, roughness: 0.9 }));
+            grass.rotation.x = -Math.PI / 2; grass.position.set(0, 0, -1.5); grass.receiveShadow = true; room.add(grass); W.wet(grass, 0.22, 0.72);
+            const soak = nc(new T.Mesh(new T.PlaneGeometry(60, 12), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.5, map: canvasTexture(512, 128, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 30; i++) { const x = Math.random() * w, y = Math.random() * h, r = 14 + Math.random() * 40, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(20,36,20,0.45)'); gr.addColorStop(1, 'rgba(20,36,20,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } }) })));
+            soak.rotation.x = -Math.PI / 2; soak.position.set(0, 0.006, -1.5); soak.raycast = () => {}; room.add(soak);
+            // Grusgången: mörk av väta, med pölar
+            const gravel = canvasTexture(256, 64, (g, w, h) => {
+                g.fillStyle = '#948672'; g.fillRect(0, 0, w, h);
+                for (let i = 0; i < 12; i++) { const x = Math.random() * w, y = Math.random() * h, r = 14 + Math.random() * 30; for (const dx of [-w, 0, w]) { const gr = g.createRadialGradient(x + dx, y, 0, x + dx, y, r); gr.addColorStop(0, 'rgba(70,62,52,0.45)'); gr.addColorStop(1, 'rgba(70,62,52,0)'); g.fillStyle = gr; g.fillRect(x + dx - r, y - r, r * 2, r * 2); } }
+                for (let i = 0; i < 1500; i++) { const c = 96 + Math.random() * 90 | 0; g.fillStyle = 'rgb(' + c + ',' + (c - 8) + ',' + (c - 22) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 1.6, 1 + Math.random() * 1.4); }
+            });
+            gravel.wrapS = gravel.wrapT = T.RepeatWrapping; gravel.repeat.set(7, 1);
+            const path = new T.Mesh(new T.PlaneGeometry(22, 1.5), new T.MeshStandardMaterial({ map: gravel, roughness: 0.6 })); path.rotation.x = -Math.PI / 2; path.position.set(0, 0.012, 0.6); path.receiveShadow = true; room.add(path); W.wet(path, 0.5, 0.42);
+            const pools = [[-1.6, 0.5, 0.78, 0.36, 0.1], [2.4, 0.8, 0.7, 0.33, -0.15], [5.2, 0.4, 0.62, 0.3, 0.2], [-4.6, 0.95, 0.42, 0.22, 0], [8.0, 0.75, 0.5, 0.24, 0.1], [3.4, -0.75, 0.55, 0.26, 0.3]].map(([x, z, rx, rz, rot]) => W.puddle(x, z, rx, rz, rot, { y: 0.02 }));
+            fx.puddles = W.rings({ n: 16, spots: pools, size: [0.08, 0.2], period: [0.55, 1.1], bright: 0.75, seg: 14 });
+            const tuftList = []; for (let i = 0; i < 90; i++) { const x = -11 + Math.random() * 22, far = i % 2; tuftList.push([x, 0, far ? -0.19 - Math.random() * 0.1 : 1.37 + Math.random() * 0.1, 0.35 + Math.random() * 0.3]); }
+            for (let i = 0; i < 60; i++) tuftList.push([-14 + Math.random() * 28, 0, -7.1 + Math.random() * 0.5, 1.2 + Math.random() * 1.2]);
+            G.tufts(room, tuftList, { color: 0x3c6430, tip: 0x6a8a48 });
+
+            // Harpsundssjön: krusningar som vandrar mot land, vindbyar, ringar efter regnet och den disiga andra stranden
+            fx.lake = new T.Mesh(new T.PlaneGeometry(80, 40), new T.MeshStandardMaterial({ color: 0x566a72, roughness: 0.16, metalness: 0.5 }));
+            fx.lake.rotation.x = -Math.PI / 2; fx.lake.position.set(0, -0.12, -27.4); room.add(nc(fx.lake));
+            W.water(fx.lake, { rep: [30, 15], scale: 0.42, k: 1.05, speed: 0.045, gust: [80, 26, 2, 1], gustZ: -21, waves: [[80, 14, -14.6, 16, 5, 0.85, 0.05], [80, 24, -19.6, 10, 6, 0.6, 0.03]] });
             box(room, 60, 0.3, 0.5, 0, -0.1, -7.5, mat(0x3f5a30, 0.95));
-            fx.rings = []; for (let i = 0; i < 16; i++) { const r = new T.Mesh(new T.RingGeometry(0.8, 1.0, 16), new T.MeshBasicMaterial({ color: 0xe8f0f2, transparent: true, opacity: 0.4, side: T.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.set(-12 + Math.random() * 24, -0.1, -9 - Math.random() * 9); r.userData.ph = Math.random(); room.add(r); fx.rings.push(r); }
-            for (let i = 0; i < 40; i++) { const hh = 3 + Math.random() * 3; const c = cone(room, 1.4 + Math.random(), hh, -38 + i * 2 + Math.random(), hh / 2 - 0.3, -44 - Math.random() * 3, new T.MeshBasicMaterial({ color: 0x5c6c66 }), 6); c.castShadow = false; }
-            // parkens träd
-            tree(room, 'birch', -9.5, -5.5, 5.5, 0x8aa040); tree(room, 'leaf', 9.2, -6.2, 6, 0x6a8a34); tree(room, 'spruce', 11.5, -4.2, 6.5);
-            [[-1.5, -6.4], [2.6, -6.6], [8.0, -2.8]].forEach(([x, z]) => bush(room, x, z, 0.7, 0x3a6a30));
+            fx.rings = W.rings({ n: 120, spots: [{ x: 0, z: -14.5, rx: 17, rz: 6.5, y: -0.105 }], size: [0.45, 1.35], period: [1.2, 2.3], bright: 0.6, far: [-9, -26], inner: 0.72, seg: 28 });
+            W.treeline(-52, -0.4, 150, 12, 0x8a9696, 2, { rep: 1.6 });
+            W.treeline(-46.5, -0.3, 130, 7.5, 0x62726e, 1, { rep: 2.2, mirror: 1.5, mirrorOpacity: 0.34, waterY: -0.1 });
+            W.mist([[-9, 0.9, -17, 18, 0.2, 0.08], [7, 0.7, -23, 24, 0.2, 0.06], [15, 1.1, -31, 28, 0.22, 0.05], [-17, 1.3, -36, 30, 0.2, 0.05], [0, 1.6, -42, 40, 0.22, 0.04]]);
+            const reedList = []; for (let i = 0; i < 46; i++) { const x = -15 + i * 0.66 + Math.random() * 0.4; if (x > 3.4 && x < 9.2) continue; reedList.push([x, -0.16, -7.95 - Math.random() * 0.7, 0.75 + Math.random() * 0.55]); }
+            G.reeds(room, reedList);
+            [[-3.2, -7.7, 0.34], [1.9, -7.85, 0.26], [9.9, -7.7, 0.4], [10.6, -7.95, 0.24], [-11.5, -7.8, 0.3]].forEach(([x, z, r]) => { const st = ball(room, r, x, -0.02, z, mat(0x6a6c68, 0.5)); st.scale.set(1.3, 0.6, 1); W.wet(st, 0.5, 0.35); nc(st); });
+
+            // parkens träd: september, och det blåser lite
+            tree(room, 'birch', -9.5, -5.5, 5.5, 0x8aa040, { alt: 0xd8b83a, altShare: 0.32, wet: true }); tree(room, 'leaf', 9.2, -6.2, 6, 0x6a8a34, { alt: 0xb89a30, altShare: 0.14, wet: true }); tree(room, 'spruce', 11.5, -4.2, 6.5, undefined, { wet: true });
+            tree(room, 'birch', 14.2, -6.9, 6.2, 0x8aa040, { alt: 0xd8b83a, altShare: 0.4, wet: true });
+            [[-1.5, -6.4], [2.6, -6.6], [8.0, -2.8]].forEach(([x, z]) => bush(room, x, z, 0.7, 0x3a6a30, undefined, { wet: true }));
+            const fallen = []; for (let i = 0; i < 46; i++) fallen.push([9.2 + (Math.random() - 0.5) * 7, -4.6 + (Math.random() - 0.5) * 4.5]); for (let i = 0; i < 34; i++) fallen.push([12 + (Math.random() - 0.5) * 6, -1.5 + (Math.random() - 0.5) * 5]);
+            G.litter(room, fallen, [0xd8b83a, 0xc89a2a, 0xb87a2a, 0x9a8a3a]);
 
             // Herrgårdens hörn med veranda (vänster)
             const house = new T.Group(), plaster = mat(0xe6d49a, 0.92), white = mat(0xf2ede0, 0.7), roofM = mat(0x2c2a2a, 0.6);
@@ -87,26 +120,46 @@
             const rf = box(house, 8.1, 0.5, 3.6, 0, 6.4, 0, roofM); const rf2 = box(house, 7.0, 1.8, 2.6, 0, 7.4, 0, roofM); rf2.castShadow = false;
             [-3.6, 3.6].forEach(x => box(house, 0.3, 6.2, 3.1, x, 3.1, 0, white));
             box(house, 7.6, 0.25, 3.1, 0, 0.12, 0, mat(0x8a8478, 0.9));
-            [[-2.4, 3.6], [0, 3.6], [2.4, 3.6], [2.4, 1.5]].forEach(([x, y]) => { const w = new T.Group(); box(w, 1.1, 1.5, 0.08, 0, 0, 0, glow(0xffe2a0)); box(w, 1.25, 0.1, 0.12, 0, 0.78, 0.02, white); box(w, 1.25, 0.1, 0.12, 0, -0.78, 0.02, white); [-0.6, 0.6].forEach(s => box(w, 0.1, 1.6, 0.12, s, 0, 0.02, white)); box(w, 0.06, 1.5, 0.1, 0, 0, 0.03, white); box(w, 1.1, 0.06, 0.1, 0, 0.1, 0.03, white); w.position.set(x, y, 1.52); house.add(w); });
+            // putsen är mörk av väta nedtill och under fönstren
+            const damp = nc(new T.Mesh(new T.PlaneGeometry(7.2, 6.0), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.9, map: canvasTexture(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); const gr = g.createLinearGradient(0, h, 0, h * 0.55); gr.addColorStop(0, 'rgba(70,60,36,0.42)'); gr.addColorStop(1, 'rgba(70,60,36,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) { const x = Math.random() * w, y0 = Math.random() * h * 0.5, len = 30 + Math.random() * 90, sg = g.createLinearGradient(0, y0, 0, y0 + len); sg.addColorStop(0, 'rgba(70,60,36,0.3)'); sg.addColorStop(1, 'rgba(70,60,36,0)'); g.fillStyle = sg; g.fillRect(x, y0, 2 + Math.random() * 5, len); } }) })));
+            damp.position.set(0, 3.1, 1.512); damp.raycast = () => {}; house.add(damp);
+            [[-2.4, 3.6], [0, 3.6], [2.4, 3.6], [2.4, 1.5]].forEach(([x, y]) => { const w = new T.Group(); box(w, 1.1, 1.5, 0.08, 0, 0, 0, glow(0xffe2a0)); box(w, 1.25, 0.1, 0.12, 0, 0.78, 0.02, white); box(w, 1.25, 0.1, 0.12, 0, -0.78, 0.02, white); [-0.6, 0.6].forEach(s => box(w, 0.1, 1.6, 0.12, s, 0, 0.02, white)); box(w, 0.06, 1.5, 0.1, 0, 0, 0.03, white); box(w, 1.1, 0.06, 0.1, 0, 0.1, 0.03, white); w.position.set(x, y, 1.52); house.add(w);
+                if (y > 3) W.pane(house, 1.1, 1.5, x, y, 1.61, { opacity: 0.9 }); });      // regnet når bara fönstren ovanför verandataket
             house.position.set(-6.6, 0, -4.6); room.add(house);
             // veranda: golv, stolpar, tak
-            const ver = new T.Group(), wood = mat(0xf2ede0, 0.7), deck = mat(0x8a7a5a, 0.85);
-            box(ver, 6.0, 0.18, 2.0, 0, 0.09, 0, deck); box(ver, 6.4, 0.14, 2.4, 0, 2.95, 0, mat(0x3a3836, 0.6));
+            const ver = new T.Group(), wood = mat(0xf2ede0, 0.7), deck = new T.MeshStandardMaterial({ roughness: 0.7, map: (() => { const t = canvasTexture(256, 64, (g, w, h) => { g.fillStyle = '#8a7a5a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? 'rgba(60,48,30,0.16)' : 'rgba(150,130,96,0.14)'; g.fillRect(0, i * 8, w, 8); g.fillStyle = 'rgba(40,30,18,0.6)'; g.fillRect(0, i * 8, w, 1); } const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(40,34,24,0)'); gr.addColorStop(0.6, 'rgba(40,34,24,0)'); gr.addColorStop(1, 'rgba(40,34,24,0.5)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }); return t; })() });
+            const dk = box(ver, 6.0, 0.18, 2.0, 0, 0.09, 0, deck); box(ver, 6.4, 0.14, 2.4, 0, 2.95, 0, mat(0x3a3836, 0.6)); W.wet(dk, 0.55, 0.3);
             [-2.9, -1.0, 1.0, 2.9].forEach(x => box(ver, 0.14, 2.8, 0.14, x, 1.5, 0.9, wood));
             [-1.95, 0, 1.95].forEach(x => { box(ver, 1.76, 0.07, 0.07, x, 0.95, 0.9, wood); for (let i = 0; i < 6; i++) box(ver, 0.05, 0.8, 0.05, x - 0.75 + i * 0.3, 0.55, 0.9, wood).castShadow = false; });
+            W.wet(wood, 0.4, 0.32);
+            // hängränna längs takfoten, stuprör nedför hörnstolpen
+            const zinc = mat(0x6e7478, 0.35, 0.6); W.wet(zinc, 0.7, 0.3);
+            nc(box(ver, 6.5, 0.09, 0.12, 0, 2.86, 1.24, zinc)); nc(box(ver, 0.08, 2.5, 0.08, 3.06, 1.6, 1.0, zinc)); const mouth = nc(box(ver, 0.08, 0.08, 0.3, 3.06, 0.36, 1.12, zinc)); mouth.rotation.x = 0.5;
             ver.position.set(-5.6, 0, -2.1); room.add(ver);
+            // stenläggningen där takdroppet landar
+            for (let i = 0; i < 9; i++) { const sl = nc(box(room, 0.6, 0.04, 0.42, -8.4 + i * 0.72, 0.02, -0.82, mat(i % 2 ? 0x7c7a74 : 0x86847c, 0.6))); sl.rotation.y = (i % 3 - 1) * 0.04; sl.castShadow = false; W.wet(sl, 0.6, 0.25); }
+            const eave = []; [-8.5, -7.6, -6.9, -6.1, -5.2, -4.6, -3.7, -3.0].forEach((x, i) => eave.push([x + (i % 2) * 0.12, 2.8, -0.86, 0.045, 0.5 + (i * 0.37) % 0.9]));
+            for (let i = 0; i < 5; i++) eave.push([-2.54, 0.42, -0.92 + i * 0.012, 0.045, 0.1 + i * 0.03]);      // stupröret rinner hela tiden
+            W.drips(eave, { ring: 0.17, bright: 0.6 });
+            // lyktan under verandataket: varmt ljus mot den grå morgonen
+            const lan = new T.Group(); cyl(lan, 0.012, 0.012, 0.3, 0, 0.15, 0, mat(0x2a2a2a, 0.5), 5); box(lan, 0.16, 0.2, 0.16, 0, -0.1, 0, glow(0xffd28a)); box(lan, 0.2, 0.03, 0.2, 0, 0.01, 0, mat(0x2a2a2a, 0.5)); box(lan, 0.2, 0.03, 0.2, 0, -0.21, 0, mat(0x2a2a2a, 0.5));
+            lan.position.set(-6.5, 2.56, -2.2); nc(lan); room.add(lan);
+            const lanHalo = glowSprite(0xffc070, 1.5, 0.3); lanHalo.position.set(-6.5, 2.46, -2.1); room.add(lanHalo);
+            const lanLight = new T.PointLight(0xffc888, 0.75, 5.5, 1.6); lanLight.position.set(-6.5, 2.3, -2.0); room.add(lanLight);
             // dörren in
             const door = box(room, 1.1, 2.2, 0.1, -7.6, 1.28, -3.05, mat(0x4a5a44, 0.6)); box(room, 0.5, 0.8, 0.12, -7.6, 1.75, -3.03, glow(0xffe2a0)); ball(room, 0.04, -7.2, 1.25, -2.98, mat(0xd4af37, 0.3, 0.6));
             hot(door, 'dorr', 'Dörren in till arbetsrummet', -6.2, 'left', 585);
-            // verandabordet: pipa och dagbok, korgstol
+            // verandabordet: pipa, tändstickor och dagbok, korgstol
             const tb = new T.Group(); cyl(tb, 0.55, 0.55, 0.05, 0, 0.92, 0, wood, 20); cyl(tb, 0.05, 0.05, 0.75, 0, 0.55, 0, wood, 8); cyl(tb, 0.3, 0.32, 0.04, 0, 0.2, 0, wood, 14);
             const diary = box(tb, 0.34, 0.05, 0.26, -0.18, 0.97, 0.05, mat(0x3a2a22, 0.6)); diary.rotation.y = 0.3; box(tb, 0.02, 0.02, 0.2, -0.02, 0.99, 0.2, mat(0x1a2a5a, 0.4)).rotation.y = 1.0;
             const pipe = new T.Group(); cyl(pipe, 0.045, 0.035, 0.09, 0, 0.05, 0, mat(0x3a2414, 0.4, 0.2), 10); const stem = cyl(pipe, 0.012, 0.012, 0.22, 0.12, 0.05, 0, mat(0x15110e, 0.4), 6); stem.rotation.z = Math.PI / 2 - 0.2;
             pipe.position.set(0.22, 0.95, -0.1); tb.add(pipe); fx.pipe = pipe;
+            box(tb, 0.09, 0.03, 0.06, 0.34, 0.965, 0.18, mat(0xd8c23a, 0.6)).rotation.y = 0.5;
             tb.position.set(-4.3, 0.18, -2.0); room.add(tb);
             hotBox(room, 0.5, 0.3, 0.5, -4.5, 1.3, -1.95, 'dagbok', 'Dagboken', -4.4, 'left', 585);
             hotBox(room, 0.4, 0.3, 0.4, -4.05, 1.3, -2.1, 'pipa', 'Pipan', -3.9, 'left', 585);
-            fx.smoke = [0, 1, 2].map(() => { const p = puff(0xe8e8e8, 0.3, 0); room.add(p); return p; });
+            fx.smoking = gs.getFlag(H + '_pipa');
+            fx.smoke = W.smoke(-4.08, 1.24, -2.1, { ceil: 2.82, wind: 0.34, n: 16, life: 4.4, opacity: 1.0, color: 0x8892a2, size: 0.1, grow: 0.1 });
             const chair = new T.Group(), wick = mat(0xb89a5a, 0.9); cyl(chair, 0.36, 0.3, 0.42, 0, 0.21, 0, wick, 14); const bk = cyl(chair, 0.38, 0.38, 0.7, 0, 0.75, 0, wick, 14, ); bk.scale.z = 0.25; bk.position.z = -0.3;
             chair.position.set(-5.3, 0.18, -2.3); chair.rotation.y = 0.5; room.add(chair);
             // barometer på väggen
@@ -115,21 +168,30 @@
             hot(baro, 'barometer', 'Barometern', -3.4, 'front', 585);
 
             // Äppelträdet och korgen
-            const at = new T.Group();
-            cyl(at, 0.14, 0.2, 1.9, 0, 0.95, 0, mat(0x4a3424, 0.95), 8); const br = cyl(at, 0.07, 0.1, 1.2, 0.5, 2.1, 0, mat(0x4a3424, 0.95), 6); br.rotation.z = -0.9;
-            [[0, 2.7, 0, 1.25], [0.9, 2.5, 0.1, 0.9], [-0.8, 2.4, -0.1, 0.9], [0.2, 3.3, 0, 0.8]].forEach(([x, y, z, r]) => { const c = ball(at, r, x, y, z, mat(0x4a7a30, 0.95)); c.scale.y = 0.8; });
+            const at = new T.Group(), swayAt = (y) => 0.55 * Math.pow(Math.max(0, Math.min(1.1, y / 4)), 1.7), bark = G.windMat({ map: G.tex('bark'), roughness: 0.7 }), bc = [0.36, 0.27, 0.2];
+            [[[0, 0, 0], [0.04, 0.9, 0], [-0.05, 1.7, 0], [0, 2.3, 0]], [[-0.04, 1.6, 0], [0.4, 2.0, 0.05], [0.85, 2.35, 0.1]], [[-0.04, 1.75, 0], [-0.4, 2.05, -0.05], [-0.75, 2.3, -0.1]]].forEach((pts, i) => { const m = new T.Mesh(G.limb(pts, i ? 0.085 : 0.19, i ? 0.035 : 0.09, swayAt, { flare: i ? 0 : 0.5, color: bc, dark: !i, ts: i ? 4 : 7 }), bark); m.castShadow = true; at.add(m); });
+            const lumps = [[0, 2.7, 0, 1.25, 1.0, 1.15], [0.9, 2.5, 0.1, 0.9, 0.72, 0.85], [-0.8, 2.4, -0.1, 0.9, 0.72, 0.85], [0.2, 3.3, 0, 0.8, 0.64, 0.75]];
+            G.crown(at, lumps, { color: 0x4a7a30, alt: 0xa8a030, altShare: 0.1, size: 0.36, wet: true, swayAt, seed: 19 });
             fx.apples = [];
-            for (let i = 0; i < 12; i++) { const a = i * 0.55, r = 0.9 + (i % 3) * 0.25; const ap = ball(at, 0.085, Math.cos(a) * r, 2.0 + (i % 4) * 0.32, 0.55 + Math.sin(a * 2) * 0.3, mat(i % 3 ? 0xc8302a : 0xe0b030, 0.5)); ap.castShadow = false; fx.apples.push(ap); }
-            at.position.set(0.6, 0, -2.7); room.add(at);
+            for (let i = 0; i < 12; i++) {
+                const l = lumps[i % 3], a = 0.5 + i * 0.83, ux = Math.cos(a) * 0.72, uy = Math.sin(a) * 0.5 - 0.25, uz = Math.sqrt(Math.max(0.05, 1 - ux * ux - uy * uy));
+                const ap = ball(at, 0.095, l[0] + ux * l[3] * 1.02, l[1] + uy * l[4] * 1.02 - 0.06, l[2] + uz * l[5] * 1.03, mat(i % 3 ? 0xc8302a : 0xe0b030, 0.35)); ap.castShadow = false; nc(ap);
+                if (gs.getFlag(H + '_applen') && i % 2) ap.visible = false;
+                fx.apples.push(ap);
+            }
+            at.position.set(0.6, 0, -2.7); nc(at); room.add(at);
+            [[0.1, -1.9, 0xc8302a], [1.0, -2.2, 0xe0b030], [-0.5, -2.4, 0xc8302a], [1.6, -3.0, 0xb8402a]].forEach(([x, z, c]) => nc(ball(room, 0.085, x, 0.07, z, mat(c, 0.4))));      // fallfrukt
+            const under = []; for (let i = 0; i < 40; i++) under.push([0.6 + (Math.random() - 0.5) * 4.2, -2.6 + (Math.random() - 0.5) * 2.6]);
+            G.litter(room, under, [0xa8a030, 0x8a8a34, 0xc8a030, 0x6a7a30]);
             const bas = new T.Group(); cyl(bas, 0.3, 0.24, 0.26, 0, 0.13, 0, mat(0xb08a4a, 0.9), 14); fx.basketApples = [0, 1, 2, 3, 4].map(i => { const a = ball(bas, 0.085, Math.cos(i * 1.3) * 0.14, 0.27, Math.sin(i * 1.3) * 0.14, mat(i % 2 ? 0xc8302a : 0xe0b030, 0.5)); a.visible = gs.getFlag(H + '_applen'); return a; });
             bas.position.set(1.5, 0, -1.6); room.add(bas);
             hotBox(room, 3.2, 3.6, 1.6, 0.6, 2.2, -2.3, 'applen', 'Äppelträdet', 0.8, 'front', 590);
 
             // Bryggan och Harpsundsekan
-            const pier = new T.Group(), plank = mat(0x8a7a62, 0.9);
-            for (let i = 0; i < 9; i++) box(pier, 0.42, 0.07, 1.5, i * 0.46, 0.3, 0, plank);
-            [[0, 0.6], [0, -0.6], [3.6, 0.6], [3.6, -0.6], [1.8, 0.6], [1.8, -0.6]].forEach(([x, z]) => cyl(pier, 0.07, 0.07, 1.2, x, -0.1, z, mat(0x5a4a38, 0.9), 8));
-            pier.position.set(4.6, 0, -8.4); pier.rotation.y = Math.PI / 2 * 0.86; room.add(pier);
+            const pier = new T.Group(), plank = mat(0x7c6c56, 0.9);
+            for (let i = 0; i < 9; i++) box(pier, 0.42, 0.07, 1.5, i * 0.46, 0.3, 0, i % 3 ? plank : mat(0x716250, 0.9));
+            [[0, 0.6], [0, -0.6], [3.6, 0.6], [3.6, -0.6], [1.8, 0.6], [1.8, -0.6]].forEach(([x, z]) => cyl(pier, 0.07, 0.07, 1.2, x, -0.1, z, mat(0x4a3c2e, 0.9), 8));
+            pier.position.set(4.6, 0, -8.4); pier.rotation.y = Math.PI / 2 * 0.86; room.add(pier); W.wet(pier, 0.6, 0.26);
             const eka = new T.Group(), tar = mat(0x4a3220, 0.7), inner = mat(0x8a6a44, 0.8);
             const hs = new T.Shape(); hs.moveTo(-1.6, -0.55); hs.quadraticCurveTo(0.6, -0.75, 1.9, 0); hs.quadraticCurveTo(0.6, 0.75, -1.6, 0.55); hs.closePath();
             const hull = new T.Mesh(new T.ExtrudeGeometry(hs, { depth: 0.42, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 1 }), tar); hull.rotation.x = Math.PI / 2; hull.position.y = 0.36; eka.add(hull);
@@ -137,13 +199,23 @@
             fx.bilge = new T.Mesh(new T.ShapeGeometry(hs), mat(0x5a6e76, 0.1, 0.4, { transparent: true, opacity: 0.8 })); fx.bilge.rotation.x = -Math.PI / 2; fx.bilge.position.y = 0.33; fx.bilge.scale.set(0.86, 0.78, 1); fx.bilge.visible = !gs.getFlag(H + '_eka'); eka.add(fx.bilge);
             [-0.7, 0.5].forEach(x => box(eka, 0.22, 0.05, 1.05, x, 0.37, 0, inner));
             [-1, 1].forEach(s => { const o = cyl(eka, 0.025, 0.025, 2.4, 0.1, 0.42, s * 0.45, mat(0xb89a5a, 0.8), 6); o.rotation.z = Math.PI / 2; o.rotation.y = s * 0.12; });
+            // relingslist runt skrovet, bordläggningens skarvar och öskaret på toften
+            const rim = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hs.getPoints(10).map(p => new T.Vector3(p.x, 0.385, -p.y)), true), 60, 0.035, 5, true), mat(0xa88a5a, 0.6)); eka.add(rim);
+            [0.26, 0.14].forEach((y, i) => { const sk = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hs.getPoints(10).map(p => new T.Vector3(p.x * (1.03 - i * 0.004), y, -p.y * (1.07 - i * 0.01))), true), 60, 0.012, 4, true), mat(0x2e2014, 0.8)); sk.castShadow = false; eka.add(sk); });
+            const scoop = new T.Group(); box(scoop, 0.2, 0.09, 0.13, 0, 0, 0, mat(0xb89a5a, 0.7)); cyl(scoop, 0.016, 0.016, 0.16, 0.16, 0.02, 0, mat(0xb89a5a, 0.7), 5).rotation.z = Math.PI / 2 - 0.3; scoop.position.set(-0.7, 0.44, 0.2); scoop.rotation.y = 0.4; eka.add(scoop);
+            W.wet(eka, 0.55, 0.3);
             eka.position.set(6.7, -0.28, -8.0); eka.rotation.y = 0.5; room.add(eka); fx.eka = eka;
+            fx.bilgeRings = W.rings({ n: 5, spots: [{ x: 6.7, z: -8.0, rx: 0.9, rz: 0.26, rot: 0.5, y: 0.355, round: true, host: eka }], size: [0.07, 0.16], period: [0.5, 0.9], bright: 0.8, seg: 12 });
+            fx.wake = W.rings({ n: 6, spots: [{ x: 6.7, z: -8.0, rx: 1.5, rz: 0.5, rot: 0.5, y: -0.1, round: true }], size: [0.9, 1.7], period: [2.6, 3.8], bright: 0.22 });
+            // förtöjningen
+            const rope = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(5.1, 0.42, -9.3), new T.Vector3(5.5, 0.12, -9.0), new T.Vector3(5.95, 0.1, -8.75)]), 12, 0.014, 5), mat(0xc8b890, 0.9)); nc(rope); rope.castShadow = false; room.add(rope);
             hotBox(room, 3.8, 1.0, 1.8, 6.7, 0.3, -8.0, 'eka', 'Harpsundsekan', 5.6, 'right', 585);
             hotBox(room, 1.7, 0.5, 4.0, 4.6, 0.3, -8.4, 'brygga', 'Bryggan', 4.6, 'front', 585);
 
             // Aina i verandadörren (under tak)
             person(R, 'aina', AINA, -6.4, 0.18, -2.5, 0.6, 1.0, { id: 'aina_npc', name: 'Aina Erlander', walkX: px(-5.4), walkY: 590, lookAt: 'left' });
-            fx.rain = makeRain(room);
+            fx.rain = W.rain({ n: 820, area: [26, 9, 13], center: [0, 4.5, -3], slant: 0.2 });
+            W.splashes([[-11, 11, -0.15, 1.35, 0.02], [-11, 11, -6.5, -0.3, 0.01], [-11, 11, 1.4, 3.2, 0.01], [-8.6, -2.6, -1.45, -1.1, 0.2], [4.6, 5.5, -12, -8.4, 0.35]], 110);
             fx.splash = puff(0xe8f0f2, 0.8, 0); room.add(fx.splash);
 
             const who = 'erlander';
@@ -186,11 +258,11 @@
         },
         update(dt, t) {
             const fx = this.fx;
-            if (fx.rain) fx.rain(dt);
-            fx.rings.forEach(r => { const k = (t * 0.5 + r.userData.ph) % 1; r.scale.setScalar(0.2 + k * 1.3); r.material.opacity = 0.45 * (1 - k); });
-            fx.puddles.forEach((r, i) => { const k = (t * 0.9 + i * 0.37) % 1; r.scale.setScalar(0.15 + k * 0.55); r.material.opacity = 0.5 * (1 - k); });
-            if (fx.eka) { fx.eka.position.y = -0.28 + Math.sin(t * 1.1) * 0.03; fx.eka.rotation.z = Math.sin(t * 0.8) * 0.03; }
-            if (fx.smoking) fx.smoke.forEach((p, i) => { const k = (t * 0.3 + i / 3) % 1; p.position.set(-4.08 + Math.sin(t + i) * 0.06, 1.2 + k * 1.1, -2.1); p.material.opacity = 0.4 * (1 - k); p.scale.setScalar(0.15 + k * 0.4); });
+            if (fx.bilgeRings) fx.bilgeRings.on = fx.bilge.visible;        // det regnar i ekan tills den är öst
+            if (fx.smoke) fx.smoke.on = !!fx.smoking;                       // piproken driver ut under verandataket
+            if (fx.regn) fx.regn.update(dt, t);
+            // ekan rycker i förtöjningen: den häver sig, rullar och svänger långsamt
+            if (fx.eka) { fx.eka.position.y = -0.28 + Math.sin(t * 1.1) * 0.03 + Math.sin(t * 0.63 + 1) * 0.014; fx.eka.rotation.z = Math.sin(t * 0.8) * 0.045 + Math.sin(t * 1.9) * 0.008; fx.eka.rotation.x = Math.sin(t * 0.57 + 0.6) * 0.02; fx.eka.rotation.y = 0.5 + Math.sin(t * 0.21) * 0.035; }
             if (fx.splashT > 0) { fx.splashT -= dt; const k = 1 - fx.splashT / 1.2; fx.splash.position.set(7.6, 0.4 + Math.sin(k * Math.PI) * 0.9, -7.2); fx.splash.material.opacity = 0.7 * (1 - k); fx.splash.scale.setScalar(0.5 + k); }
             if (fx.ring) { fx.ringT = (fx.ringT || 0) + dt; if (fx.ringT > 6) { fx.ringT = 0; if (window.AudioEngine) window.AudioEngine.playSFX('phone_ring_1961'); } }
         },
@@ -225,11 +297,23 @@
             const fx = this.fx;
             const room = interior(R, { floorTex: texParquet('#7a5230', '#684426'), wallTex: [texDamask('#7c8a72', '#6f7d66'), 16, 5], panel: 0x5a4028, panelTrim: 0x4a3420, hemi: 0xfff0d8, key: 0xffe6c8, keyI: 0.75, hemiI: 0.7 });
             // regnigt fönster (går att stänga)
-            const view = canvasTexture(128, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#8f9aa0'); gr.addColorStop(0.55, '#a8b0b0'); gr.addColorStop(0.6, '#66787e'); gr.addColorStop(1, '#4f7a3a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(230,240,245,0.5)'; for (let i = 0; i < 60; i++) { const x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 2, y + 14); g.stroke(); } });
+            // utsikten: mulen himmel, skogsranden på andra sidan sjön, gräsmattan och äppelträdet, allt suddigt bakom en blöt ruta
+            const view = canvasTexture(256, 512, (g, w, h) => {
+                const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#7f8a92'); gr.addColorStop(0.46, '#aab2b4'); gr.addColorStop(0.5, '#7c8a8a'); gr.addColorStop(0.56, '#66787e'); gr.addColorStop(0.64, '#5a6e74'); gr.addColorStop(0.66, '#44683a'); gr.addColorStop(1, '#3a5a30'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+                g.fillStyle = 'rgba(92,108,104,0.9)'; for (let x = -10; x < w; x += 9 + Math.random() * 14) { const th = 14 + Math.random() * 26; g.beginPath(); g.moveTo(x, h * 0.52); g.lineTo(x + 7, h * 0.52 - th); g.lineTo(x + 14, h * 0.52); g.fill(); }
+                g.fillStyle = '#3a3026'; g.fillRect(w * 0.66, h * 0.4, 9, h * 0.3);
+                for (let i = 0; i < 26; i++) { const x = w * 0.69 + (Math.random() - 0.5) * 110, y = h * 0.36 + (Math.random() - 0.5) * 76, r = 16 + Math.random() * 18, c = g.createRadialGradient(x, y, 0, x, y, r); c.addColorStop(0, 'rgba(58,98,44,0.85)'); c.addColorStop(1, 'rgba(58,98,44,0)'); g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2); }
+                for (let i = 0; i < 7; i++) { g.fillStyle = i % 2 ? '#c8302a' : '#e0b030'; g.beginPath(); g.arc(w * 0.69 + (Math.random() - 0.5) * 90, h * 0.37 + (Math.random() - 0.5) * 60, 3, 0, 7); g.fill(); }
+            });
             const win = tallWindow(room, -4.4, 1.0, 1.9, 3.2, { view, curtain: 0x5a6a4a, pelmet: 0x4a5a3c, nx: 2, ny: 3 });
             fx.sash = box(room, 0.95, 3.2, 0.06, -4.9, 2.6, -4.6, mat(0xf2ead8, 0.6)); fx.sash.rotation.y = gs.getFlag(I + 'Window') ? 0 : 1.0; fx.sash.position.set(gs.getFlag(I + 'Window') ? -4.9 : -5.1, 2.6, gs.getFlag(I + 'Window') ? -4.9 : -4.55);
             hotBox(room, 2.0, 3.2, 0.5, -4.4, 2.6, -4.7, 'fonster', 'Fönstret (står på glänt, det regnar in)', -4.0, 'left', 590);
             fx.rainIn = V.makeRain(room, 40, [0.8, 2.2, 0.5], [-4.6, 2.2, -4.5]);
+            // regnet utanför, dropparna och rännilarna på rutan, och det som har hunnit regna in
+            const W = fx.regn = window.Regn.create(R, room);
+            W.pane(win.group, 1.9, 3.2, 0, 1.6, 0.09, { fall: true, speed: 0.05 });
+            W.puddle(-4.85, -4.42, 0.46, 0.17, 0.1, { y: 0.016, k: 0.8, opacity: 0.75 });
+            fx.sillDrips = W.drips([[-5.25, 1.0, -4.6, 0.02, 0.7], [-4.95, 1.0, -4.58, 0.02, 1.1], [-4.6, 1.0, -4.6, 0.02, 1.6]], { ring: 0.13, bright: 0.5 });
             // kopplingsdosan under fönstret, vevapparaten på väggen
             const dosa = box(room, 0.26, 0.2, 0.1, -3.2, 1.55, -4.95, mat(0x1a1a1a, 0.4)); fx.dosaSpark = new T.PointLight(0x9fd8ff, 0, 3); fx.dosaSpark.position.set(-3.2, 1.6, -4.7); room.add(fx.dosaSpark);
             const vev = new T.Group(); box(vev, 0.5, 0.75, 0.22, 0, 0, 0, mat(0x5a3418, 0.45, 0.1));
@@ -386,6 +470,8 @@
             const sc = this, fx = this.fx, gs = window.GameState, R = window.Renderer;
             sc.t = t;
             if (fx.rainIn) fx.rainIn(gs.getFlag(I + 'Window') ? 0 : dt);
+            if (fx.sillDrips) fx.sillDrips.show(!gs.getFlag(I + 'Window'));      // det droppar från fönsterbrädan tills fönstret är stängt
+            if (fx.regn) fx.regn.update(dt, t);
             fx.dosaSpark.intensity = !gs.getFlag(I + 'Window') && Math.sin(t * 23) > 0.86 ? 1.6 : 0;
             if (fx.crankT > 0) { fx.crankT -= dt; fx.crank.rotation.x = t * 14; }
             // lämnar han telefonen reser han sig

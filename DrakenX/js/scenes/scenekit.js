@@ -304,7 +304,8 @@
     // ------------------------------------------------------------------
     // Rekvisita
     // ------------------------------------------------------------------
-    function tree(parent, kind, x, z, h = 3, col) {
+    function tree(parent, kind, x, z, h = 3, col, opts) {
+        if (window.Gronska) return window.Gronska.tree(parent, kind, x, z, h, col, opts);     // lövverk som rör sig i vinden
         const g = new T.Group();
         if (kind === 'spruce') {
             cyl(g, 0.08 * h / 3, 0.13 * h / 3, h * 0.3, 0, h * 0.15, 0, mat(0x4a3220, 0.95), 7);
@@ -336,7 +337,8 @@
         return g;
     }
 
-    function bush(parent, x, z, s = 0.6, col = 0x2f6a30, flower) {
+    function bush(parent, x, z, s = 0.6, col = 0x2f6a30, flower, opts) {
+        if (window.Gronska) return window.Gronska.bush(parent, x, z, s, col, flower, opts);
         const g = new T.Group();
         ball(g, s, 0, s * 0.7, 0, mat(col, 0.95)).scale.set(1.2, 0.8, 1);
         ball(g, s * 0.7, s * 0.7, s * 0.55, 0.1, mat(col, 0.95));
@@ -615,6 +617,7 @@
                 if (def.dust === false || mode !== 'room') R.dustEnabled = false;
                 this.fx = {};
                 this.t = 0; this._t0 = null; this._pendingDone = null;
+                if (window.Gronska) window.Gronska.reset();      // varje scen börjar med stilla sommarvind
                 def.build.call(this, R, gs);
                 if (mode === 'room') R.spawnMainActors(def.conny !== false && !def.playAs);
                 if (def.playAs) {
@@ -624,6 +627,7 @@
                 if (def.afterSpawn) def.afterSpawn.call(this, R, gs);
                 this._cam(0);
             },
+            _minTime() { return typeof def.minTime === 'function' ? def.minTime.call(this) : def.minTime; },
             _cam(t) {
                 if (mode === 'room' || !def.camera) return;
                 const R = window.Renderer, c = typeof def.camera === 'function' ? def.camera.call(this, t) : def.camera, sw = c.sway || 0;
@@ -642,7 +646,8 @@
                     Vo.speakSequence(toLines(seq), () => {
                         const fin = () => { gs.setFlag(doneFlag); if (def.onDone) def.onDone.call(this, ctx); };
                         // minTime: låt bildberättandet gå klart även om replikerna tar slut fort (eller rösten är avstängd)
-                        if (def.minTime && !window.Renderer.radio && !window.__FAST && this.t < def.minTime) this._pendingDone = fin; else fin();
+                        // (minTime kan vara en funktion, för sekvenser vars bilder väntar in en replik)
+                        if (def.minTime && !window.Renderer.radio && !window.__FAST && this.t < this._minTime()) this._pendingDone = fin; else fin();
                     });
                     return;
                 }
@@ -657,7 +662,7 @@
                 this.t = (ts - this._t0) * 0.001;          // sekunder sedan scenen började
                 this._cam(this.t);
                 if (def.update) def.update.call(this, dt, this.t);
-                if (this._pendingDone && this.t >= def.minTime) { const f = this._pendingDone; this._pendingDone = null; f(); }
+                if (this._pendingDone && this.t >= this._minTime()) { const f = this._pendingDone; this._pendingDone = null; f(); }
             },
             onInteract(id, verb, item) {
                 const ctx = makeCtx();

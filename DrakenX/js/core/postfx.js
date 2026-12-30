@@ -32,6 +32,10 @@ window.PostFX = {
     grade: null,
     target: null,
 
+    // Värmedaller: en mjuk fläck i bilden där luften skälver (bakom en jetmotor, över en eld).
+    // Scenen sätter den varje bildruta med setHeat(); Renderer.clearScene nollställer den vid scenbyte.
+    heat: { x: 0.5, y: 0.5, rx: 0.1, ry: 0.1, amt: 0 },
+
     DEFAULT_GRADE: {
         exposure: 1.6,
         bloom: 0.30,
@@ -149,13 +153,16 @@ window.PostFX = {
                     uShadowTint: { value: new THREE.Vector3(1, 1, 1) },
                     uHighTint: { value: new THREE.Vector3(1, 1, 1) },
                     uLift: { value: 0 },
-                    uTime: { value: 0 }
+                    uTime: { value: 0 },
+                    uHeat: { value: new THREE.Vector4(0.5, 0.5, 0.1, 0.1) },
+                    uHeatAmt: { value: 0 }
                 },
                 vertexShader: vert,
                 fragmentShader: `
                     uniform sampler2D tScene; uniform sampler2D tB0; uniform sampler2D tB1; uniform sampler2D tB2;
                     uniform float uExposure, uBloom, uSat, uContrast, uVignette, uGrain, uAberr, uLift, uTime;
                     uniform vec3 uShadowTint, uHighTint;
+                    uniform vec4 uHeat; uniform float uHeatAmt;
                     varying vec2 vUv;
 
                     vec3 aces(vec3 x){
@@ -172,13 +179,21 @@ window.PostFX = {
                     void main(){
                         vec2 d = vUv - 0.5;
                         float r2 = dot(d, d);
+                        // Värmedaller: inom fläcken hämtas bilden en aning vid sidan om, i en vågrörelse som stiger
+                        vec2 uv = vUv;
+                        if (uHeatAmt > 0.0) {
+                            vec2 q = (vUv - uHeat.xy) / uHeat.zw;
+                            float m = exp(-dot(q, q) * 2.0) * uHeatAmt;
+                            uv += vec2(sin(vUv.y * 150.0 - uTime * 11.0 + sin(vUv.x * 62.0 + uTime * 4.0) * 1.7),
+                                       sin(vUv.x * 124.0 + uTime * 9.0 + sin(vUv.y * 84.0 - uTime * 6.0) * 1.7)) * m;
+                        }
                         vec3 col;
-                        col.r = texture2D(tScene, vUv + d * uAberr * r2 * 6.0).r;
-                        col.g = texture2D(tScene, vUv).g;
-                        col.b = texture2D(tScene, vUv - d * uAberr * r2 * 6.0).b;
+                        col.r = texture2D(tScene, uv + d * uAberr * r2 * 6.0).r;
+                        col.g = texture2D(tScene, uv).g;
+                        col.b = texture2D(tScene, uv - d * uAberr * r2 * 6.0).b;
                         col = min(col, vec3(32.0));
 
-                        vec3 bloom = texture2D(tB0, vUv).rgb * 0.50 + texture2D(tB1, vUv).rgb * 0.34 + texture2D(tB2, vUv).rgb * 0.30;
+                        vec3 bloom = texture2D(tB0, uv).rgb * 0.50 + texture2D(tB1, uv).rgb * 0.34 + texture2D(tB2, uv).rgb * 0.30;
                         col += bloom * vec3(1.0, 0.90, 0.76) * uBloom;
 
                         col = aces(col * uExposure);
@@ -229,6 +244,23 @@ window.PostFX = {
             L.a.setSize(iw, ih); L.b.setSize(iw, ih); L.w = lw; L.h = lh;
             lw /= 2; lh /= 2;
         });
+    },
+
+    /**
+     * Lägg värmedallret bakom en punkt i världen. radius = fläckens storlek i världsenheter,
+     * amount 0..1 (0 stänger av). Punkter bakom kameran ger inget daller.
+     */
+    setHeat(worldPos, camera, radius, amount) {
+        const h = this.heat;
+        if (!worldPos || !camera || !(amount > 0)) { h.amt = 0; return; }
+        const v = this._heatV || (this._heatV = new THREE.Vector3());
+        v.copy(worldPos).project(camera);
+        if (v.z > 1 || v.z < -1) { h.amt = 0; return; }
+        const dist = Math.max(0.5, camera.position.distanceTo(worldPos));
+        const ry = radius / (dist * Math.tan(camera.fov * Math.PI / 360)) * 0.5;
+        h.x = v.x * 0.5 + 0.5; h.y = v.y * 0.5 + 0.5;
+        h.ry = Math.max(0.01, ry); h.rx = Math.max(0.01, ry / (camera.aspect || 1.68));
+        h.amt = Math.min(1, amount) * 0.0045;
     },
 
     setGrade(partial, instant = false) {
@@ -322,6 +354,8 @@ window.PostFX = {
             u.uHighTint.value.set(g.highTint[0], g.highTint[1], g.highTint[2]);
             u.uLift.value = g.lift;
             u.uTime.value = (performance.now() * 0.001) % 100;
+            u.uHeat.value.set(this.heat.x, this.heat.y, this.heat.rx, this.heat.ry);
+            u.uHeatAmt.value = this.heat.amt;
 
             r.setViewport(0, this.Y0, this.W, this.H);
             r.setScissor(0, this.Y0, this.W, this.H);
