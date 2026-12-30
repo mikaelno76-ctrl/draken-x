@@ -135,6 +135,7 @@
     }
     /** Liten hund av klot: kropp, huvud, öron, svans som viftar (userData.tail). */
     function makeDog(col = 0xd8b070, ear = 0x8a5a30) {
+        if (window.Djur) return window.Djur.dog(col, ear);       // hunden som andas, blinkar och vrider på öronen
         const d = new T.Group(), m = mat(col, 0.9), em = mat(ear, 0.9), bl = mat(0x15110e, 0.5);
         const body = ball(d, 0.2, 0, 0.26, 0, m); body.scale.set(1.5, 0.85, 0.9);
         const head = new T.Group(); ball(head, 0.15, 0, 0, 0, m); const sn = ball(head, 0.08, 0.13, -0.03, 0, m); sn.scale.set(1.2, 0.8, 0.8);
@@ -444,7 +445,7 @@
             const sc = this, R = window.Renderer, gs = window.GameState;
             sc.t = t;
             if (sc.pend) sc.pend.rotation.z = Math.sin(t * 2.6) * 0.16;
-            if (sc.dog) { sc.dog.userData.tail.rotation.x = Math.sin(t * (sc.trembling ? 30 : 9)) * 0.5; }
+            if (sc.dog) { if (sc.dog.userData.tick) sc.dog.userData.tick(dt, t, { tremble: !!sc.trembling }); else sc.dog.userData.tail.rotation.x = Math.sin(t * (sc.trembling ? 30 : 9)) * 0.5; }
             // bangen: 1,3 s efter ljudet kommer smällen
             if (sc.bang !== undefined && sc.bang !== null) {
                 const k = t - sc.bang;

@@ -1022,10 +1022,10 @@ window.Characters = (function () {
             const cols = [0xc02020, 0xf2c200, 0x2a5ac0, 0x2a8a4a, 0xffffff, 0x8a2ab0];
             for (let r = 0; r < (style.medals === true ? 2 : style.medals); r++) {
                 for (let i = 0; i < 4; i++) {
-                    const yy = 0.16 - r * 0.045, mx = -0.16 * wide + i * 0.034;
+                    const yy = 0.16 - r * 0.045, mx = 0.16 * wide - i * 0.034;      // släpspännen bärs på vänster bröst
                     const m = new T.Mesh(new T.BoxGeometry(0.03, 0.03, 0.008), std(cols[(r * 4 + i) % cols.length], { roughness: 0.5, rim: false }));
                     m.position.set(mx, yy, front(mx, yy, 0.006));
-                    m.rotation.y = -0.3;
+                    m.rotation.y = 0.3;
                     torsoGroup.add(m);
                 }
             }
@@ -1043,6 +1043,44 @@ window.Characters = (function () {
             const sash = new T.Mesh(new T.BoxGeometry(0.07, 0.66, 0.012), sashM);
             sash.position.set(0, -0.02, halfW(0)[1] + 0.01); sash.rotation.z = 0.62;
             torsoGroup.add(sash);
+        }
+        if (style.breastStar) {
+            // ordensstjärnor på vänster bröst, under släpspännena
+            const gm = std(0xe6c767, { roughness: 0.3, metalness: 0.7 }), n = style.breastStar === true ? 1 : style.breastStar;
+            for (let i = 0; i < n; i++) {
+                const sx = 0.09 * wide + (i % 2) * 0.045, sy = -0.005 - i * 0.07, star = new T.Group();
+                for (let k = 0; k < 4; k++) { const ray = new T.Mesh(new T.BoxGeometry(0.06, 0.012, 0.006), gm); ray.rotation.z = k * Math.PI / 4; star.add(ray); }
+                const gem = new T.Mesh(new T.SphereGeometry(0.012, 8, 6), std(i ? 0xc02020 : 0x2a8a4a, { roughness: 0.4, rim: false })); gem.position.z = 0.005; star.add(gem);
+                star.position.set(sx, sy, front(sx, sy, 0.009)); star.rotation.y = 0.3; torsoGroup.add(star);
+            }
+        }
+        if (style.collarTabs) {
+            // kragspeglar med guldlöv
+            [-1, 1].forEach(sx => {
+                const x = sx * 0.05, y = 0.262, tab = new T.Mesh(new T.BoxGeometry(0.034, 0.05, 0.008), std(style.collarTabs, { roughness: 0.5, rim: false }));
+                tab.position.set(x, y, front(x, y, 0.01)); tab.rotation.z = -sx * 0.45; torsoGroup.add(tab);
+                const leaf = new T.Mesh(new T.BoxGeometry(0.01, 0.032, 0.004), std(0xe6c767, { roughness: 0.3, metalness: 0.7 })); leaf.position.set(x, y, front(x, y, 0.016)); leaf.rotation.z = -sx * 0.45; torsoGroup.add(leaf);
+            });
+        }
+        if (style.mantle) {
+            // mantel över axlarna: öppen framtill, guldkantad, med krage och kedja över bröstet
+            const cp = typeof style.mantle === 'object' ? style.mantle : { color: style.mantle }, len = cp.length || 0.85, rows = 9, cols = 22, span = 1.95;
+            const P = [], C = [], IDX = [], base = new T.Color(cp.color === undefined ? 0x14161e : cp.color), trim = new T.Color(cp.trim === undefined ? 0xd4af37 : cp.trim);
+            for (let r = 0; r <= rows; r++) {
+                const y = 0.3 - len * r / rows, hw = halfW(Math.max(-0.2, Math.min(0.26, y))), flare = (0.3 - y) * 0.16, top = r === 0 ? -0.06 : 0;
+                for (let q = 0; q <= cols; q++) {
+                    const th = -span + 2 * span * q / cols, rx = hw[0] + 0.105 + flare + top, rz = hw[1] + 0.07 + flare * 0.8 + top, fold = Math.sin(q * 2.1) * 0.012 * (r / rows);
+                    P.push(Math.sin(th) * (rx + fold), y, -Math.cos(th) * (rz + fold));
+                    const c = (q === 0 || q === cols || r === rows) ? trim : base; C.push(c.r, c.g, c.b);
+                }
+            }
+            for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) { const a = r * (cols + 1) + q, b = a + 1, c2 = a + cols + 1, d = c2 + 1; IDX.push(a, c2, b, b, c2, d); }
+            const cg = new T.BufferGeometry(); cg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); cg.setAttribute('color', new T.Float32BufferAttribute(C, 3)); cg.setIndex(IDX); cg.computeVertexNormals();
+            const cape = new T.Mesh(cg, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: T.DoubleSide })); cape.castShadow = true; torsoGroup.add(cape);
+            const gm = std(cp.trim === undefined ? 0xd4af37 : cp.trim, { roughness: 0.3, metalness: 0.7 });
+            const collar = new T.Mesh(new T.TorusGeometry(0.1, 0.02, 6, 18, Math.PI * 1.5), gm); collar.rotation.x = Math.PI / 2; collar.rotation.z = Math.PI * 0.75 + Math.PI; collar.position.set(0, 0.3, -0.01); torsoGroup.add(collar);
+            const chain = new T.Mesh(new T.TorusGeometry(0.2, 0.008, 5, 14, Math.PI * 0.62), gm); chain.rotation.z = Math.PI + Math.PI * 0.19; chain.position.set(0, 0.36, halfW(0.2)[1] + 0.03); torsoGroup.add(chain);
+            [-1, 1].forEach(sx => { const clasp = new T.Mesh(new T.SphereGeometry(0.022, 8, 6), gm); clasp.scale.z = 0.5; clasp.position.set(sx * 0.165, 0.245, halfW(0.2)[1] + 0.04); torsoGroup.add(clasp); });
         }
         if (style.coat) {
             // Lång rock (labbrock, överrock) – nedre delen hänger från midjan

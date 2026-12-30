@@ -5,7 +5,7 @@
  * Träd, buskar, vass och gräs som rör sig i vinden. SceneKits tree() och bush()
  * lämnar över hit, så alla scener som planterar något får samma växtlighet.
  *
- *   tree(parent, kind, x, z, h, col, opts)   'leaf', 'birch', 'spruce', 'palm', 'acacia', 'eucalyptus'
+ *   tree(parent, kind, x, z, h, col, opts)   'leaf', 'birch', 'spruce', 'palm', 'acacia', 'eucalyptus', 'enset', 'cypress'
  *   bush(parent, x, z, s, col, flower, opts)
  *   crown(parent, lumps, opts)               ett lövverk för sig (äppelträdet på Harpsund)
  *   reeds(parent, list, opts)                vassruggar, en instans per rugge
@@ -88,6 +88,11 @@ window.Gronska = (function () {
                 for (let y = 8; y < h - 20; y += 15) { const xx = x0 + Math.sin(y * 0.03 + k) * 6, s = (y / 15 | 0) % 2 ? 1 : -1; leaf(g, xx + s * 12, y + 6, 30 + r() * 8, 11 + r() * 3, s > 0 ? 0.6 : Math.PI - 0.6, 0.72 + r() * 0.28); }
             }
         });
+        else if (name === 'euk') t = K.canvasTexture(128, 256, (g, w, h) => {      // hängande knippe av långa, smala blad
+            g.clearRect(0, 0, w, h);
+            g.strokeStyle = 'rgba(110,96,80,1)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2 + 4, h * 0.3); g.stroke();
+            for (let i = 0; i < 11; i++) { const x0 = w / 2 + (r() - 0.5) * 26, y0 = r() * h * 0.3, a = Math.PI / 2 + (r() - 0.5) * 0.9, L = h * (0.5 + r() * 0.28); leaf(g, x0 + Math.cos(a) * L / 2, y0 + Math.sin(a) * L / 2, L, 11 + r() * 5, a, 0.7 + r() * 0.3); }
+        });
         else if (name === 'akacia') t = K.canvasTexture(256, 256, (g, w, h) => {    // fina parblad
             g.clearRect(0, 0, w, h);
             for (let k = 0; k < 9; k++) {
@@ -99,6 +104,13 @@ window.Gronska = (function () {
             g.clearRect(0, 0, w, h);
             for (let y = h - 6; y > 8; y -= 9) { const u = 1 - y / h, half = (w / 2 - 4) * Math.pow(Math.sin(Math.min(1, u * 1.04 + 0.04) * Math.PI), 0.55), sh = 0.7 + r() * 0.3, c = Math.round(255 * sh); g.strokeStyle = 'rgb(' + c + ',' + c + ',' + c + ')'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(w / 2, y); g.lineTo(w / 2 - half, y - 16 - half * 0.25); g.moveTo(w / 2, y); g.lineTo(w / 2 + half, y - 16 - half * 0.25); g.stroke(); }
             g.strokeStyle = 'rgb(150,150,130)'; g.lineWidth = 4; g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 6); g.stroke();
+        });
+        else if (name === 'banan') t = K.canvasTexture(128, 512, (g, w, h) => {    // ett brett blad med mittnerv, roten nedtill
+            g.clearRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgb(190,190,190)'); gr.addColorStop(0.5, 'rgb(250,250,250)'); gr.addColorStop(1, 'rgb(170,170,170)');
+            g.fillStyle = gr; g.beginPath(); g.moveTo(w / 2, h); g.bezierCurveTo(-w * 0.1, h * 0.8, -w * 0.05, h * 0.18, w / 2, 0); g.bezierCurveTo(w * 1.05, h * 0.18, w * 1.1, h * 0.8, w / 2, h); g.fill();
+            g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 9; i++) { const y = h * (0.15 + r() * 0.7), left = r() < 0.5; g.beginPath(); g.moveTo(left ? 0 : w, y); g.lineTo(left ? w * (0.14 + r() * 0.2) : w * (0.86 - r() * 0.2), y + 5); g.lineTo(left ? 0 : w, y + 9 + r() * 6); g.fill(); }
+            g.globalCompositeOperation = 'source-atop'; g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 1; for (let y = 10; y < h; y += 8) { g.beginPath(); g.moveTo(w / 2, y + 10); g.lineTo(0, y - 6); g.moveTo(w / 2, y + 10); g.lineTo(w, y - 6); g.stroke(); }
+            g.strokeStyle = 'rgb(210,214,170)'; g.lineWidth = 5; g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 4); g.stroke(); g.globalCompositeOperation = 'source-over';
         });
         else if (name === 'blom') t = K.canvasTexture(128, 128, (g, w, h) => {      // några små blommor
             g.clearRect(0, 0, w, h);
@@ -257,7 +269,7 @@ window.Gronska = (function () {
         const trunk = new T.Mesh(limb([[0, 0, 0], [b1 * 0.5, h * 0.3, 0], [b1, h * 0.6, b2 * 0.3], [b1 + b2, h * 0.9, b2 * 0.5]], h * (euc ? 0.03 : 0.026), h * 0.007, swayAt, { flare: 0.35, color: bc, dark: !euc, ts: 9, vRep: 0.7 }), bark);
         trunk.castShadow = true; g.add(trunk);
         const x0 = b1, lumps = [[x0, h * 0.74, 0, h * 0.17, h * 0.23, h * 0.16], [x0 + h * 0.1, h * 0.6, h * 0.04, h * 0.13, h * 0.17, h * 0.12], [x0 - h * 0.09, h * 0.63, -h * 0.03, h * 0.12, h * 0.16, h * 0.12], [x0 + b2, h * 0.93, 0, h * 0.09, h * 0.1, h * 0.09]];
-        crown(g, lumps, Object.assign({ color: col, size: h * 0.052, aspect: 0.75, tex: 'bjork', hang: true, hangLen: euc ? 1.5 : 1.9, swayAt, rng: R, flutter: 0.8, core: 0.62, density: 1.25 }, o));
+        crown(g, lumps, Object.assign(euc ? { color: col, size: h * 0.07, aspect: 0.7, tex: 'euk', hang: true, hangLen: 1.7, swayAt, rng: R, flutter: 0.8, core: 0.7, density: 1.0 } : { color: col, size: h * 0.052, aspect: 0.75, tex: 'bjork', hang: true, hangLen: 1.9, swayAt, rng: R, flutter: 0.8, core: 0.62, density: 1.25 }, o));
     }
     function spruce(g, h, col, o, R) {
         const S = (o.sway === undefined ? 1 : o.sway) * h * 0.1, swayAt = (y) => S * Math.pow(Math.max(0, Math.min(1.1, y / h)), 2);
@@ -280,22 +292,23 @@ window.Gronska = (function () {
     }
     function palm(g, h, col, o, R) {
         const S = (o.sway === undefined ? 1 : o.sway) * h * 0.1, swayAt = (y) => S * Math.pow(Math.max(0, Math.min(1.1, y / h)), 2);
-        const lx = h * 0.1 * (R() < 0.5 ? -1 : 1), top = new T.Vector3(lx, h, 0);
-        const trunk = new T.Mesh(limb([[0, 0, 0], [lx * 0.2, h * 0.35, 0], [lx * 0.65, h * 0.7, 0], [lx, h, 0]], Math.max(0.09, h * 0.032), Math.max(0.06, h * 0.02), swayAt, { flare: 0.5, color: rgb(0x8a7458), ts: 9, vRep: 1.6, uRep: 1 }), windMat({ map: tex('palmbark'), roughness: 0.9 }));
+        const F = Object.assign({ n: 15, len: 0.44, width: 0.075, rise: [0.15, 0.5], droop: null, reach: 1, tex: 'palm', stem: 1, lean: 0.1, r0: 0.032, r1: 0.02, bark: 0x8a7458 }, o.frond || {}), H = h * F.stem;
+        const lx = h * F.lean * (R() < 0.5 ? -1 : 1), top = new T.Vector3(lx, H, 0);
+        const trunk = new T.Mesh(limb([[0, 0, 0], [lx * 0.2, H * 0.35, 0], [lx * 0.65, H * 0.7, 0], [lx, H, 0]], Math.max(0.09, h * F.r0), Math.max(0.06, h * F.r1), swayAt, { flare: 0.5, color: rgb(F.bark), ts: 9, vRep: 1.6, uRep: 1 }), windMat({ map: tex('palmbark'), roughness: 0.9 }));
         trunk.castShadow = true; g.add(trunk);
-        const P = [], N = [], C = [], Sx = [], UV = [], IDX = [], c = new T.Color(col || 0x2f7a36), n = 15, seg = 7;
+        const P = [], N = [], C = [], Sx = [], UV = [], IDX = [], c = new T.Color(col || 0x2f7a36), n = F.n, seg = 7;
         for (let i = 0; i < n; i++) {
-            const a = i / n * 6.283 + R() * 0.3, L = h * 0.44 * (0.8 + R() * 0.35), rise = 0.15 + R() * 0.5, W = h * 0.075, sh = 0.7 + R() * 0.4, ca = Math.cos(a), sa = Math.sin(a), q0 = P.length / 3;
+            const a = i / n * 6.283 + R() * 0.3, L = h * F.len * (0.8 + R() * 0.35), rise = F.rise[0] + R() * F.rise[1], W = h * F.width, sh = 0.7 + R() * 0.4, ca = Math.cos(a), sa = Math.sin(a), q0 = P.length / 3, droop = F.droop === null ? 0.55 + rise * 0.6 : F.droop;
             for (let s = 0; s <= seg; s++) {
-                const u = s / seg, out = L * (u - 0.12 * u * u), yy = L * (rise * u - (0.55 + rise * 0.6) * u * u), k = sh * (0.75 + 0.25 * u);
+                const u = s / seg, out = L * F.reach * (u - 0.12 * u * u), yy = L * (rise * u - droop * u * u), k = sh * (0.75 + 0.25 * u);
                 for (let e = -1; e <= 1; e += 2) {
                     P.push(top.x + ca * out - sa * W * e, top.y + yy - Math.abs(e) * W * 0.22, top.z + sa * out + ca * W * e);
-                    N.push(ca * 0.25, 0.95, sa * 0.25); C.push(c.r * k, c.g * k, c.b * k); Sx.push(swayAt(h) + S * 1.6 * u * u); UV.push(e < 0 ? 0 : 1, u);
+                    N.push(ca * 0.25, 0.95, sa * 0.25); C.push(c.r * k, c.g * k, c.b * k); Sx.push(swayAt(H) + S * 1.6 * u * u); UV.push(e < 0 ? 0 : 1, u);
                 }
             }
             for (let s = 0; s < seg; s++) { const q = q0 + s * 2; IDX.push(q, q + 1, q + 2, q + 1, q + 3, q + 2, q, q + 2, q + 1, q + 1, q + 2, q + 3); }
         }
-        const m = new T.Mesh(geo(P, N, C, Sx, UV, IDX), windMat({ map: tex('palm'), alphaTest: 0.35, roughness: 0.7 })); m.castShadow = false; g.add(m);
+        const m = new T.Mesh(geo(P, N, C, Sx, UV, IDX), windMat({ map: tex(F.tex), alphaTest: 0.35, roughness: 0.7 })); m.castShadow = false; g.add(m);
         const heart = new T.Mesh(new T.SphereGeometry(Math.max(0.12, h * 0.04), 8, 6), new T.MeshStandardMaterial({ color: 0x5a4a30, roughness: 0.9 })); heart.position.copy(top); g.add(heart);
     }
     function acacia(g, h, col, o, R) {
@@ -314,6 +327,8 @@ window.Gronska = (function () {
         if (kind === 'spruce') spruce(g, h, col, o, R);
         else if (kind === 'birch' || kind === 'eucalyptus') birch(g, h, col || 0x7aa83a, kind === 'eucalyptus' ? Object.assign({ species: 'eucalyptus' }, o) : o, R);
         else if (kind === 'palm') palm(g, h, col, o, R);
+        else if (kind === 'enset') palm(g, h, col || 0x4a8a3a, Object.assign({}, o, { frond: { n: 9, len: 0.78, width: 0.15, rise: [0.95, 0.35], droop: 0.5, reach: 0.5, tex: 'banan', stem: 0.26, lean: 0.03, r0: 0.07, r1: 0.05, bark: 0x7a8a4a } }), R);      // falsk banan
+        else if (kind === 'cypress') { const S = (o.sway === undefined ? 1 : o.sway) * h * 0.08, sw = (y) => S * Math.pow(Math.max(0, Math.min(1.1, y / h)), 2); const tr = new T.Mesh(limb([[0, 0, 0], [0, h * 0.5, 0]], h * 0.02, h * 0.012, sw, { color: rgb(0x4a3828), ts: 3 }), windMat({ map: tex('bark'), roughness: 0.95 })); g.add(tr); crown(g, [[0, h * 0.54, 0, h * 0.085, h * 0.47, h * 0.085], [0.01 * h, h * 0.3, 0, h * 0.1, h * 0.24, h * 0.1]], Object.assign({ color: col || 0x2a4a30, size: h * 0.04, tex: 'akacia', swayAt: sw, rng: R, core: 0.88, density: 0.8 }, o)); }
         else if (kind === 'acacia') acacia(g, h, col, o, R);
         else leafTree(g, h, col || 0x3f7a34, o, R);
         g.position.set(x, 0, z);
