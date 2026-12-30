@@ -313,6 +313,49 @@ check('Bergrummet och starten 04.15 · strålar, skuggor, replikstyrd tändning,
         assert.equal(PostFX.heat.amt,0,'värmedallret följer inte med till nästa scen');
     } finally { global.__FAST=fast; }
 });
+check('Ravinen, Phantom-planen och nattgatan · bara bilden är ny, väggarna står kvar och replikerna styr',()=>{
+    const fast=global.__FAST;
+    try {
+        // Katanga: det som planet kan slå i (väggar, golvbredd, kant) ska vara exakt som före ombyggnaden
+        const K=FlygKatanga, got=[];
+        for(const s of [300,1400,2260,3250,4300]) for(const side of [-1,1]) got.push([s,side,+K.wallAt(s,side,40).toFixed(3),+K.wallAt(s,side,120).toFixed(3),+K.halfW(s,side).toFixed(3),+K.rim(s).toFixed(3)].join(','));
+        assert.equal(got.join(' | '),'300,-1,92.018,109.368,76.773,138 | 300,1,84.612,97.647,66.696,138 | 1400,-1,87.606,105.275,71.509,138 | 1400,1,86.449,100.868,69.856,138 | 2260,-1,104.29,121.162,86.71,138 | 2260,1,97.344,115.907,81.453,138 | 3250,-1,81.27,95.855,62.746,138 | 3250,1,72.822,84.851,54.614,138 | 4300,-1,138.685,158.745,123.481,112.289 | 4300,1,133.737,147.696,113.816,112.289');
+        load('scene4_flyg_katanga');
+        assert(Engine.activeSceneObj.haze.length>=10,'disslöjor längs ravinen'); assert(Engine.activeSceneObj.flowTex,'strömfåror i floden'); assert(Engine.activeSceneObj.wash,'damm efter planet');
+
+        // Phantom-planen: de viker av först när Lasse har fått sitt glosord, och scenen väntar in det
+        global.__FAST=false;
+        load('scene4_fantomer');
+        let sc=Engine.activeSceneObj, ms=0; const run=(sec)=>{ const end=ms+sec*1000; for(;ms<end&&Engine.activeSceneObj===sc;ms+=1000/30) sc.update(1/30,ms); };
+        sc._pendingDone=null;
+        assert.equal(sc.ph.length,2); assert(sc.ph[0].userData.flames.length===4&&sc.ph[0].userData.beacon,'två motorer och antikollisionsljus');
+        run(2); assert(sc.ph[0].position.z>20&&sc.ph[0].position.y<-2,'de kommer bakifrån och underifrån');
+        run(8); assert(Math.abs(sc.ph[0].position.x+15.5)<2.2&&Math.abs(sc.ph[1].position.x-15.5)<2.2,'och lägger sig vid var sin vinge');
+        Object.assign(gs.subtitle,{active:true,speakerId:'amerikan',text:'Did you ask for homework help at Mach two?! The word is afterburner!'});
+        run(1.2); assert(sc.rock!==null,'amerikanen vickar på vingarna'); assert.equal(sc.T1,null);
+        Object.assign(gs.subtitle,{active:true,speakerId:'lasse',text:'Afterburner. Det ska jag skriva upp.'});
+        run(0.2); assert(sc.T1!==null,'nu viker de av'); const T1=sc.T1; assert.equal(sc._minTime(),T1+5);
+        gs.subtitle.active=false;
+        run(3.5); assert(sc.ph[0].position.x<-40&&sc.ph[1].position.x>40,'åt var sitt håll'); assert(Math.abs(sc.ph[0].rotation.z)>0.8,'i brant sväng');
+        assert(Number.isFinite(sc.ph[0].position.y)&&Number.isFinite(sc.ph[0].rotation.x));
+        global.__FAST=fast;
+
+        // Nattgatan: alla tre utomhusscenerna är våta, och klickytorna är kvar
+        const want={scene2_centrum:['centrum_bio','centrum_konditori','centrum_domkyrka','centrum_bil','korv_olle','centrum_exit_shell','centrum_exit_gate'],
+            scene2_shell:['shell_cheva','shell_bulten','shell_skylt','shell_verkstad_dorr','shell_exit_gate','shell_exit_centrum'],
+            scene2_gate:['rondell_lykta','overkonstapel_grym','vagvisare_shell']};
+        for(const id in want){ reset(); load(id); const o=Engine.activeSceneObj, ids=hots().map(h=>h.id);
+            assert(o.natt&&o.natt.lamps.length>=1,id+' ska ha blöt gata och lyktsken');
+            for(const h of want[id]) assert(ids.includes(h),id+': klickytan '+h+' ska finnas kvar');
+            o.update(1/30,1000); o.update(1/30,1033); }
+        // Bultens däckrök ryker bara medan han river runt rondellen
+        const g=Engine.activeSceneObj; assert.equal(g.smokeJets.length,3); assert(g.smokeJets.every(j=>!j.on));
+        g.chaseSequence.active=true; g.chaseSequence.timer=0; g.update(1/30,2000);
+        assert(g.smokeJets.every(j=>j.on),'rök under jakten');
+        for(let i=0;i<200&&g.chaseSequence.active;i++) g.update(1/30,2033+i*33);
+        g.update(1/30,9000); assert(g.smokeJets.every(j=>!j.on),'och ingen rök efteråt');
+    } finally { global.__FAST=fast; }
+});
 check('Prolog: fem bilder, osäker haveriorsak, hopp och sparning',()=>{
     for (const radio of [false,true]) {
         Renderer.radio=radio;

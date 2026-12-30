@@ -233,3 +233,44 @@ Den gamla sekvensen hade tre kamerabilder, varav den mittersta under ett par sek
 
 ### Kvar på ChatGPT:s lista
 Ravinerna i Katanga, flygningen med Phantom-planen, Linköping i natten, tronsalen och trädgården i Addis Abeba, Harpsund i regnet, flygningarna till Köpenhamn och Bryssel, epilogen, villans material och ljus samt Sputniks och lejonens rörelser. Statsmännens hållning och kroppsspråk är gjorda (se Figurerna), deras miljöer är det inte.
+
+## Katanga, Phantom-planen och Linköping i natten (nyår 2026, punkt 3–5 på ChatGPT:s lista)
+
+### Ravinerna i Katanga (`js/flyg/katanga.js`)
+ChatGPT: ”Mindre regelbundna klippformationer, realistisk vegetation, rinnande vatten, damm och atmosfäriskt djup.” Bara det som syns är ändrat. Det planet kan slå i (väggar, klippnålar, stenbroar, kantens höjd) räknas på samma funktioner som förut, och ett prov jämför dem mot värdena före ombyggnaden.
+
+- **Klippan:** lagerföljden bugtar och förkastar sig längs ravinen i stället för att ligga som linjaler. Väggarna har ljusare och mörkare partier, mörka rinnmärken från kanten och nischer i den övre halvan (ovanför flyghöjden).
+- **Högslätten:** mesor och klackar en bit in från kanten. Själva kanten ligger kvar på radarhöjden, så regeln ”håll er under kanten” ser ut som den räknas.
+- **Nedrasade block** på rasbranten och ute på ravinbotten.
+- **Växtligheten:** miombo på slätten, glesa och flatkroniga träd. I september slår miombons nya löv ut kopparröda, och det gör de här också. Vid floden galleriskog, palmer och gräs. Buskar på klipphyllorna. Allt ritas i sex anrop.
+- **Vattnet rinner:** ljusa strömfåror driver nedströms ovanpå floden.
+- **Djup och damm:** tätare dis mot fjärran, tunna slöjor tvärs över dalen (de syns bara nerifrån ravinen) och damm som rivs upp efter planet när det går lågt.
+
+Sant och påhittat: miombo är den skog som faktiskt växer på Kundelungu, och den slår ut röd före regnen. Ravinens form är fortfarande påhittad.
+
+### Flygningen med Phantom-planen (`scene4_fantomer` i `js/scenes/scene4_cockpit.js`)
+ChatGPT: ”Molnen och Alperna ser förenklade ut. Mer detaljerade flygplansmodeller och trovärdigare rörelser.”
+
+- **Alperna** är terräng med snögräns och molnhav i dalarna, tre remsor som rullar under planen och byter plats utan skarv. Förut var de en platt bild med vita trianglar.
+- **Molnen:** upptornade moln på avstånd, slöjmoln högt upp och kondensstrimmor efter alla tre planen.
+- **Phantom-planen** är ombyggda som flottans F4H-1 så som den såg ut 1961: måsgrå ovansida, vit buk, svart nos, uppvinklade yttervingar, nedhängande stabilisatorer, två utlopp under stjärtbommen, luftintag, fälltankar, NAVY och stjärnan. Under huven sitter två man, och den främre har röd hjälm i det ena planet och gul i det andra (berättaren säger att Lasse kunde se färgen på hjälmarna).
+- **Rörelserna:** planen glider in bakifrån och underifrån, lägger sig vid var sin vinge och håller platsen med små rättningar som aldrig är i takt. Amerikanen vickar på vingarna när han svarar på engelska. När Lasse har fått sitt glosord viker båda av åt var sitt håll.
+- **Sex kamerabilder** växlar, bland annat över ryggen på en Phantom och rakt framifrån. Förut var det tre som stod stilla.
+- Scenen väntar in repliken ”Afterburner. Det ska jag skriva upp.” och får sedan fem sekunder till.
+
+Sant och påhittat: flottan fick sina första F4H-1 i slutet av 1960, och flygvapnet först 1963, så det är flottans färger som gäller. Mötet över Alperna är påhittat.
+
+### Linköping i natten (`js/scenes/nattgata.js`, ny fil)
+ChatGPT: ”Blöt asfalt, gatlyktornas speglingar, tidstypiska fasader, bilarnas kromdetaljer, avgaser och strålkastare.” Verktygen ligger i `window.Nattgata` och delas av Stora Torget, Shell-macken och SAAB-grinden.
+
+- **Det har regnat.** Asfalt och kullersten är blanka och speglar natten. Gatlyktor, neonskyltar och skyltfönster har sina speglingar utdragna mot betraktaren, och BIO-neonen flimrar också i gatan. Pölar blänker till i lyktskenet.
+- **Lyktorna** har gloria, ett sken i den fuktiga luften och nattfjärilar.
+- **Fasaderna på Stora Torget** är putsade stenhus från sekelskiftet: sockel, gördelgesimser, fönsterbänkar och överstycken, hörnkedjor, brutet plåttak med takkupor och skorstenar. Klockan är tre på natten, så de flesta fönster är släckta och speglar torget. Två kvarter till skymtar längre bort åt båda håll.
+- **Bilarna** har krom som speglar gatan, grill, strålkastarringar, dörrhandtag, lister och svarta nummerskyltar med vita tecken och länsbokstaven E.
+- **Chevan** står på tomgång vid macken med tända lyktor och avgaser. När Bulten river runt rondellen ryker däcken, och polisbilen tänder lyktorna när den sätter efter.
+
+### Kontrollerat och inte kontrollerat
+- Nytt prov i `tests/check.cjs`: ”Ravinen, Phantom-planen och nattgatan · bara bilden är ny, väggarna står kvar och replikerna styr”. 24 av 24 prov godkända.
+- Ravinen flugen på autopilot i en riktig webbläsare, utan fel och utan missar.
+- Samma klickytor nås med riktiga musklick före och efter i de tre nattscenerna.
+- Inte kontrollerat: bildfrekvens på en riktig telefon. Nattscenerna har fler genomskinliga ytor än förut, och ravinen har fler träd och block. Ingen människa har flugit ravinen med de nya träden i vägen för blicken.
