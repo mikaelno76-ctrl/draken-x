@@ -37,6 +37,7 @@ window.Engine.registerScene('scene1_boyroom', {
         this._buildBedAndWallShelves(R, gs);
         this._buildHangingLuteAndPosters(R);
         this._buildFloorRecordPlayerAndSleeves(R);
+        if (window.Villa1961) window.Villa1961.furnish(R, 'scene1_boyroom');
 
         R.spawnMainActors(true);
     },
@@ -506,6 +507,8 @@ window.Engine.registerScene('scene1_boyroom', {
         const gs = window.GameState;
         const V = window.VoiceEngine;
         const A = window.AudioEngine;
+
+        if (window.Villa1961 && window.Villa1961.handle(hotspotId, verb)) return true;
 
         switch (hotspotId) {
             case 'conny_npc':

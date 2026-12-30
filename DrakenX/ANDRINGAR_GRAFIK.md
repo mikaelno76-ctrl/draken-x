@@ -99,3 +99,32 @@ Tre avsnitt där man själv spakar J 35X, och en ny upplösning på luftstriden 
 - **Klick på en replik** i en mellansekvens avbröt resten av samtalet, så att spelet blev stående. Nu går man vidare till nästa replik.
 - **Breda skärmar** drog ut bilden så att alla blev breda. Kameran följer nu fönstrets form.
 - Långa skyltar krymper i stället för att kapas.
+
+## Villans möblering (nyår 2026)
+
+Rummen i villan hade en möbel var mot en kal vägg. Nu är alla femton rum möblerade ut i hörnen, och två av dem har fått en egen prägel. Allt ligger i två nya filer: `js/scenes/scene1_mobelkit.js` (byggsatsen) och `js/scenes/scene1_mobler.js` (rummen och replikerna).
+
+### Rum med ny prägel
+- **Arbetsrummet är också jaktrum.** Gevärshylla med hagelbössa, älgstudsare och farfars mynningsladdare, skylten RÖR EJ, älghuvud, rådjurshorn, uppstoppad tjäder, lodenrockar, stövlar och Sputniks korg. Bössorna går att titta på men inte att röra: Conny säger ifrån, kortare för varje försök.
+- **TV-rummet är också musikrum.** Piano (ANVÄND spelar ”Gubben Noak”), dragspel, skivskåp, gitarr och farmors tramporgel.
+
+### Möbler som har flyttat
+- Chefsskrivbordet i teak: från finrummet till källarkontoret i pannrummet. Finrummet har fått ett dukat matsalsbord med sex stolar i stället.
+- Läderfåtöljen: från TV-rummet till jaktrummet, under älgen.
+- Den skotskrutiga läsfåtöljen: från TV-rummet till en läshörna i övre hallen.
+- Soffan i finrummet står kvar men har flyttats åt vänster och fått fåtölj, lampbord och ryamatta.
+
+### I alla rum
+Innertak med taklist (snedtak med takstolar och takfönster i krypinet, rör i källartaket), taklampor, fönster med gardiner och regnig kvällsutsikt, mattor, tavlor, bokhyllor, krukväxter. Köket har kylskåp, spis, överskåp, kökssoffa och skafferi, pannrummet har äntligen en panna, och gillestugan har hembar, darttavla och Karins hylla med inlämnade apparater.
+
+### Pusslen är orörda
+Klotfåtöljen, Cado-skåpet, Facit-maskinen, sybordet, handfatet och alla andra ledtrådar står där de stod. Ledtrådarnas ord (”TV-rummet”, ”Finrummet”, ”arbetsrummet”, ”röda skrivbordet”) stämmer fortfarande. De nya sakerna är 27 tittasaker med repliker, högst tre per rum, och de tre flyttade möblerna har fått nya repliker som stämmer med sin nya plats.
+
+### Teknik
+- Varje möbel byggs som en egen grupp, och när rummet är klart slås allt ihop per material. Skuggorna kastas av ett enda osynligt nät i stället för av varje del för sig. Uppmätt i testwebbläsaren kostar ett fullmöblerat rum 15–65 ritanrop mer per bild än förut (ungefär tio procent) och 15–60 procent fler trianglar.
+- I de möblerade rummen flyttas kamerans närplan från 0,1 till 0,6. Scenbilden ritas med 16 bitars djup, och med närplanet så nära kameran räckte noggrannheten vid bakväggen bara till ett par centimeter, vilket gav flimmer mellan ytor som ligger tätt (spegelglas mot ram). `clearScene()` återställer värdet inför nästa scen.
+- Alla nya bilder (tavlor, mattor, utsikter) ritas i koden. Inga verkliga konstverk är avbildade.
+
+### Sant och påhittat
+- Ur minnet, inte kontrollerat mot källa: Kvitt eller dubbelt, Teknikens Värld, Svensk Jakt, hushållsassistenten och bordshockeyspelet fanns 1961; ”Drömmen om Elin” är en Jularbovals; Sputnik sköts upp 1957; Sturefors och Roxen ligger vid Linköping.
+- Påhittat: allt om familjens jakt, släktingen i Chicago och kyrkoherdens brödrost.

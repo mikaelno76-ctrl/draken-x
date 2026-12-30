@@ -58,6 +58,63 @@ check('Alla 51 scener kan initieras',()=>{
         Engine.activeSceneObj.update?.(.016,1000);
     }
 });
+check('Villan är möblerad · jaktrum, musikrum, flyttade möbler och orörda pussel',()=>{
+    const errors=[], original=console.error, ids=()=>hots().map(x=>x.id), said=s=>Engine.log.some(l=>l.text.includes(s));
+    console.error=(...a)=>errors.push(a.join(' '));
+    try {
+        // Pusselsakerna står kvar, och varje rum har fått sina nya saker.
+        const rooms={
+            scene1_villa:['bakelittelefon','aga_radio','hall_hatthylla'],
+            villa_gastrum:['foraldrar_nattduksbord','sovrum_garderob','toalettbord_karin','brollopsfoto'],
+            villa_kok:['tant_karin_mamma','koks_klappgrot_skal','kok_kylskap','kok_bonad','kok_blastall'],
+            villa_matsal:['cado_barskap','gron_soffgrupp','matsal_bord','golvur_mora'],
+            villa_ovre_hall:['antikt_sybord_fack','rutig_lasfatolj','hall_familjefoton'],
+            villa_bad_uppe:['handfat_treo_spår','bad_badrockar','bad_vag'],
+            villa_tvrum:['klotfatolj_ballchair','tjock_tv_1961','piano_musikrum','dragspel','tramporgel'],
+            villa_mitt_sovrum:['facit_skrivmaskin','rod_vagghylla_ivar_lo','jakt_gevar','jakt_alg','jakt_tjader','cognac_laderfatolj'],
+            scene1_boyroom:['golv_grammofon','svensk_luta','pojkrum_modellplan','bordshockey'],
+            villa_krypin:['krypin_hobbybank','krypin_teleskop','krypin_koffert'],
+            villa_kallare_hall:['to_verkstad','gillestuga_dart','kund_apparater'],
+            villa_morkrum:['morkrum_forstoringsapparat','morkrum_tvattlina'],
+            villa_tvatt_pannrum:['kallare_kassaskap','konstruktorens_ritbord','teak_chefsskrivbord','pannrum_panna','pannrum_tvatt'],
+            villa_tagbana:['marklin_transformator','lokstall_vandskiva']
+        };
+        for(const [room,list] of Object.entries(rooms)){
+            reset(); Engine.loadScene(room,true);
+            for(const id of list) assert(ids().includes(id),id+' saknas i '+room);
+            assert.equal(Renderer.camera.near,.6,'Närplanet i '+room);
+        }
+        // De flyttade möblerna finns bara på sin nya plats.
+        reset(); Engine.loadScene('villa_tvrum',true);
+        assert(!ids().includes('cognac_laderfatolj') && !ids().includes('rutig_lasfatolj'));
+        Engine.loadScene('villa_matsal',true);
+        assert(!ids().includes('teak_chefsskrivbord'));
+        // Nästa scen utanför villan får tillbaka motorns vanliga närplan.
+        Engine.loadScene('scene2_gate',true);
+        assert.equal(Renderer.camera.near,.1);
+        assert.deepEqual(errors,[]);
+    } finally { console.error=original; }
+
+    // Bössorna får man titta på men inte röra. Conny blir kortare för varje försök.
+    reset(); load('villa_mitt_sovrum');
+    look('jakt_gevar'); assert(said('unionsupplösningen'));
+    take('jakt_gevar'); assert(said('Bössorna rör man ente'));
+    use('jakt_gevar'); assert(said('Händerna i fickorna'));
+    click('jakt_gevar','ÖPPNA'); assert.equal(Engine.log.at(-1).text,'Nä.');
+    assert(!gs.inventory.length);
+    look('cognac_laderfatolj'); assert(said('under älgen'));
+    look('facit_skrivmaskin'); assert(gs.getFlag('readFacitClue'));
+
+    // Musikrummet, kylskåpet och skrivbordet i källaren svarar på rätt verb.
+    reset(); load('villa_tvrum');
+    use('piano_musikrum'); assert(said('Gubben Noak'));
+    look('tramporgel'); assert(said('psalmbok'));
+    load('villa_kok');
+    look('kok_kylskap'); assert(!said('förgasare i en glasskål'));
+    click('kok_kylskap','ÖPPNA'); assert(said('förgasare i en glasskål'));
+    gs.setFlag('pannrumOpen',true); load('villa_tvatt_pannrum');
+    look('teak_chefsskrivbord'); assert(said('under almanackan'));
+});
 check('Prolog: fem bilder, osäker haveriorsak, hopp och sparning',()=>{
     for (const radio of [false,true]) {
         Renderer.radio=radio;

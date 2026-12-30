@@ -66,7 +66,7 @@ window.HouseMap = {
             wainscoting: true,
             ambient: 0.58,
             furnitureSet: 'finrum',
-            intro: 'Finrummet med salviagrön medaljongtapet, vit träbröstpanel, Bubble-lampor, abstrakt konst och Cado-vägghyllan i teak!',
+            intro: 'Finrummet och matsalen! Salviagrön medaljongtapet, Cado-vägghyllan i teak, soffgruppen vid moraklockan och ett dukat matsalsbord under Bubble-lamporna.',
             doors: [
                 { id: 'to_hall', x: -6.2, label: 'Öppning mot Hallen & Vardagsrummet', target: 'scene1_villa', walkX: 150 },
                 { id: 'to_altan', x: 6.2, label: 'Glasveranda mot Altanen (Reglad)', target: 'BLOCKED', walkX: 1120 }
@@ -84,7 +84,7 @@ window.HouseMap = {
                 { id: 'to_bottenplan', x: -6.2, label: 'Trappan ner till Bottenplan (Hallen)', target: 'scene1_villa', walkX: 150 },
                 { id: 'to_tvrum', x: -3.2, label: 'Dörr till TV-rummet (Tjock-TV & Ball Chair)', target: 'villa_tvrum', walkX: 390 },
                 { id: 'to_bad_uppe', x: -0.6, label: 'Dörr till Badrummet (Muggen)', target: 'villa_bad_uppe', walkX: 590 },
-                { id: 'to_mitt_sovrum', x: 3.4, label: 'Dörr till arbetsrummet (röda skrivbordet)', target: 'villa_mitt_sovrum', walkX: 900 },
+                { id: 'to_mitt_sovrum', x: 3.4, label: 'Dörr till arbets- och jaktrummet (röda skrivbordet)', target: 'villa_mitt_sovrum', walkX: 900 },
                 { id: 'to_pojkrum', x: 6.2, label: 'Dörr till "Mitt rum" (Pojkrummet med lutan)', target: 'scene1_boyroom', walkX: 1120 }
             ]
         },
@@ -109,20 +109,20 @@ window.HouseMap = {
             wallpaperType: 'wp_droppar',
             ambient: 0.56,
             furnitureSet: 'tvrum',
-            intro: 'TV- och musikrummet! Här står 1961 års tjock-TV med röd Philips skivspelare, trearmad golvlampa, trekantigt Perstorpsbord och den vita klotfåtöljen!',
+            intro: 'TV- och musikrummet! Tjock-TV:n med den röda Philips-skivspelaren och den vita klotfåtöljen till vänster, och till höger pianot, dragspelet och farmors gamla tramporgel.',
             doors: [
                 { id: 'to_ovre_hall', x: 5.8, label: 'Dörr ut till Övre Hallen', target: 'villa_ovre_hall', walkX: 1100 }
             ]
         },
         'villa_mitt_sovrum': {
-            title: 'Övre plan: Arbetsrummet / "Mitt sovrum" (Facit)',
+            title: 'Övre plan: Arbets- & Jaktrummet (Facit & Troféer)',
             wallColor: 0x1b4d5e,
             floorColor: 0x8a8f86,
             woodFloor: false,
             floorType: 'carpet',
             ambient: 0.58,
             furnitureSet: 'red_study',
-            intro: 'Det blågröna arbetsrummet! Här står det knallröda skrivbordet med Facit-skrivmaskinen, gula tulpaner och Ivar Lo-Johansson på vägghyllan!',
+            intro: 'Arbetsrummet, som också är jaktrum. Det knallröda skrivbordet med Facit-skrivmaskinen står kvar i mitten, men resten av väggarna har älgen, rådjurshornen och bössorna tagit över.',
             doors: [
                 { id: 'to_ovre_hall', x: -5.8, label: 'Dörr ut till Övre Hallen', target: 'villa_ovre_hall', walkX: 180 },
                 { id: 'to_pojkrum', x: 5.8, label: 'Mellandörr till Pojkrummet ("Mitt rum")', target: 'scene1_boyroom', walkX: 1100 }
@@ -169,7 +169,7 @@ window.HouseMap = {
             wallColor: 0x383d3b,
             floorColor: 0x262928,
             ambient: 0.50,
-            intro: 'Pannrummet och farsans hemliga källarkontor! Här står hans lutande ritbord på gjutjärnspelare bredvid det fastbultade SAAB-kassaskåpet!',
+            intro: 'Pannrummet och farsans hemliga källarkontor! Här står hans lutande ritbord på gjutjärnspelare bredvid det fastbultade SAAB-kassaskåpet, med oljepannan mullrande i ena hörnet och tvätten på tork i det andra.',
             doors: [
                 { id: 'to_kallare_hall', x: -5.8, label: 'Dörr ut till Gillestugan & Källargången', target: 'villa_kallare_hall', walkX: 180 },
                 { id: 'to_tagbana', x: 5.8, label: 'Genomgång till Hobbyrummet ("Min tågbana")', target: 'villa_tagbana', walkX: 1100 }
@@ -253,6 +253,9 @@ window.HouseMap = {
                         if (roomId === 'villa_matsal') window.RetroLivingPack1961.buildFinrumArtAndCabinet(R);
                     }
 
+                    // 5. Möbleringen: tak, fönster, mattor, tavlor och rummens nya prägel (jaktrum, musikrum)
+                    if (window.Villa1961) window.Villa1961.furnish(R, roomId);
+
                     R.spawnMainActors(true);
                 },
 
@@ -273,6 +276,9 @@ window.HouseMap = {
                 },
 
                 onInteract(hotspotId, verb, selectedItem) {
+                    if (window.Villa1961 && window.Villa1961.handle(hotspotId, verb)) {
+                        return true;
+                    }
                     if (window.FurniturePack1961 && window.FurniturePack1961.handleFurnitureInteraction(hotspotId, verb)) {
                         return true;
                     }

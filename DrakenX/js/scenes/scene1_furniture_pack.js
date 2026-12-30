@@ -374,6 +374,21 @@ window.FurniturePack1961 = {
             walkY: 635,
             lookAt: 'front'
         });
+    },
+
+    /** Skärmkoordinat att gå till framför en möbel i världs-x */
+    _walkX(x) {
+        return Math.round(640 + (Math.max(-6, Math.min(6, x)) / 6.8) * 640);
+    },
+
+    // Chefsskrivbordet stod förr mitt i finrummet. Nu står det i källarkontoret
+    // (se scene1_mobler.js) och finrummet har fått ett matsalsbord i stället.
+    buildChiefDesk(R, x = 2.6, z = -1.25, ry = -0.25) {
+        const teakMat = new THREE.MeshStandardMaterial({
+            color: 0x8a481c,
+            map: R.proceduralTextures.wood,
+            roughness: 0.32
+        });
 
         // 5. CHEFSSKRIVBORD MED A-BEN
         const deskGroup = new THREE.Group();
@@ -394,15 +409,15 @@ window.FurniturePack1961 = {
             deskGroup.add(legA1, legA2);
         });
         deskGroup.add(deskTop, leftDrawers, rightCab);
-        deskGroup.position.set(2.6, 0, -1.25);
-        deskGroup.rotation.y = -0.25;
+        deskGroup.position.set(x, 0, z);
+        deskGroup.rotation.y = ry;
         R.roomGroup.add(deskGroup);
 
         R.registerInteractive(deskTop, {
             id: 'teak_chefsskrivbord',
             name: 'Frisvävande chefsskrivbord i teak med A-ben',
-            walkX: 830,
-            walkY: 640,
+            walkX: this._walkX(x),
+            walkY: z < -2.2 ? 600 : 640,
             lookAt: 'right'
         });
     },
@@ -441,7 +456,11 @@ window.FurniturePack1961 = {
             walkY: 600,
             lookAt: 'left'
         });
+    },
 
+    // Läderfåtöljen och läsfåtöljen stod förr i TV-rummet. Läderfåtöljen står nu
+    // under älgen i jaktrummet och den rutiga i övre hallens läshörna.
+    buildLeatherChair(R, x = 0.45, z = -2.25, ry = -0.25) {
         const leatherGroup = new THREE.Group();
         const cognacLeather = new THREE.MeshStandardMaterial({ color: 0x8c3f19, roughness: 0.28, metalness: 0.12 });
         const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe6e6e6, metalness: 0.95, roughness: 0.1 });
@@ -464,18 +483,20 @@ window.FurniturePack1961 = {
         ottomanTop.rotation.x = 0.12;
 
         leatherGroup.add(swivelStar, lSeat, lBack, headPillow, ottomanBase, ottomanTop);
-        leatherGroup.position.set(0.45, 0, -2.25);
-        leatherGroup.rotation.y = -0.25;
+        leatherGroup.position.set(x, 0, z);
+        leatherGroup.rotation.y = ry;
         R.roomGroup.add(leatherGroup);
 
         R.registerInteractive(lBack, {
             id: 'cognac_laderfatolj',
             name: 'Konjaksbrun snurrfåtölj i läder med fotpall',
-            walkX: 680,
+            walkX: this._walkX(x),
             walkY: 605,
             lookAt: 'front'
         });
+    },
 
+    buildPlaidChair(R, x = 2.9, z = -2.10, ry = -0.4) {
         const plaidGroup = new THREE.Group();
         const plaidMat = new THREE.MeshStandardMaterial({ map: this._getPlaidTexture(), roughness: 0.8 });
         const teakArmMat = new THREE.MeshStandardMaterial({ color: 0x7c441e, roughness: 0.35 });
@@ -491,14 +512,14 @@ window.FurniturePack1961 = {
             plaidGroup.add(curvedArm);
         });
         plaidGroup.add(pSeat, pHighBack);
-        plaidGroup.position.set(2.9, 0, -2.10);
-        plaidGroup.rotation.y = -0.4;
+        plaidGroup.position.set(x, 0, z);
+        plaidGroup.rotation.y = ry;
         R.roomGroup.add(plaidGroup);
 
         R.registerInteractive(pHighBack, {
             id: 'rutig_lasfatolj',
             name: 'Högryggad läsfåtölj i skotskrutigt 60-talstyg',
-            walkX: 900,
+            walkX: this._walkX(x),
             walkY: 605,
             lookAt: 'right'
         });
