@@ -320,6 +320,14 @@
         onEnter(c) {
             const sc = this, fx = this.fx, gs = c.gs;
             const heart = gs.getFlag('gaveClayHeart'), shard = gs.getFlag('prinsessanHarSkarvan');
+            // Connys orderblock (maskinservice.js): det han skrev upp under resan kommer med posten.
+            const M = window.Maskinservice, utrikes = [];
+            if (M && M.har(gs, 'tito')) utrikes.push('en filmprojektor från Belgrad, förtullad som statsangelägenhet');
+            if (M && M.har(gs, 'kejsaren')) utrikes.push('en dammsugare med kejserligt sigill från Addis Abeba');
+            const fraga = ' samma fråga som alltid: ”Vad gjorde ni precis när den stannade?”';
+            const paket = utrikes.length
+                ? 'Hemma i källaren fick Karins Maskinservice den vintern kunder som posten i Linköping inte riktigt visste hur den skulle hantera: ' + utrikes.join(' och ') + ', och så en dammsugare från Harpsund. På varenda lapp skrev Karin' + fraga
+                : 'Hemma i källaren fick Karins Maskinservice den vintern sin förnämsta kund dittills: en dammsugare från Harpsund. På lappen skrev Karin' + fraga;
             beats(sc, c, [
                 { shot: 0, lines: [['berattare', 'Tre dygn efter starten tog Draken X mark i Linköping igen, med tom tank, sotig nos och en lejonamulett i baksits. Vid hangarporten stod en ensam man med en termos.']] },
                 { shot: 1, fx() { fx.lasse.group.visible = fx.conny.group.visible = true; }, lines: [
@@ -329,16 +337,21 @@
                     ['lasse', 'Farbror... visste?'],
                     ['pappa', 'Jag bygger flygplan, pojkar. Ingen frågar mig vad de ska användas till. I måndags frågade jag mig själv.'],
                     ['pappa', 'Jag gick hem. Din mamma satt hos mig en stund, Conny. Sen lade jag nyckeln där ni brukar leta efter kakor.'],
-                    ['pappa', 'Messmöret på kläppen hade jag inte räknat med. Det var snyggt gjort.']] },
+                    ['pappa', 'Messmöret på kläppen hade jag inte räknat med. Det var snyggt gjort.']]
+                    .concat(gs.getFlag('visitkortRagnarok') ? [['pappa', 'Visitkortet på doktor Ragnaröks ritbord, däremot. Det får du förklara för din mor.'], ['conny', 'Dä va reklam, farsan.']] : []) },
                 { shot: 2, lines: [
                     ['berattare', 'Samma kväll ringde Kennedy till Harpsund igen. Erlander, som äntligen hade fått äppelskålen flyttad från telefonsladden, tog en stadig sup akvavit innan han lyfte luren.'],
                     ['erlander', 'Herr president. Säg mig en sak, från en far till en annan. Vad hade ni gjort om er egen son hade snott en hemlig prototyp och flugit jorden runt med den?'],
                     ['kennedy', 'Tre års kadettskola utan permission!'],
-                    ['erlander', 'Tack. Det var ett utmärkt förslag. Vi har ingen kadettskola som tar sextonåringar. Men vi har en flygflottilj i Östergötland, och där har det börjat snöa.']] },
+                    ['erlander', 'Tack. Det var ett utmärkt förslag. Vi har ingen kadettskola som tar sextonåringar. Men vi har en flygflottilj i Östergötland, och där har det börjat snöa.'],
+                    ['berattare', 'Under telegrammen på skrivbordet låg ett brev från Linköping, skrivet med blyerts på ett blad ur ett orderblock.'],
+                    ['erlander', '”Bäste herr statsminister. Förlåt för flygplanet. Om det är någon maskin på Harpsund som brummar eller luktar bränt, så lagar min mor den. Karins Maskinservice, Linköping. Högaktningsfullt, Conny.”'],
+                    ['erlander', 'Aina! Dammsugaren som tappar sugen i trappan. Vi skickar den till Linköping. Det är första gången den här historien ger mig en lösning i stället för ett problem.']] },
                 { shot: 3, lines: [
                     ['berattare', 'Hela den vintern skötte två civilanställda den tyngsta snöskottningen på F 3 Malmslätt. Ingen av dem klagade. Den ene hade flugit Cobra över Katanga. Den andre brevväxlade med ett kejsarhus.'],
                     ['conny', 'Lasse. När dä blir vår ska ja till Köpenhamn. Ja har lovat en kung.'],
-                    ['lasse', 'Trehundra rutor, Conny.'], ['conny', 'På en eftermidda. Ja har ju sagt dä.']] },
+                    ['lasse', 'Trehundra rutor, Conny.'], ['conny', 'På en eftermidda. Ja har ju sagt dä.'],
+                    ['berattare', paket]] },
                 { shot: 4, fx() { fx.shardOn = true; }, lines: [
                     ['berattare', 'På våren tog Conny färjan över sundet med en hink fönsterkitt från en morbror i Finspång. Det tog inte en eftermiddag. Det tog fyra veckor.'],
                     ['prinsessen', shard ? 'Den sista rutan får ni inte röra. Där sitter den här. Jag sparade den, den morgonen. Jag signalerade med den.' : 'Den sista rutan får ni inte laga. Genom den såg jag ett flygplan en morgon i september.'],

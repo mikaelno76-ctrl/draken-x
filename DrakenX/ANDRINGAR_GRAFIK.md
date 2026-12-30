@@ -128,3 +128,22 @@ Klotfåtöljen, Cado-skåpet, Facit-maskinen, sybordet, handfatet och alla andra
 ### Sant och påhittat
 - Ur minnet, inte kontrollerat mot källa: Kvitt eller dubbelt, Teknikens Värld, Svensk Jakt, hushållsassistenten och bordshockeyspelet fanns 1961; ”Drömmen om Elin” är en Jularbovals; Sputnik sköts upp 1957; Sturefors och Roxen ligger vid Linköping.
 - Påhittat: allt om familjens jakt, släktingen i Chicago och kyrkoherdens brödrost.
+
+## Connys orderblock (nyår 2026)
+
+Conny hjälper sin mamma i Karins Maskinservice, och han tar jobbet på större allvar än läget tål. Allt som brummar är en kund, även i en tronsal. Ordningen hålls i `js/scenes/maskinservice.js`: fru Linds dammsugare var nummer sjutton, så den första kunden under resan blir nummer arton, vem det än blir.
+
+### Var det händer
+- **Hemma, gillestugan** (hyllan med inlämnade apparater): Conny är firmans utesäljare, med provision i bullar.
+- **Stora Torget** (valfritt, nytt samtalsval hos Korv-Olle): korvlådan susar.
+- **Hangaren** (i huvudspåret, när vredet ställs i läge tre): Conny lägger ett visitkort på doktor Ragnaröks ritbord.
+- **Belgrad** (valfritt, ny sak på terrassen): marskalkens filmprojektor stannar alltid före kyssen. Först skålar man, sen säljer man.
+- **Addis Abeba** (i huvudspåret, efter grytan): hovets dammsugare. ”Vad gjorde Ers Majestät precis när den stannade?” – ”Jag regerade.”
+- **Epilogen**: farsan har hittat visitkortet, Erlander läser ett brev från Linköping och skickar Harpsunds dammsugare, och paketen från Belgrad och Addis Abeba kommer till källaren. Vilka paket som nämns beror på vad Conny hann skriva upp.
+
+### Verkliga personer
+Det tafatta är Connys. Kejsaren svarar med värdighet, marskalken med gott humör och Erlander med värme. Ingen av dem görs löjlig.
+
+### Sant och påhittat
+- Påhittat: dammsugaren, projektorn, brevet och paketen.
+- Ur minnet, inte kontrollerat mot källa: att Tito gärna såg film om kvällarna.

@@ -115,6 +115,46 @@ check('Villan är möblerad · jaktrum, musikrum, flyttade möbler och orörda p
     gs.setFlag('pannrumOpen',true); load('villa_tvatt_pannrum');
     look('teak_chefsskrivbord'); assert(said('under almanackan'));
 });
+check('Connys orderblock · korvlådan, projektorn, kejsarens dammsugare och posten i epilogen',()=>{
+    const lines=[], keep=Engine.rememberLine, said=s=>lines.some(t=>t.includes(s));
+    Engine.rememberLine=function(who,text,clip){lines.push(text);return keep.call(this,who,text,clip);};
+    try {
+        // Fru Linds dammsugare var nummer sjutton. Första kunden under resan blir nummer arton.
+        load('scene2_centrum');
+        click('centrum_korvvagn','PRATA MED'); choose('susar i korvlåda');
+        assert(said('Nummer arton')); assert.equal(Maskinservice.nummer(gs,'korvolle'),'arton');
+        click('centrum_korvvagn','PRATA MED');
+        assert(!gs.interaction.activeDialogueTree.options.some(o=>o.text.includes('korvlåda')),'Olle ska bara skrivas upp en gång');
+        choose('ingenting ha');
+
+        // Belgrad: först skålar man, sen säljer man.
+        gs.setFlag('terrassIntro',true); load('scene6_terrass');
+        look('projektor'); assert(said('surrar ojämnt'));
+        use('projektor'); assert(said('Först skålar man. Sen säljer man.')); assert(!Maskinservice.har(gs,'tito'));
+        gs.setFlag('belgradToast',true);
+        use('projektor'); assert(said('Jag väntade på kyssen')); assert(said('nummer nitton'));
+        use('projektor'); assert(said('Nummer nitton. Stötsäkert'));
+
+        // Addis Abeba: beställningen tas upp i huvudspåret, efter grytan.
+        for(const f of ['addisIntro','addisGreeted','addisPhone','addisCooked']) gs.setFlag(f,true);
+        load('scene4_addis');
+        look('hovdammsugare'); assert(said('rätt tillfälle'));
+        use('bord'); assert(said('Jag regerade.')); assert(said('nummer tjugo')); assert(gs.getFlag('addisAte'));
+        look('hovdammsugare'); assert(said('Nummer tjugo. Morsan'));
+
+        // Epilogen: brevet till Harpsund, visitkortet och paketen.
+        gs.setFlag('visitkortRagnarok',true); lines.length=0;
+        load('scene8_epilog');
+        assert(said('Förlåt för flygplanet')); assert(said('Dammsugaren som tappar sugen'));
+        assert(said('filmprojektor från Belgrad') && said('kejserligt sigill') && said('dammsugare från Harpsund'));
+        assert(said('Dä va reklam, farsan.')); assert(gs.getFlag('spelKlart'));
+
+        // Utan en enda beställning blir Harpsund ensam kund, och ingen talar om visitkort.
+        reset(); lines.length=0;
+        load('scene8_epilog');
+        assert(said('förnämsta kund dittills')); assert(!said('Belgrad, förtullad')); assert(!said('reklam'));
+    } finally { Engine.rememberLine=keep; }
+});
 check('Prolog: fem bilder, osäker haveriorsak, hopp och sparning',()=>{
     for (const radio of [false,true]) {
         Renderer.radio=radio;

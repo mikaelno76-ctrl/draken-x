@@ -94,6 +94,17 @@
             const tbl = cyl(room, 0.34, 0.34, 0.05, -4.1, 0.9, -3.4, mat(0x3a2414, 0.4, 0.2), 16); cyl(room, 0.05, 0.08, 0.9, -4.1, 0.45, -3.4, mat(0x3a2414, 0.4, 0.2), 8);
             tele.position.set(-4.1, 0.93, -3.4); room.add(tele); fx.tele = tele;
             hotBox(room, 0.7, 0.8, 0.6, -4.1, 1.25, -3.4, 'guldtelefon', 'Antik guldtelefon', -3.6, 'left', 600);
+            // hovets dammsugare har blivit stående bakom pelaren, och den går fortfarande
+            const vac = new T.Group(), vg = mat(0x7f9a90, 0.35, 0.3), vk = mat(0xd8dce0, 0.2, 0.8), vb = mat(0x1a1a1c, 0.8);
+            cyl(vac, 0.17, 0.17, 0.62, 0, 0.27, 0, vg, 16).rotation.z = Math.PI / 2;
+            [-0.31, 0.31].forEach(x => { ball(vac, 0.17, x, 0.27, 0, vk).scale.x = 0.45; });
+            [-0.13, 0.13].forEach(z => { box(vac, 0.66, 0.03, 0.04, 0, 0.04, z, vk); [-0.2, 0.2].forEach(x => box(vac, 0.03, 0.1, 0.03, x, 0.09, z, vk)); });
+            box(vac, 0.3, 0.025, 0.03, 0, 0.52, 0, vb); [-0.14, 0.14].forEach(x => box(vac, 0.025, 0.1, 0.025, x, 0.47, 0, vb));
+            const seg = (a, b, r, m) => { const va = new T.Vector3(a[0], a[1], a[2]), d = new T.Vector3(b[0], b[1], b[2]).sub(va), s = cyl(vac, r, r, d.length(), 0, 0, 0, m, 8); s.position.copy(va).addScaledVector(d, 0.5); s.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()); };
+            [[0.36, 0.27, 0], [0.54, 0.44, 0.06], [0.74, 0.5, 0.14], [0.92, 0.42, 0.24], [1.02, 0.24, 0.32]].forEach((p, i, all) => { if (i) seg(all[i - 1], p, 0.03, vb); });
+            seg([1.02, 0.24, 0.32], [1.2, 1.15, 0.12], 0.016, vk); seg([1.02, 0.24, 0.32], [1.0, 0.05, 0.36], 0.016, vk); box(vac, 0.3, 0.05, 0.1, 1.0, 0.03, 0.38, vb);
+            vac.position.set(-6.2, 0, -3.3); vac.rotation.y = Math.PI + 0.25; room.add(vac);
+            hotBox(room, 1.7, 1.25, 0.9, -6.75, 0.62, -3.3, 'hovdammsugare', 'Hovets dammsugare (står och går)', -6.0, 'left', 600);
             // festbordet där grytan serveras
             const ft = new T.Group(); cyl(ft, 0.75, 0.75, 0.06, 0, 0.8, 0, mat(0xf2efe6, 0.8), 24); cyl(ft, 0.1, 0.3, 0.8, 0, 0.4, 0, mat(0x3a2414, 0.4, 0.2), 10);
             fx.stew = new T.Group(); cyl(fx.stew, 0.3, 0.24, 0.24, 0, 0.12, 0, mat(0x3a2a22, 0.7), 16); cyl(fx.stew, 0.27, 0.27, 0.02, 0, 0.23, 0, mat(0x8a2a12, 0.6), 16); fx.stew.position.y = 0.84; fx.stew.visible = gs.getFlag('addisCooked'); ft.add(fx.stew);
@@ -164,15 +175,33 @@
                 c.seq(id === 'lejon0' ? [['lasse', 'Lejonet gäspar. Det har fler tänder än hela vår klass tillsammans.'], ['conny', 'Titta inte på dä, Lasse. Dä känner om man ä från Östergötland.']] : [['conny', 'Dä här lejonet tittar på mej som morsan tittar på en söndagsstek.'], ['hovmastare', 'Han heter Mekuria och har ätit middag. Stå bara inte mellan honom och Hans Majestät.']]);
                 return true;
             case 'lulu': c.seq([['lasse', 'En pytteliten hund ligger på en sammetskudde vid tronens fot och ser mycket viktig ut.'], ['hovmastare', 'Lulu går före alla ministrar. Hon har aldrig behövt begära ordet.']]); return true;
+            case 'hovdammsugare': {
+                const M = window.Maskinservice, nr = M && M.nummer(c.gs, 'kejsaren');
+                if (item) return false;
+                if (nr) c.seq([['lasse', 'Dammsugaren är avstängd och har fått en adresslapp om skaftet: ”Karins Maskinservice, Linköping, Suède”.'], ['conny', 'Nummer ' + nr + '. Morsan kommer å bli så gla. Eller rädd.']]);
+                else c.seq([['lasse', 'En dammsugare står och går för sig själv bakom pelaren. Någon har blivit bortkallad mitt i mattan.'],
+                            ['conny', 'Hör du, Lasse? Den hackar. Dä ä kolborstera. Säj inget än, ja väntar på rätt tillfälle.'],
+                            ['lasse', 'Det finns inget rätt tillfälle för det där, Conny.'],
+                            ['conny', 'Dä finns alltid ett tillfälle. Dä gäller bara å ha orderblocket framme.']]);
+                return true;
+            }
             case 'flagga': c.say('lasse', 'Grönt, gult och rött, och i mitten ett lejon som bär ett kors. Juda lejon. Det riktiga ligger tre meter bort och snarkar.'); return true;
             case 'bord':
                 if (!cooked) { c.say('lasse', 'Ett runt bord, dukat för två. Här ska Conny få sin kokta potatis, om jag bara kan förklara vad en potatis är.'); return true; }
                 if (ate) { c.say('lasse', 'Grytan är uppäten. Conny skrapade kastrullen. Han ångrar det redan, han vet bara inte om det än.'); return true; }
                 c.set('addisAte'); fx.ateT = this.t;
+                // Mätt och modig tar Conny upp en beställning åt Karins Maskinservice. Kejsaren behåller värdigheten.
+                const nr = window.Maskinservice ? window.Maskinservice.skrivUpp(c.gs, 'kejsaren') : 'tjugo';
                 c.seq([['lasse', 'Conny... det blev inte potatis. Det blev böngryta. Med kryddor. Kocken var mycket stolt.'],
                        ['conny', 'Böner! Ja sa ju i Belgrad att böner ä opålitliga. Men en kejsare säjer man inte nej till. Ja tar en liten sked.'],
                        ['conny', 'Hm. Dä va ju... inte så farligt. Lite varmt. Gott, faktiskt! Ja tar resten.'],
                        ['berattare', 'Berbere Explosivo verkar inte genast. Den väntar. Den har tålamod. Den hade väntat i etthundra år på en östgötsk mage.'],
+                       ['conny', 'Ers Majestät, en sak bara, när ja ändå har ordet. Dammsugarn som står å går bakom pelarn därborta. Den låter inte frisk. Dä ä kolborstera.'],
+                       ['hovmastare', '(Viskar:) Man anmärker inte på Juda lejons hushåll, unge herre.'],
+                       ['conny', 'Ja anmärker inte, ja tar upp beställning. Morsan min har Karins Maskinservice hemma i Linköping. Ho frågar alltid samma sak först: va gjorde Ers Majestät precis när den stanna?'],
+                       ['kejsare', 'Jag regerade.'],
+                       ['conny', 'Dä brukar inte va dä. Ja skriver upp Ers Majestät som nummer ' + nr + '. Skicka den, så ä den tillbaks te jul.'],
+                       ['kejsare', 'En son som söker arbete åt sin mor i en främmande tronsal. Sådant ser jag gärna. Hovmästare, låt packa dammsugaren, och skriv adressen med tydliga bokstäver.'],
                        ['kejsare', 'Er vän har god aptit. Det gläder min kock. Medan han vilar: trädgården är som vackrast nu. En ung prinsessa av mitt hus vill gärna se pojken med skolatlasen.']]);
                 return true;
             case 'conny_npc':

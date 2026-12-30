@@ -574,7 +574,18 @@
                         ? [['korvgubbe', 'Sett? Han for förbi tre gånger efter en Cheva å skrek nåt om nittonhundrafemtiett års vägtrafikstadga. Sen parkera han där borta å sprang till fots.'], ['conny', 'Då ä han upptagen ett tag till. Bra.']]
                         : [['korvgubbe', 'Grym står väl vid SAAB-grinden som vanlit å väntar på raggare. Han har vaktat den där rondellen sen i somras.'], ['conny', 'Då får vi ge honom en raggare å jaga.']])],
                     ['Vi ska ingenting ha, tack.', about([['korvgubbe', 'Dä säjer alla. Sen kommer dom tillbaks klocka fyra.']])]
-                ]);
+                ].concat(window.Maskinservice && !Maskinservice.har(c.gs, 'korvolle') ? [
+                    // Conny tar upp beställningar åt Karins Maskinservice, även klockan tre på natten.
+                    ['(Conny:) ”Olle, dä susar i korvlåda di.”', () => {
+                        const nr = Maskinservice.skrivUpp(c.gs, 'korvolle');
+                        c.seq([['conny', 'Olle. Korvlåda di susar. Dä ä termostaten som står å tvekar. Morsan lagar sånt, Karins Maskinservice i källarn hos oss. Ska ja skriva upp dej?'],
+                               ['korvgubbe', 'Den har susat sen före kriget, pojk. Dä ä susandet som håller korven varm.'],
+                               ['conny', 'Ja skriver upp dej ändå. Nummer ' + nr + '. Om den tystnar vet du vart du ska gå.'],
+                               ['korvgubbe', 'Om den tystnar går ja i pension.'],
+                               ['lasse', 'Du har orderblocket med dig. Klockan tre på natten.'],
+                               ['conny', 'Fel sover inte, Lasse.']]);
+                    }]
+                ] : []));
                 return true;
             }
             return false;

@@ -467,7 +467,13 @@
             case 'hangar_balder_dial':
                 if (!c.flag('hangarBalderFault')) say('conny', 'Ett vred mä nie lägen. Vi kanske ska låta bli innan dä händer nåt.');
                 else if (!c.flag('hangarBalderClue')) say('lasse', 'Nio lägen och inget vettigt schema. Vi måste hitta ritningen.');
-                else if (!c.flag('hangarBalderDialSet')) { c.set('hangarBalderDialSet'); c.sfx('relay_clack'); this.dialMark.rotation.z = -1.0; say('conny', 'Läge tre, som dä stod på ritninga. Nu låter dä som en arg dammsugare.'); }
+                else if (!c.flag('hangarBalderDialSet')) { c.set('hangarBalderDialSet'); c.sfx('relay_clack'); this.dialMark.rotation.z = -1.0;
+                    c.set('visitkortRagnarok');
+                    c.seq([['conny', 'Läge tre, som dä stod på ritninga. Nu låter dä som en arg dammsugare.'],
+                           ['conny', 'Arga dammsugare ä morsans bästa kunder. Ja lägger ett av hennes kort på ritbordet åt doktorn.'],
+                           ['lasse', 'Conny! Vi har aldrig varit här!'],
+                           ['conny', 'Vi, nä. Men kortet får väl ligga där.']]);
+                }
                 else if (c.flag('hangarBalderBreakerSet') && !c.flag('hangarBalderFixed')) { c.set('hangarBalderFixed'); c.sfx('relay_clack'); this.dialMark.rotation.z = 0; done(); say('lasse', 'Kalibreringen återställd! Balder är stabil och lamporna lyser som de ska. Ragnarök borde förbjudas att namnge strömbrytare.'); }
                 else if (c.flag('hangarBalderFixed')) say('lasse', 'Balder mår bra nu. Vi rör inte vredet mer.');
                 else say('conny', 'Vredet står redan på tre. Nu måste vi bryta Midgård.');

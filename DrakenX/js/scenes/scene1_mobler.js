@@ -804,7 +804,7 @@
             open: [l('Malkulor, en plommonstop och ett foto på en man med mustasch framför en Ford.'), c('Farfars bror. Han for dit, tjäna ihop till en bil å for hem igen för att visa upp den.')]
         },
         gillestuga_dart: { look: [l('En darttavla. De flesta pilarna sitter i brädan runt omkring.'), c('Farsan räknar ut banan först. Dä ä därför han aldrig träffar.')] },
-        kund_apparater: { look: [l('En brödrost, en bordsfläkt och en hushållsassistent med lappar på: ”Fru Lindqvist – brummar”, ”Kyrkoherden – luktar bränt”.'), c('Morsans kö. Kyrkoherdens brödrost ä här för tredje gången. Han rostar skorpor i den.')] },
+        kund_apparater: { look: [l('En brödrost, en bordsfläkt och en hushållsassistent med lappar på: ”Fru Lindqvist – brummar”, ”Kyrkoherden – luktar bränt”.'), c('Morsans kö. Kyrkoherdens brödrost ä här för tredje gången. Han rostar skorpor i den.'), l('Och orderblocket som sticker upp ur din bakficka?'), c('Ja ä firmans utesäljare. Provision i bullar. Man får ha örona mä sej, Lasse: allt som brummar ä en kund.')] },
         morkrum_tvattlina: { look: [l('Nyframkallade kopior på tork. En häst, en ritning, ett bröllop … och tant Karin med huvudet i en motorhuv.'), c('Den sista ä farsans favorit. Han har en likadan i plånboken.')] },
         pannrum_panna: { look: [l('Oljepannan mullrar som ett jetplan på tomgång.'), c('Farsan har trimmat brännarn. Vi har varmast i kvarteret å högst oljeräkning i Östergötland.')] },
         pannrum_tvatt: { look: [l('Fyra vita skjortor och ett blåställ på tork.'), c('Gissa vems som ä vems.')] },
