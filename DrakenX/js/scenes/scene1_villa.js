@@ -56,6 +56,8 @@ window.Engine.registerScene('scene1_villa', {
         }
 
         // 4. Spawna Lasse och Conny
+        if (window.Villa1961) window.Villa1961.furnish(R, 'scene1_villa');
+
         R.spawnMainActors(true);
     },
 
@@ -66,11 +68,15 @@ window.Engine.registerScene('scene1_villa', {
             window.VoiceEngine.speakSequence([
                 {
                     speaker: 'lasse',
-                    text: 'Här nere i hallen lät det som om din farsa nyss rusade förbi och låste in sig i källaren, Conny! Kolla om det är nåt på AGA-radion borta på teakskänken!'
+                    text: 'Det är alldeles tyst där nere i källaren, Conny. Ska vi höra om dom säger nåt på AGA-radion på teakskänken?'
                 },
                 {
                     speaker: 'conny',
                     text: 'Jajamän! Å akta så inte taxen Sputnik kniper Skogaholmslimpan på telefonbordet bara!'
+                },
+                {
+                    speaker: 'mamma',
+                    text: 'Lasse! Titta in till mig i köket när du har en stund, är du snäll.'
                 }
             ]);
         }
@@ -89,6 +95,11 @@ window.Engine.registerScene('scene1_villa', {
         if (window.Scene1Props) {
             window.Scene1Props.updateDog(dt, timestamp);
         }
+        if (this.clockGroup && this.clockShake > 0) {
+            this.clockShake -= dt;
+            this.clockGroup.rotation.z = Math.sin(t * 70) * 0.09 * Math.max(0, this.clockShake);
+            if (this.clockHammer) this.clockHammer.position.x = Math.sin(t * 90) * 0.06;
+        } else if (this.clockGroup) { this.clockGroup.rotation.z = 0; if (this.clockHammer) this.clockHammer.position.x = 0; }
     },
 
     _buildCellarDoor(R) {
@@ -225,6 +236,42 @@ window.Engine.registerScene('scene1_villa', {
         this.keyMeshGroup.visible = !gs.hasItem('messing_nyckel');
         tableGroup.add(this.keyMeshGroup);
 
+        // Farsans väckarklocka står rakt ovanpå nyckelringen (kanon: minsta rörelse väcker hela kvarteret)
+        const clock = new THREE.Group();
+        const brass = new THREE.MeshStandardMaterial({ color: 0xd4a83a, metalness: 0.55, roughness: 0.3 });
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 24), brass);
+        body.rotation.x = Math.PI / 2; body.position.y = 0.2; body.castShadow = true;
+        const faceC = document.createElement('canvas'); faceC.width = faceC.height = 128;
+        const fg = faceC.getContext('2d');
+        fg.fillStyle = '#f7f1dc'; fg.beginPath(); fg.arc(64, 64, 62, 0, 7); fg.fill();
+        fg.fillStyle = '#1a1a1a'; fg.font = 'bold 15px sans-serif'; fg.textAlign = 'center'; fg.textBaseline = 'middle';
+        for (let h = 1; h <= 12; h++) { const a = h / 12 * Math.PI * 2; fg.fillText(String(h), 64 + Math.sin(a) * 48, 64 - Math.cos(a) * 48); }
+        const hand = (ang, len, w, col) => { fg.strokeStyle = col; fg.lineWidth = w; fg.beginPath(); fg.moveTo(64, 64); fg.lineTo(64 + Math.sin(ang) * len, 64 - Math.cos(ang) * len); fg.stroke(); };
+        hand((4 + 15 / 60) / 12 * Math.PI * 2, 30, 3, '#b81e1e');     // larmvisaren: kvart över fyra
+        hand(10.9 / 12 * Math.PI * 2, 26, 5, '#1a1a1a'); hand(54 / 60 * Math.PI * 2, 40, 3, '#1a1a1a');
+        const face = new THREE.Mesh(new THREE.CircleGeometry(0.155, 24), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(faceC) }));
+        face.position.set(0, 0.2, 0.052);
+        [-1, 1].forEach(sx => {
+            const bell = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), brass);
+            bell.position.set(sx * 0.1, 0.36, 0); bell.rotation.z = -sx * 0.4; clock.add(bell);
+            const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.07, 6), brass);
+            foot.position.set(sx * 0.11, 0.03, 0); foot.rotation.z = sx * 0.4; clock.add(foot);
+        });
+        this.clockHammer = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshStandardMaterial({ color: gs.getFlag('clockMuted') ? 0xc47d2b : 0x8a8f96, roughness: 0.4, metalness: 0.5 }));
+        this.clockHammer.position.set(0, 0.4, 0);
+        clock.add(body, face, this.clockHammer);
+        clock.position.set(0.32, 1.13, 0.18);
+        clock.visible = !gs.hasItem('messing_nyckel');
+        tableGroup.add(clock);
+        this.clockGroup = clock;
+        R.registerInteractive(body, {
+            id: 'vackarklocka',
+            name: 'Väckarklocka (står på nyckelringen)',
+            walkX: 650,
+            walkY: 575,
+            lookAt: 'front'
+        });
+
         R.registerInteractive(brassTag, {
             id: 'messingbricka_obj',
             name: 'Mässingsbricka ("Draken X – Tors Vrede")',
@@ -354,6 +401,8 @@ window.Engine.registerScene('scene1_villa', {
         const V = window.VoiceEngine;
         const A = window.AudioEngine;
 
+        if (window.Villa1961 && window.Villa1961.handle(hotspotId, verb)) return true;
+
         // 1. Kolla först taxen Sputnik och 1961-rekvisitan
         if (window.Scene1Props && window.Scene1Props.handlePropInteraction(hotspotId, verb, selectedItem)) {
             return true;
@@ -372,15 +421,18 @@ window.Engine.registerScene('scene1_villa', {
                     V.speakSequence([
                         {
                             speaker: 'radio',
-                            text: 'Från TT och Sveriges Radio: FN:s generalsekreterare Dag Hammarskjölds flygplan Albertina har störtat utanför Ndola. Misstankar riktas mot utländska legosoldater i Katanga, men stormakterna avvaktar.'
+                            lang: 'sv-SE',
+                            spokenText: 'Från Te Te och Sveriges Radio. Förenta nationernas generalsekreterare Dag Hammarskjölds flygplan Albertina har störtat utanför Ndola. Orsaken till katastrofen är ännu okänd. Uppgifter om ett möjligt angrepp står obekräftade.',
+                            text: 'Från TT och Sveriges Radio: FN:s generalsekreterare Dag Hammarskjölds flygplan Albertina har störtat utanför Ndola. Orsaken till katastrofen är ännu okänd. Uppgifter om ett möjligt angrepp står obekräftade.'
                         },
                         {
                             speaker: 'lasse',
-                            text: 'Ska de dära legoknäckarna få mörda vår egen Dagge utan att nån säjer ifrån?! Är alla vuxna i det här landet totalt fega, eller?'
+                            text: 'Ja tror att de dära legoknäckarna har gjort dä, Conny! Ska alla vuxna bara sitta tysta när vår egen Dagge ä död?!'
                         },
                         {
                             speaker: 'conny',
-                            text: 'Nä, nu ä dä banne mej slutfikat, Lasse! Kom så går vi upp på pojkrummet och tar en styrketår pilsner ur din väska så vi kan smida en plan!'
+                            text: gs.getFlag('openedSchoolBag') ? 'Nä, nu ä dä banne mej slutfikat, Lasse! Nu får vi smida en plan!' :
+                                'Nä, nu ä dä banne mej slutfikat, Lasse! Kom så går vi upp på pojkrummet och tar en styrketår pilsner ur din väska så vi kan smida en plan!'
                         }
                     ]);
                     return true;
@@ -389,16 +441,19 @@ window.Engine.registerScene('scene1_villa', {
 
             case 'kallardorr':
                 if (verb === 'TITTA PÅ' || verb === 'PRATA MED') {
-                    if (A) A.playSFX('treo_fizz');
+                    if (gs.getFlag('pannrumOpen')) {
+                        V.speak('conny', 'Sch. Farsan sover där nere i fåtöljen. Vi går försiktigt.');
+                        return true;
+                    }
                     gs.setFlag('checkedCellarDoor', true);
                     V.speakSequence([
                         {
                             speaker: 'pappa',
-                            text: 'Åh herregud... mitt livsverk... två Treo till i vattenglaset... hoppas jag inte glömde mässingsnyckeln till Tors Vrede ute i hallen...'
+                            text: 'Var i all världen lade jag mässingsnyckeln till Tors Vrede? Inte kan jag väl ha lämnat den ute i hallen?'
                         },
                         {
                             speaker: 'lasse',
-                            text: 'Hörde du Conny? Gubben sitter i pannrummet och har glömt nyckeln till själva prototypen här i hallen!'
+                            text: 'Hörde du, Conny? Nyckeln till själva prototypen! Här i hallen!'
                         }
                     ]);
                     return true;
@@ -427,17 +482,47 @@ window.Engine.registerScene('scene1_villa', {
 
             case 'messingbricka_obj':
                 if (verb === 'TITTA PÅ') {
-                    V.speak('lasse', 'En tung mässingsbricka med en nyckel på morsans virkade duk. Det står präglat: "Draken X – Tors Vrede"!');
+                    V.speak('lasse', 'En tung mässingsbricka med en nyckel på en virkad duk. Det står präglat: "Draken X – Tors Vrede"! Men din farsas väckarklocka står rakt ovanpå nyckelringen.');
                     return true;
                 }
                 if (verb === 'PLOCKA UPP' || verb === 'ANVÄND') {
+                    if (!gs.getFlag('clockMuted')) { this._ringClock(); return true; }
                     gs.addItem('messing_nyckel');
                     gs.setFlag('tookKeyAndSandwich', true);
                     if (this.keyMeshGroup) this.keyMeshGroup.visible = false;
-                    V.speak('lasse', 'Jag tar hand om nyckeln till Tors Vrede! Nu har vi bokstavligt talat nyckeln till världens modernaste överljudsplan i fickan.');
+                    if (this.clockGroup) this.clockGroup.visible = false;
+                    if (A) A.playSFX('alarm_muffled');
+                    V.speakSequence([
+                        { speaker: 'lasse', text: 'Jag lyfter klockan en millimeter i taget. Kläppen slår... men det låter bara som en groda i en gummistövel. Nyckeln är vår!' },
+                        { speaker: 'conny', text: 'Messmör, Lasse. Dä första som nånsin varit bra me dä. Nu har vi nyckeln till världens modernaste överljudsplan i fickan!' }
+                    ]);
                     return true;
                 }
                 break;
+
+            case 'vackarklocka':
+                if (verb === 'ANVÄND' && selectedItem === 'skogaholms_messmor') {
+                    if (gs.getFlag('clockMuted')) { V.speak('conny', 'Kläppen ä redan inbäddad. Mer messmör å klockan börjar lukta fjällstuga.'); return true; }
+                    gs.setFlag('clockMuted', true);
+                    if (this.clockHammer) this.clockHammer.material.color.setHex(0xc47d2b);
+                    if (A) A.playSFX('pickup');
+                    V.speakSequence([
+                        { speaker: 'lasse', text: 'Conny, håll i limpan. Jag klämmer en seg, klibbig klutt fjällbrynt messmör rakt på klockans lilla metallkläpp.' },
+                        { speaker: 'conny', text: 'Usch! Dä ser ut som nån har nyst på den. Men kläppen sitter som i kitt. Nu kan vi lyfta klockan utan att väcka kvarteret!' }
+                    ]);
+                    return true;
+                }
+                if (verb === 'ANVÄND' && selectedItem) { V.speak('lasse', 'Det där dämpar ingen väckarklocka. Jag behöver något segt och kladdigt som fastnar på kläppen.'); return true; }
+                if (verb === 'TITTA PÅ') {
+                    V.speakSequence([
+                        { speaker: 'lasse', text: 'Din farsas tunga väckarklocka med dubbla ringklockor. Han har ställt den rakt ovanpå nyckelringen för att inte försova sig. Larmvisaren står på kvart över fyra.' },
+                        { speaker: 'conny', text: 'Den där väcker folk i Mjölby. Minsta darr på bordet så skräller hela kvarteret vaket. Kläppen måste tystas först.' }
+                    ]);
+                    return true;
+                }
+                if (gs.getFlag('clockMuted')) { V.speak('lasse', 'Klockan är tystad. Nu vågar jag ta mässingsbrickan under den.'); return true; }
+                this._ringClock();
+                return true;
 
             case 'skogaholms_obj':
                 if (verb === 'TITTA PÅ') {
@@ -472,7 +557,7 @@ window.Engine.registerScene('scene1_villa', {
                         },
                         {
                             speaker: 'conny',
-                            text: 'Det måste va farsan som rivit ut sidan! Kolla på hans Facit-skrivmaskin i röda rummet på övervåningen eller inne i Finrummet!'
+                            text: 'Det måste va farsan som rivit ut sidan! Kolla på hans Facit-skrivmaskin på det röda skrivbordet i arbetsrummet på övervåningen!'
                         }
                     ]);
                 }
@@ -480,7 +565,7 @@ window.Engine.registerScene('scene1_villa', {
 
             case 'bakelittelefon':
                 if (verb === 'TITTA PÅ') {
-                    V.speak('lasse', 'En tung svart bakelittelefon från Televerket.');
+                    V.speak('lasse', gs.getFlag('calledBulten') ? 'En tung svart bakelittelefon från Televerket.' : 'En svart bakelittelefon från Televerket. Sladden är alldeles nött vid luren.');
                     return true;
                 }
                 if (verb === 'ANVÄND' || verb === 'PRATA MED' || verb === 'PLOCKA UPP') {
@@ -496,7 +581,18 @@ window.Engine.registerScene('scene1_villa', {
                         V.speak('lasse', 'Jag har Bultens nummer, men jag måste snacka med Conny först så vi är överens om vem som ska flyga planet!');
                         return true;
                     }
-                    this._triggerBultenPhoneCall();
+                    if (!gs.hasItem('telefonsladd')) {
+                        gs.setFlag('phoneCrackle');
+                        V.speakSequence([
+                            { speaker: 'lasse', text: 'Det sprakar i luren. Vänta, nu hör jag… Nä. Så fort jag lyfter den försvinner tonen.' },
+                            { speaker: 'conny', text: 'Sladden igen! Morsan la undan två åt oss nere i verkstan. Kom, vi går ner i källarn.' }
+                        ]);
+                        return true;
+                    }
+                    gs.removeItem('telefonsladd');
+                    V.speak('conny', 'Där satt den! Lyft luren, Lasse. Hör du? En ren, fin ton.', {
+                        onComplete: () => this._triggerBultenPhoneCall()
+                    });
                     return true;
                 }
                 break;
@@ -507,6 +603,10 @@ window.Engine.registerScene('scene1_villa', {
                     return true;
                 }
                 if (verb === 'PRATA MED') {
+                    if (!gs.getFlag('listenedToRadio') && !gs.getFlag('connyAgreedToFly')) {
+                        V.speak('conny', 'Tyst lite, Lasse. Farsan har aldrig kommit hem så här dags förut. Slå på AGA-radion på teakskänken!');
+                        return true;
+                    }
                     this._openConnyDialogue();
                     return true;
                 }
@@ -525,6 +625,17 @@ window.Engine.registerScene('scene1_villa', {
         }
 
         return false;
+    },
+
+    _ringClock() {
+        const V = window.VoiceEngine, A = window.AudioEngine;
+        if (A) { A.playSFX('alarm_clock'); window.Engine.after(900, () => A.playSFX('dog_bark')); }
+        this.clockShake = 1.4;
+        V.speakSequence([
+            { speaker: 'lasse', text: 'RRRRRING! Klockan skräller så fort jag nuddar den!' },
+            { speaker: 'pappa', text: GameState.getFlag('pannrumOpen') ? 'Mmm… kvart över fyra… fem minuter till, Karin…' : 'Va? Är klockan redan kvart över fyra?!' },
+            { speaker: 'conny', text: 'Ja lägger kavajen över! Så. Tyst. Dä gick inte, Lasse. Vi måste få stopp på kläppen innan vi rör den igen. Nåt segt å kladdigt.' }
+        ]);
     },
 
     _openConnyDialogue() {
@@ -553,7 +664,7 @@ window.Engine.registerScene('scene1_villa', {
                 });
 
                 opts.push({
-                    text: 'Du ska flyga, Conny! Du har ju rekordet på flipperspelet på Shell-macken, och jag tar radion med min trea i engelska!',
+                    text: 'Du ska flyga, Conny! Du är ju en hejare på flipper på Shell-macken, och jag tar radion med min trea i engelska!',
                     onSelect: () => {
                         window.Engine.endDialogue();
                         gs.setFlag('connyAgreedToFly', true);
@@ -564,9 +675,18 @@ window.Engine.registerScene('scene1_villa', {
                             },
                             {
                                 speaker: 'conny',
-                                text: 'Jo... i å för sej! Tilt-sensorn ä ja jävligt vass på att finta me höften! Å raggarkungen Bulten ä skyldig mej en hundring sen ja spöade honom på flipperspelet! Leta rätt på hans nummer så ringer vi honom!'
+                                text: 'Jo... i å för sej! Tilt-sensorn ä ja jävligt vass på att finta me höften! Å raggarkungen Bulten ä skyldig mej en hundring sen vi slog vad om två extrabollar! ' +
+                                    (gs.getFlag('foundBultenNumber') ? 'Å du har ju numret! Vi ringer!' : 'Leta rätt på hans nummer så ringer vi honom!')
                             }
                         ]);
+                    }
+                });
+            } else if (!gs.getFlag('calledBulten') && gs.getFlag('foundBultenNumber')) {
+                opts.push({
+                    text: 'Vi har ju numret. Vem ringer Bulten?',
+                    onSelect: () => {
+                        window.Engine.endDialogue();
+                        V.speak('conny', 'Slå numret på bakelittelefonen, Lasse. Ja sköter snacket.');
                     }
                 });
             } else if (!gs.getFlag('calledBulten')) {
@@ -585,7 +705,7 @@ window.Engine.registerScene('scene1_villa', {
                     text: 'Bulten är på väg ut med raggarbilen! Är du redo att dra till SAAB-grindarna?',
                     onSelect: () => {
                         window.Engine.endDialogue();
-                        V.speak('conny', 'Jajamän! Se bara till att vi fått med oss mässingsnyckeln, 1954 års världsatlas, käket och gärna tittat in till morsan i köket innan vi går ut!');
+                        V.speak('conny', 'Jajamän! Se bara till att vi fått med oss mässingsnyckeln, 1954 års världsatlas, käket och förarinstruktionen från pannrummet innan vi går ut!');
                     }
                 });
             }
@@ -609,14 +729,14 @@ window.Engine.registerScene('scene1_villa', {
         if (A) A.playSFX('rotary_dial');
         gs.setFlag('calledBulten', true);
 
-        setTimeout(() => {
+        window.Engine.after(550, () => {
             if (A) A.playSFX('phone_ring_1961');
-        }, 550);
+        });
 
         V.speakSequence([
             {
                 speaker: 'conny',
-                text: 'Hallå Bulten! Dä ä Conny! Det är dags att du hostar upp hundralappen du ä skyldig mej sen ja utklassade dej på rymdbanan nere på Shell-macken!'
+                text: 'Hallå Bulten! Dä ä Conny! Det är dags att du hostar upp hundralappen du ä skyldig mej sen ja tog två extrabollar i rad nere på Shell-macken!'
             },
             {
                 speaker: 'bulten',
@@ -641,12 +761,18 @@ window.Engine.registerScene('scene1_villa', {
         const gs = window.GameState;
         const V = window.VoiceEngine;
 
+        if (!gs.getFlag('listenedToRadio') && !gs.getFlag('connyAgreedToFly')) {
+            V.speak('lasse', 'Vänta, tänk om det har hänt nåt på SAAB? Jag vill höra nyheterna på radion först.');
+            return;
+        }
         const missing = [];
         if (!gs.hasItem('messing_nyckel')) missing.push('mässingsnyckeln till Tors Vrede på telefonbordet');
         if (!gs.hasItem('skolatlas_1954')) missing.push('1954 års världsatlas i den flätade tidningskorgen uppe på pojkrummet');
         if (!gs.hasItem('skogaholms_messmor')) missing.push('Skogaholmslimpan med messmör på telefonbordet');
+        if (!gs.hasItem('sfi_j35x')) missing.push('din farsas förarinstruktion till J 35X. Den ligger i pannrummet, och dit kommer vi bara om han lämnar det. Det enda som får ut honom är om någon kör hans tågbana fel');
         if (!gs.getFlag('connyAgreedToFly')) missing.push('att prata med Conny om vem som ska spaka planet');
-        if (!gs.getFlag('calledBulten')) missing.push('att hitta Bultens nummer och ringa honom på bakelittelefonen');
+        if (!gs.getFlag('calledBulten')) missing.push(gs.getFlag('phoneCrackle') && !gs.hasItem('telefonsladd')
+            ? 'en hel telefonsladd från Karins verkstad i källaren' : 'att hitta Bultens nummer och ringa honom på bakelittelefonen');
 
         if (missing.length > 0) {
             V.speak(

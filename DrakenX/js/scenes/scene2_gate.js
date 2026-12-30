@@ -50,8 +50,42 @@ window.Engine.registerScene('scene2_gate', {
         this._buildGuardBoothAndThermos(R);
         this._buildSparkingAlarmBoxAndVent(R, gs);
         this._buildPoliceAndBultenCars(R, gs);
+        this._buildSignpost(R);
+        this._buildNightGuard(R, gs);
+        this._buildWetNight(R);
 
         R.spawnMainActors(true);
+    },
+
+    // Nattvakten Evert: sitter i kuren tills Grym kör iväg, sen kliver han ut med termosen och står kvar.
+    _buildNightGuard(R, gs) {
+        const a = R.createCharacterMesh('nattvakt', {
+            kind: 'teen', jacketColor: 0x3d4a3a, shirtColor: 0xd8d4c4, pantsColor: 0x2a3028, hairColor: 0x8a8a84,
+            hat: 'peaked', hatColor: 0x2e3a2c, hatBand: 0x1a1f18, beard: 'mustache', beardColor: 0x8a8a84, shoulderScale: 1.14, jawWidth: 1.1, heightScale: 0.98
+        });
+        a.group.position.set(1.05, 0, -1.75);
+        a.group.rotation.y = 0.35;
+        a.group.visible = gs.getFlag('bultenTriggered');
+        R.actorsGroup.add(a.group);
+        this.guard = a;
+        if (gs.getFlag('vaktDistracted')) a.group.rotation.y = 2.6;
+        R.registerInteractive(a.hitbox, { id: 'nattvakt_evert', name: 'Nattvakten Evert', walkX: 640, walkY: 630, lookAt: 'right' });
+        // Vimpeln i kurens fönster avslöjar var han kommer ifrån
+        const c = document.createElement('canvas'); c.width = 128; c.height = 96;
+        const g = c.getContext('2d');
+        g.fillStyle = '#1d4e89'; g.beginPath(); g.moveTo(0, 0); g.lineTo(128, 0); g.lineTo(64, 96); g.closePath(); g.fill();
+        g.fillStyle = '#ffffff'; g.font = 'bold 24px sans-serif'; g.textAlign = 'center'; g.fillText('MOTALA', 64, 30); g.font = 'bold 20px sans-serif'; g.fillText('AIF', 64, 54);
+        const pennant = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.26), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+        pennant.position.set(-0.4, 1.78, -2.25);
+        R.roomGroup.add(pennant);
+        R.registerInteractive(pennant, { id: 'vaktkur_vimpel', name: 'Vimpel i vaktkurens fönster', walkX: 560, walkY: 590, lookAt: 'front' });
+        // Rost på gallret
+        const rc = document.createElement('canvas'); rc.width = rc.height = 128;
+        const rg = rc.getContext('2d');
+        rg.fillStyle = '#16191d'; rg.fillRect(0, 0, 128, 128);
+        for (let i = 0; i < 9; i++) { rg.fillStyle = '#0a0c0e'; rg.fillRect(8, 10 + i * 13, 112, 6); }
+        for (let i = 0; i < 160; i++) { rg.fillStyle = 'rgba(' + (120 + Math.random() * 60) + ',' + (50 + Math.random() * 30) + ',20,' + (0.25 + Math.random() * 0.4) + ')'; const x = Math.random() < 0.6 ? (Math.random() < 0.5 ? Math.random() * 16 : 112 + Math.random() * 16) : Math.random() * 128; rg.fillRect(x, Math.random() * 128, 2 + Math.random() * 5, 2 + Math.random() * 7); }
+        if (this.grateMesh) this.grateMesh.material = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(rc), roughness: 0.9 });
     },
 
     onEnter() {
@@ -85,6 +119,13 @@ window.Engine.registerScene('scene2_gate', {
             this.sirenLight.intensity = sirenActive ? (1.8 + Math.sin(t * 35) * 1.6) : 0.35;
         }
 
+        if (this.natt) {
+            const chase = this.chaseSequence.active;
+            if (this.smokeJets) this.smokeJets.forEach(j => { j.on = chase; });
+            if (this.policeLights) this.policeLights.set(chase && this.chaseSequence.timer > 2.0);
+            this.natt.update(dt, t);
+        }
+
         if (this.chaseSequence.active) {
             this.chaseSequence.timer += dt;
             const cs = this.chaseSequence;
@@ -114,6 +155,26 @@ window.Engine.registerScene('scene2_gate', {
         }
     },
 
+    /** Natten efter regnet: våt asfalt, lyktans spegling, pölar, och bilar med krom, lyktor och rök. */
+    _buildWetNight(R) {
+        const N = this.natt = window.Nattgata.create(R, R.roomGroup);
+        N.wet(this.road);
+        N.lamp(-3.05, 4.25, -1.9, 0xffe8a3, { len: 6.4, a: 0.4 });                         // gatlyktan i rondellen
+        N.reflect(-6.1, -1.9, 0xffbb33, { w: 1.6, len: 5.4, a: 0.4 });                      // Shell-skylten
+        N.reflect(-0.65, -2.2, 0xffaa44, { w: 1.0, len: 3.6, a: 0.3 });                     // vaktkurens fönster
+        [[-1.4, 1.6, 1.9, 0.7, 0.15], [3.6, 0.9, 1.4, 0.6, -0.25], [-6.6, 2.4, 1.3, 0.55, 0.3], [7.4, 2.2, 1.6, 0.6, 0], [1.2, 3.4, 1.1, 0.5, 0.2]].forEach(q => N.puddle(q[0], q[1], q[2], q[3], q[4]));
+        N.mist([[-10, 1.2, -5.5, 9], [5, 1.0, -6.0, 11], [11, 1.4, -4.6, 8]]);
+        this.smokeJets = [];
+        const L = { front: 1.98, rear: -1.98, y: 0.68, half: 0.52 };
+        if (this.policeCarGroup) { N.chrome(this.policeCarGroup); this.policeLights = N.headlights(this.policeCarGroup, Object.assign({ len: 7, on: false, lift: 0.12 }, L)); }
+        if (this.bultenCarGroup) {
+            N.chrome(this.bultenCarGroup); N.headlights(this.bultenCarGroup, Object.assign({ len: 9, lift: 0.05 }, L));
+            // raka rör och rykande däck när Bulten river runt rondellen
+            [-0.72, 0.72].forEach(z => this.smokeJets.push(N.exhaust(this.bultenCarGroup, { at: [-1.35, 0.12, z], n: 18, rate: 12, size: 0.5, grow: 3.6, life: 1.5, alpha: 0.46, color: 0xdfe3ea, back: 2.2, on: false })));
+            this.smokeJets.push(N.exhaust(this.bultenCarGroup, { at: [-2.05, 0.3, -0.5], n: 8, rate: 9, size: 0.25, grow: 1.4, life: 0.9, alpha: 0.4, color: 0x8a8f98, back: 3.5, on: false }));
+        }
+    },
+
     _buildNightGroundAndSky(R) {
         const ambient = new THREE.AmbientLight(0x28364a, 0.52);
         R.roomGroup.add(ambient);
@@ -128,6 +189,7 @@ window.Engine.registerScene('scene2_gate', {
         road.rotation.x = -Math.PI / 2;
         road.receiveShadow = true;
         R.roomGroup.add(road);
+        this.road = road;
 
         const curbMat = new THREE.MeshStandardMaterial({ color: 0x5a626e, roughness: 0.8 });
         const curb = new THREE.Mesh(new THREE.BoxGeometry(30, 0.16, 1.4), curbMat);
@@ -139,6 +201,31 @@ window.Engine.registerScene('scene2_gate', {
         const distantHangar = new THREE.Mesh(new THREE.BoxGeometry(14, 3.8, 1.5), skySilMat);
         distantHangar.position.set(3.5, 1.9, -7.5);
         R.roomGroup.add(distantHangar);
+    },
+
+    // Vägvisare till de nya miljöerna (Shell-macken och centrum)
+    _buildSignpost(R) {
+        const mkSign = (text, y, id, name, rot) => {
+            const tex = document.createElement('canvas');
+            tex.width = 512; tex.height = 160;
+            const g = tex.getContext('2d');
+            g.fillStyle = '#1d4e89'; g.fillRect(0, 0, 512, 160);
+            g.strokeStyle = '#ffffff'; g.lineWidth = 8; g.strokeRect(8, 8, 496, 144);
+            g.fillStyle = '#ffffff'; g.font = 'bold 46px Oswald, Impact, sans-serif';
+            g.textAlign = 'center'; g.textBaseline = 'middle';
+            text.split('\n').forEach((l, i, a) => g.fillText(l, 256, 80 + (i - (a.length - 1) / 2) * 52));
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.55),
+                new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tex), fog: false }));
+            m.position.set(3.2, y, 0.9);
+            R.roomGroup.add(m);
+            R.registerInteractive(m, { id, name, walkX: 940, walkY: 650, lookAt: rot });
+        };
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 8),
+            new THREE.MeshStandardMaterial({ color: 0x666c74, metalness: 0.4, roughness: 0.5 }));
+        pole.position.set(3.2, 1.25, 0.85);
+        R.roomGroup.add(pole);
+        mkSign('← SHELL-\nMACKEN', 2.15, 'vagvisare_shell', 'Vägvisare: Shell-macken', 'left');
+        mkSign('LINKÖPING C →\nSTORA TORGET', 1.5, 'vagvisare_centrum', 'Vägvisare: centrum', 'right');
     },
 
     _buildShellStationCorner(R) {
@@ -415,6 +502,7 @@ window.Engine.registerScene('scene2_gate', {
             new THREE.MeshStandardMaterial({ color: 0x16191d, roughness: 0.8 })
         );
         grate.position.set(1.25, 0.58, 0.48);
+        this.grateMesh = grate;
 
         secretGroup.add(box, this.sparkMesh, this.sparkLight, ventHousing, grate);
         secretGroup.position.set(4.5, 0, -2.85);
@@ -485,6 +573,12 @@ window.Engine.registerScene('scene2_gate', {
         const A = window.AudioEngine;
 
         switch (hotspotId) {
+            case 'vagvisare_shell':
+                window.GoTo('scene2_shell', 'left');
+                return true;
+            case 'vagvisare_centrum':
+                window.GoTo('scene2_centrum', 'left');
+                return true;
             case 'shell_mack':
                 V.speakSequence([
                     {
@@ -530,11 +624,11 @@ window.Engine.registerScene('scene2_gate', {
 
             case 'red_herring_termos':
                 if (verb === 'TITTA PÅ') {
-                    V.speak('lasse', 'En grön plåttermos med polisens och nattvaktens nattskiftskaffe.');
+                    V.speak('lasse', 'En grön plåttermos med nattskiftskaffe. På locket har någon ristat "E. Karlsson, Motala".');
                 } else if (verb === 'ANVÄND' && selectedItem === 'skogaholms_messmor') {
                     V.speak('conny', 'Ska du blanda fjällbrynt messmör i polisens termoskaffe?! Det vore ju ett brott mot Genèvekonventionen, Lasse!');
                 } else {
-                    V.speak('lasse', 'Bäst att inte röra termosen medan Överkonstapel Grym står två meter bort och blänger.');
+                    V.speak('lasse', gs.getFlag('bultenTriggered') ? 'Everts termos rör jag inte. Han har redan ögonen på oss.' : 'Bäst att inte röra termosen medan Överkonstapel Grym står två meter bort och blänger.');
                 }
                 return true;
 
@@ -542,13 +636,15 @@ window.Engine.registerScene('scene2_gate', {
             case 'vaktkur':
                 V.speak(
                     'lasse',
-                    'Det står "STRÄNGT HEMLIGT SKYDDSOMRÅDE – KUNGLIGA FLYGFÖRVALTNINGEN & SAAB". Så länge polisen står här kommer vi inte en meter närmare bergsrummet.'
+                    gs.getFlag('bultenTriggered')
+                        ? 'Det står "STRÄNGT HEMLIGT SKYDDSOMRÅDE – KUNGLIGA FLYGFÖRVALTNINGEN & SAAB". I kuren hänger Everts rock, en almanacka från Motala Verkstad och en blåvit vimpel.'
+                        : 'Det står "STRÄNGT HEMLIGT SKYDDSOMRÅDE – KUNGLIGA FLYGFÖRVALTNINGEN & SAAB". Så länge polisen står här kommer vi inte en meter närmare bergsrummet.'
                 );
                 return true;
 
             case 'overkonstapel_grym':
                 if (gs.getFlag('bultenTriggered')) {
-                    V.speak('lasse', 'Överkonstapel Grym är redan halvvägs till Stora Torget i jakten på Bultens Cheva!');
+    V.speak('lasse', 'Överkonstapel Grym är redan halvvägs till Stora Torget i jakten på Bultens Cheva!');
                     return true;
                 }
                 gs.setFlag('talkedToGrumpyCops', true);
@@ -578,11 +674,13 @@ window.Engine.registerScene('scene2_gate', {
 
             case 'rondell_lykta':
                 if (gs.getFlag('bultenTriggered')) {
-                    V.speak('lasse', 'Signalen fungerade perfekt! Bulten har redan dragit med sig hela Linköpings poliskår!');
+                    V.speak('lasse', 'Signalen fungerade perfekt! Bulten har dragit med sig hela Linköpings poliskår. Bara nattvakten är kvar.');
                     return true;
                 }
                 if (verb === 'TITTA PÅ') {
-                    V.speak('lasse', 'Gatlyktan mitt i rondellen framför Shell-macken. Om vi slår en pilsnerflaska i stolpen eller låter Conny busvissla härifrån så hör Bulten oss direkt!');
+                    V.speak('lasse', gs.hasItem('pilsner_tom')
+                        ? 'Gatlyktan mitt i rondellen framför Shell-macken. Om vi slår flaskan i stolpen och Conny busvisslar så hör Bulten oss direkt!'
+                        : 'Gatlyktan mitt i rondellen framför Shell-macken. Om Conny busvisslar härifrån så hör Bulten oss direkt!');
                     return true;
                 }
                 if (verb === 'ANVÄND' || verb === 'PLOCKA UPP' || verb === 'ÖPPNA' || verb === 'PRATA MED') {
@@ -592,15 +690,34 @@ window.Engine.registerScene('scene2_gate', {
                 break;
 
             case 'conny_npc':
-                if (verb === 'PRATA MED' || verb === 'ANVÄND') {
+                if (verb === 'PRATA MED' || (verb === 'ANVÄND' && !selectedItem)) {
                     if (!gs.getFlag('bultenTriggered')) {
                         this._startBultenDistractionShow();
+                    } else if (!gs.getFlag('grilleSeen')) {
+                        V.speak('conny', 'Grym ä borta, men Evert står kvar. Kolla schaktet borta vid dä glappande stängslet, så får vi se va vi har å göra mä!');
+                    } else if (!gs.hasItem('kofot')) {
+                        V.speak('conny', 'Gallret sitter som berget. Vi behöver en kofot, å den enda ja vet om ä Bultens. Han gömmer sej säkert i verkstan bakom Shell.');
+                    } else if (!gs.getFlag('vaktDistracted')) {
+                        V.speak('conny', gs.hasItem('tidningsbunt')
+                            ? 'Du pratar, ja bänder. Gå fram till Evert å få honom å vända ryggen till. Fråga om vägen till nåt han tycker om!'
+                            : 'Kofoten har vi. Men Evert ser oss. Du måste ha ett ärende, Lasse, nåt som en pojk kan ha klocka tre på natta. Hör efter på torget.');
                     } else {
-                        V.speak('conny', 'Kusten är helt fri, Lasse! Öppna ventilationsschaktet borta vid det glappande stängslet så kryper vi ner till Tors Vrede!');
+                        V.speak('conny', 'Nu står han mä ryggen till! Till schaktet, fort!');
                     }
                     return true;
                 }
                 break;
+
+            case 'vaktkur_vimpel':
+                gs.setFlag('motalaClue', true);
+                V.speakSequence([
+                    { speaker: 'lasse', text: 'En blåvit vimpel i kurens fönster: Motala AIF. Och bredvid sitter ett vykort på Göta kanal.' },
+                    { speaker: 'conny', text: 'Evert ä från Motala. Han pratar inte om nåt annat, säjer farsan. Dä kan man ha nytta av.' }
+                ]);
+                return true;
+
+            case 'nattvakt_evert':
+                return this._talkToGuard(verb, selectedItem);
 
             case 'glappande_larm':
                 if (!gs.getFlag('bultenTriggered')) {
@@ -609,7 +726,7 @@ window.Engine.registerScene('scene2_gate', {
                 }
                 V.speak(
                     'lasse',
-                    'Precis som vi visste! Larmkablarna till den här sektionen av stängslet glappar rejält. Larmet är helt urkopplat runt ventilationsschaktet!'
+                    'Precis som vi visste! Larmkablarna till den här sektionen av stängslet glappar rejält. Larmet är helt urkopplat runt ventilationsschaktet. Men Evert har ögon.'
                 );
                 return true;
 
@@ -628,27 +745,97 @@ window.Engine.registerScene('scene2_gate', {
                     return true;
                 }
 
-                if (verb === 'ÖPPNA' || verb === 'GÅ TILL' || verb === 'ANVÄND' || verb === 'TITTA PÅ') {
-                    gs.setFlag('fenceUnlocked', true);
-                    if (A) A.playSFX('pickup');
+                if (!gs.getFlag('grilleSeen')) {
+                    gs.setFlag('grilleSeen', true);
+                    if (A) A.playSFX('crowbar_creak');
                     V.speakSequence([
-                        {
-                            speaker: 'lasse',
-                            text: 'Larmkablarna glappar och varenda polis i Linköping jagar Bultens Cheva bort mot Stora Torget! Jag lyfter bort ventilationsgallret!'
-                        },
-                        {
-                            speaker: 'conny',
-                            text: 'Ner i schaktet nu Lasse! Klockan är snart kvart över fyra och Tors Vrede väntar på oss i bergrumskylan!'
-                        }
-                    ], () => {
-                        window.Engine.loadScene('scene3_hangar');
-                    });
+                        { speaker: 'lasse', text: 'Larmkablarna glappar, precis som vi visste. Jag tar tag i ventilationsgallret och lyfter... Det rör sig inte. Fastrostat i alla fyra hörnen!' },
+                        { speaker: 'nattvakt', text: 'Hallå där borta! Va gör ni vid schaktet mitt i natta?' },
+                        { speaker: 'lasse', text: 'Ingenting, farbror! Vi... knyter skorna!' },
+                        { speaker: 'conny', text: 'Tjugo meter till vaktkurn å ett galler som sitter som berget. Vi behöver nåt å bända mä, å nån som håller Evert sysselsatt. Bulten har en kofot. Han gömmer sej säkert i verkstan.' }
+                    ]);
                     return true;
                 }
-                break;
+                if (verb === 'TITTA PÅ') {
+                    V.speak('lasse', 'Ventilationsschaktet ner till bergrummet. Gallret är brunt av rost i alla hörn och larmkablarna bredvid gnistrar för sig själva.');
+                    return true;
+                }
+                if (!gs.hasItem('kofot')) {
+                    V.speak('conny', gs.getFlag('vaktDistracted') ? 'Ja kan inte bända mä naglera, Lasse! Vi måste ha Bultens kofot först.' : 'Dä går inte mä händerna. Vi behöver en kofot. Bulten har en.');
+                    return true;
+                }
+                if (!gs.getFlag('vaktDistracted')) {
+                    V.speakSequence([
+                        { speaker: 'nattvakt', text: 'Stopp där! Va ska ni mä kofoten till?' },
+                        { speaker: 'conny', text: 'Den ä... till cykeln, farbror Evert. Kedjan har hoppat.' },
+                        { speaker: 'lasse', text: 'Han ser oss hela tiden. Någon måste få honom att vända ryggen till medan Conny bänder.' }
+                    ]);
+                    return true;
+                }
+                gs.setFlag('fenceUnlocked', true);
+                gs.removeItem('kofot'); gs.removeItem('tidningsbunt');
+                if (A) { A.playSFX('crowbar_creak'); window.Engine.after(900, () => A.playSFX('door_heavy')); }
+                gs.webgl.cameraShake = 0.05;
+                V.speakSequence([
+                    { speaker: 'nattvakt', text: '...å sen kommer du till Borensberg, där har min syster kafé, å därifrån ser du nästan Vättern om du står på tå...' },
+                    { speaker: 'conny', text: 'Lilla Märta, gör dej tung nu. Hnnngh! Där släppte första hörnet. Andra. Tredje... Gallret ä loss!' },
+                    { speaker: 'lasse', text: 'Tack för hjälpen, farbror! Behåll en tidning! Den är från i går, så farbror vet redan hur allt går!' },
+                    { speaker: 'conny', text: 'Kofoten ställer ja mot stängslet åt Bulten. Ner i schaktet nu, Lasse! Klocka ä snart kvart över fyra å Tors Vrede väntar i bergrumskylan!' }
+                ], () => {
+                    window.Engine.loadScene('scene3_hangar');
+                });
+                return true;
         }
 
         return false;
+    },
+
+    _talkToGuard(verb, item) {
+        const gs = window.GameState, V = window.VoiceEngine, E = window.Engine;
+        if (verb === 'TITTA PÅ') {
+            V.speak('lasse', 'Nattvakten Evert. Grå mustasch, grön uniformsrock och en termos som han håller i som en fackla. Han ser snäll ut, och fullständigt orubblig.');
+            return true;
+        }
+        if (gs.getFlag('vaktDistracted')) {
+            V.speak('nattvakt', '...å i Vadstena tar du INTE till vänster, för då hamnar du i klostret, å därifrån har ingen kommit till Motala på under en vecka...');
+            return true;
+        }
+        if (item && item !== 'tidningsbunt') {
+            V.speak('nattvakt', 'Nä tack, pojk. Ja tar inte emot nånting i tjänsten. Inte ens bullar. Fast dä har ingen provat.');
+            return true;
+        }
+        if (!gs.hasItem('tidningsbunt')) {
+            V.speakSequence([
+                { speaker: 'lasse', text: 'God kväll, farbror! Fint väder i natt.' },
+                { speaker: 'nattvakt', text: 'Dä ä natt å ni ä pojkar. Dä går inte ihop. Gå hem å lägg er, här finns inget å se.' },
+                { speaker: 'conny', text: 'Han köper inte att vi bara råkar stå här. Du behöver ett ärende, Lasse. Nåt som en pojk kan ha klocka tre på natta.' }
+            ]);
+            return true;
+        }
+        const wrong = (ask, answer) => () => {
+            E.endDialogue();
+            V.speakSequence([
+                { speaker: 'lasse', text: 'Ursäkta farbror, jag är ny tidningspojke och har gått vilse. ' + ask },
+                { speaker: 'nattvakt', text: answer },
+                { speaker: 'conny', text: 'Dä tog fyra sekunder. Ja hann inte ens lyfta kofoten. Fråga om nåt han BRINNER för, Lasse!' }
+            ]);
+        };
+        E.startDialogue([
+            { text: 'Fråga efter vägen till Stora Torget', onSelect: wrong('Hur kommer jag till Stora Torget?', 'Rakt fram, pojk. Du ser domkyrkotornet härifrån. God natt.') },
+            { text: 'Fråga efter vägen till Motala', onSelect: () => {
+                E.endDialogue();
+                gs.setFlag('vaktDistracted', true);
+                if (this.guard) { this.guard.group.rotation.y = 2.6; if (this.guard.anim) this.guard.anim.baseYaw = 2.6; }
+                V.speakSequence([
+                    { speaker: 'lasse', text: 'Ursäkta farbror, jag är ny tidningspojke och har gått alldeles vilse. Hur kommer jag till Motala?' },
+                    { speaker: 'nattvakt', text: 'Motala?! Pojk, du har kommit till rätt man! Ja ä född på Verkstadsvägen i Motala. Ställ dej här så ska ja peka.' },
+                    { speaker: 'nattvakt', text: 'Först tar du Bergsvägen förbi Malmslätt. Sen rakt fram till Vreta kloster, där luktar dä nybakat om torsdagarna...' },
+                    { speaker: 'conny', text: '(Viskar:) Han står mä ryggen åt hela SAAB å pekar mot Vättern. Nu, Lasse. Schaktet!' }
+                ]);
+            } },
+            { text: 'Fråga efter vägen till Norrköping', onSelect: wrong('Hur kommer jag till Norrköping?', 'Norrköping? Följ skyltera. Å kom inte tillbaks å säj att ja inte varna dej.') }
+        ]);
+        return true;
     },
 
     _startBultenDistractionShow() {
@@ -657,16 +844,17 @@ window.Engine.registerScene('scene2_gate', {
         const A = window.AudioEngine;
 
         gs.setFlag('bultenTriggered', true);
+        if (this.guard) this.guard.group.visible = true;      // Evert kliver ut ur kuren när sirenen går
 
         if (A) {
-            A.playSFX('bottles_clink');
-            setTimeout(() => {
+            if (gs.hasItem('pilsner_tom')) A.playSFX('bottles_clink');
+            window.Engine.after(600, () => {
                 A.playSFX('v8_cheva_burnout');
                 gs.webgl.cameraShake = 0.08;
-            }, 600);
-            setTimeout(() => {
+            });
+            window.Engine.after(2200, () => {
                 A.playSFX('police_siren_1961');
-            }, 2200);
+            });
         }
 
         this.chaseSequence.active = true;
@@ -677,7 +865,8 @@ window.Engine.registerScene('scene2_gate', {
         V.speakSequence([
             {
                 speaker: 'conny',
-                text: 'Ja klirrar till med pilsnerflaskan i lyktstolpen och drar en busvissling! Nu kommer han, Lasse!'
+                text: gs.hasItem('pilsner_tom') ? 'Ja klirrar till med pilsnerflaskan i lyktstolpen och drar en busvissling! Nu kommer han, Lasse!' :
+                    'Två fingrar i munnen å en busvissling så rutera skallrar på Shell! Nu kommer han, Lasse!'
             },
             {
                 speaker: 'bulten',
@@ -689,7 +878,11 @@ window.Engine.registerScene('scene2_gate', {
             },
             {
                 speaker: 'lasse',
-                text: 'Haha! Titta hur Överkonstapel Grym och nattvakten rivstartar iväg efter Bulten! Hela SAAB-stängslet och ventilationsschaktet ligger helt obevakade!'
+                text: 'Haha! Titta hur Överkonstapel Grym rivstartar iväg efter Bulten! Hela SAAB-stängslet ligger... nej, vänta. Nattvakten kliver ut ur kuren med termosen i handen.'
+            },
+            {
+                speaker: 'conny',
+                text: 'Evert. Han lämnar aldrig sin post, inte ens för raggare. Men vi kollar schaktet borta vid stängslet ändå. Tyst som möss!'
             }
         ]);
     }
