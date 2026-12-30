@@ -22,24 +22,72 @@
     const ACT = V.ACT;
     const GR = (e, o) => Object.assign({ exposure: e, bloom: 0.5, bloomThreshold: 0.88, vignette: 0.4, saturation: 1.14, shadowTint: [0.92, 0.95, 1.08], highTint: [1.12, 1.02, 0.86] }, o || {});
     const SKIN = 0x8a5a3c;
-    const KEJSARE = { kind: 'teen', skinColor: SKIN, jacketColor: 0x7a6e48, shirtColor: 0xe8e2cc, pantsColor: 0x7a6e48, hairColor: 0x2a2622, hairStyle: 'curly', beard: 'full', beardColor: 0x4a4640, medals: 3, epaulettes: true, sash: 0x2a8a4a, tie: 0x5a5234, heightScale: 0.9, shoulderScale: 1.0, jawWidth: 0.95 };
+    const KEJSARE = { kind: 'teen', skinColor: SKIN, jacketColor: 0x7a6e48, shirtColor: 0xe8e2cc, pantsColor: 0x7a6e48, hairColor: 0x2a2622, hairStyle: 'curly', beard: 'full', beardColor: 0x4a4640, medals: 4, breastStar: 2, collarTabs: 0xb81c22, epaulettes: true, sash: 0x2a8a4a, mantle: { color: 0x15171f, length: 0.62 }, tie: 0x5a5234, heightScale: 0.9, shoulderScale: 1.0, jawWidth: 0.95 };
     const PRINSESSA = { kind: 'woman', skinColor: SKIN, dress: 'long', jacketColor: 0xf6f2e6, skirtColor: 0xf6f2e6, hairColor: 0x15110e, hairStyle: 'updo', band: 0xd4af37, apron: false, pearls: false, heightScale: 0.97, eyeColor: 0x3a2414 };
     const HOVM = { kind: 'teen', skinColor: SKIN, jacketColor: 0xf2efe6, shirtColor: 0xffffff, pantsColor: 0x23262c, hairColor: 0x15110e, hairStyle: 'crew', sash: 0xc8302a, heightScale: 1.04 };
     const KOCK = { kind: 'teen', skinColor: SKIN, jacketColor: 0xffffff, shirtColor: 0xffffff, pantsColor: 0x3a3a44, hairColor: 0x15110e, hat: 'chef', beard: 'mustache', apron: true, shoulderScale: 1.2, jawWidth: 1.15 };
 
-    function flagEth(g, w, h) { ['#2a8a4a', '#f2c200', '#c8202a'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, i * h / 3, w, h / 3 + 1); }); g.fillStyle = '#8a5a20'; g.beginPath(); g.ellipse(w / 2, h / 2, h * 0.2, h * 0.13, 0, 0, 7); g.fill(); g.beginPath(); g.arc(w / 2 + h * 0.2, h / 2 - h * 0.08, h * 0.09, 0, 7); g.fill(); g.fillRect(w / 2 - h * 0.02, h * 0.2, 3, h * 0.3); }
-    function makeLion() {
-        const g = new T.Group(), fur = mat(0xc89a50, 0.9), mane = mat(0x6a4420, 0.95);
-        const body = ball(g, 0.42, 0, 0.4, 0, fur); body.scale.set(1.8, 0.85, 0.95);
-        const head = new T.Group(); ball(head, 0.42, -0.05, 0, 0, mane).scale.set(0.9, 1.05, 1.05); ball(head, 0.27, 0.12, -0.02, 0, fur); const mz = ball(head, 0.14, 0.34, -0.1, 0, mat(0xe0c088, 0.9)); mz.scale.set(1.1, 0.8, 1.1); ball(head, 0.045, 0.46, -0.06, 0, mat(0x1a1410, 0.5));
-        [-1, 1].forEach(s => { ball(head, 0.03, 0.3, 0.07, s * 0.12, mat(0x1a1410, 0.4)); ball(head, 0.08, 0.02, 0.26, s * 0.2, mane); });
-        head.position.set(0.72, 0.72, 0); g.add(head);
-        [[0.7, 0.3], [0.7, -0.3]].forEach(([x, z]) => { const p = ball(g, 0.14, x + 0.25, 0.12, z, fur); p.scale.set(2.2, 0.8, 1); });
-        [[-0.6, 0.36], [-0.6, -0.36]].forEach(([x, z]) => { const p = ball(g, 0.2, x, 0.2, z, fur); p.scale.set(1.4, 0.9, 1); });
-        const tail = cyl(g, 0.03, 0.04, 0.9, -1.1, 0.2, 0.2, fur, 6); tail.rotation.z = Math.PI / 2; tail.rotation.y = 0.5; ball(g, 0.08, -1.5, 0.2, 0.42, mane);
-        g.userData = { head, tail };
-        g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-        return g;
+    /** Kejsardömets flagga: grönt, gult och rött, och i mitten Juda lejon med krona, korsstav och vimpel. */
+    function flagEth(g, w, h) {
+        ['#2a8a4a', '#f2c200', '#c8202a'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, i * h / 3, w, h / 3 + 1); });
+        const u = h / 100, cx = w / 2, cy = h * 0.53, gold = '#a8741c', dark = '#6a4410';
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        // staven med korset och vimpeln, buren över skuldran
+        g.strokeStyle = dark; g.lineWidth = 2.2 * u; g.beginPath(); g.moveTo(cx - 6 * u, cy + 6 * u); g.lineTo(cx + 15 * u, cy - 36 * u); g.stroke();
+        g.lineWidth = 2 * u; g.beginPath(); g.moveTo(cx + 11 * u, cy - 33 * u); g.lineTo(cx + 19 * u, cy - 29 * u); g.stroke();
+        ['#2a8a4a', '#f2c200', '#c8202a'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.moveTo(cx + 12 * u, cy - 28 * u + i * 2.6 * u); g.lineTo(cx + 30 * u, cy - 24 * u + i * 2.2 * u); g.lineTo(cx + 30 * u, cy - 21.4 * u + i * 2.2 * u); g.lineTo(cx + 12 * u, cy - 25.4 * u + i * 2.6 * u); g.fill(); });
+        // kroppen, benen och svansen: lejonet går åt vänster
+        g.fillStyle = gold; g.strokeStyle = dark; g.lineWidth = 0.8 * u;
+        g.beginPath(); g.ellipse(cx + 3 * u, cy, 17 * u, 8.5 * u, 0, 0, 7); g.fill(); g.stroke();
+        g.lineWidth = 4.4 * u; g.strokeStyle = gold;
+        [[-9, 5, -14, 20], [-3, 6, -1, 20], [12, 5, 9, 20], [17, 4, 20, 19]].forEach(([x0, y0, x1, y1]) => { g.beginPath(); g.moveTo(cx + x0 * u, cy + y0 * u); g.lineTo(cx + x1 * u, cy + y1 * u); g.stroke(); });
+        g.lineWidth = 2 * u; g.beginPath(); g.moveTo(cx + 19 * u, cy - 3 * u); g.bezierCurveTo(cx + 32 * u, cy - 10 * u, cx + 22 * u, cy - 22 * u, cx + 31 * u, cy - 17 * u); g.stroke();
+        g.fillStyle = dark; g.beginPath(); g.arc(cx + 31 * u, cy - 17 * u, 2.6 * u, 0, 7); g.fill();
+        // manen, huvudet och kronan
+        g.fillStyle = dark; g.beginPath(); g.arc(cx - 14 * u, cy - 6 * u, 10.5 * u, 0, 7); g.fill();
+        g.fillStyle = gold; g.beginPath(); g.arc(cx - 19 * u, cy - 8 * u, 6 * u, 0, 7); g.fill(); g.beginPath(); g.ellipse(cx - 24.5 * u, cy - 6 * u, 3.6 * u, 2.8 * u, 0, 0, 7); g.fill();
+        g.fillStyle = '#1a1208'; g.beginPath(); g.arc(cx - 20.5 * u, cy - 9.5 * u, 0.9 * u, 0, 7); g.fill();
+        g.fillStyle = '#f6d24a'; g.strokeStyle = dark; g.lineWidth = 0.6 * u; g.beginPath(); g.moveTo(cx - 23 * u, cy - 14 * u); g.lineTo(cx - 24 * u, cy - 21 * u); g.lineTo(cx - 21 * u, cy - 17.5 * u); g.lineTo(cx - 18.5 * u, cy - 22 * u); g.lineTo(cx - 16 * u, cy - 17.5 * u); g.lineTo(cx - 13 * u, cy - 21 * u); g.lineTo(cx - 14 * u, cy - 14 * u); g.closePath(); g.fill(); g.stroke();
+    }
+    function makeLion(o) { return window.Djur.lion(o); }
+    /** Många likadana smådelar i ett enda ritanrop. list: [x, y, z, ry, färg]. */
+    function many(parent, geo, material, list) {
+        const m = new T.InstancedMesh(geo, material, list.length), d = new T.Object3D(), c = new T.Color();
+        list.forEach((p, i) => { d.position.set(p[0], p[1], p[2]); d.rotation.set(0, p[3] || 0, 0); d.updateMatrix(); m.setMatrixAt(i, d.matrix); if (p[4] !== undefined) m.setColorAt(i, c.set(p[4])); });
+        m.userData.noContact = true; m.raycast = () => {}; m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; parent.add(m);
+        return m;
+    }
+    /** Kvällshimlens spegelbild: glöd vid horisonten, violett upptill. Gör fontänens vatten levande. */
+    function duskEnv(R) {
+        if (!R || !R.renderer || !R.proceduralTextures || !T.PMREMGenerator) return null;
+        if (R.proceduralTextures.kvallEnv) return R.proceduralTextures.kvallEnv;
+        try {
+            const sc = new T.Scene();
+            const pl = (w, h, x, y, z, rx, ry, r, g, b) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(r, g, b), side: T.DoubleSide, fog: false })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); sc.add(m); };
+            pl(60, 60, 0, 14, 0, Math.PI / 2, 0, 0.3, 0.2, 0.5); pl(60, 60, 0, -1.2, 0, -Math.PI / 2, 0, 0.06, 0.1, 0.05);
+            [[0, -30, 0, 1.9, 0.95, 0.45], [0, 30, Math.PI, 0.5, 0.3, 0.5], [-30, 0, Math.PI / 2, 0.9, 0.5, 0.45], [30, 0, -Math.PI / 2, 1.3, 0.7, 0.4]].forEach(([x, z, ry, r, g, b]) => { pl(60, 8, x, 5, z, 0, ry, r, g, b); pl(60, 8, x, 11, z, 0, ry, r * 0.5, g * 0.45, b * 0.9); pl(60, 3, x, 0.6, z, 0, ry, 0.05, 0.09, 0.05); });
+            const pm = new T.PMREMGenerator(R.renderer), tex = pm.fromScene(sc, 0.03, 0.1, 100).texture;
+            pm.dispose(); sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+            R.proceduralTextures.kvallEnv = tex;
+            return tex;
+        } catch (err) { console.warn('[Addis] Ingen kvällshimmel:', err); return null; }
+    }
+    /** Tronsalens spegelbild: varma väggar, två höga fönster och kristallkronorna. Gör marmorn och guldet blanka. */
+    function palaceEnv(R) {
+        if (!R || !R.renderer || !R.proceduralTextures || !T.PMREMGenerator) return null;
+        if (R.proceduralTextures.palatsEnv) return R.proceduralTextures.palatsEnv;
+        try {
+            const sc = new T.Scene();
+            const pl = (w, h, x, y, z, rx, ry, r, g, b) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(r, g, b), side: T.DoubleSide, fog: false })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); sc.add(m); };
+            pl(40, 40, 0, 7, 0, Math.PI / 2, 0, 0.5, 0.42, 0.3); pl(40, 40, 0, -0.6, 0, -Math.PI / 2, 0, 0.2, 0.12, 0.09);
+            [[0, -12, 0], [0, 12, Math.PI], [-16, 0, Math.PI / 2], [16, 0, -Math.PI / 2]].forEach(([x, z, ry]) => pl(40, 9, x, 3.4, z, 0, ry, 0.42, 0.34, 0.2));
+            [-5.2, 5.2].forEach(x => pl(2.0, 4.6, x, 3.0, -11.5, 0, 0, 4.2, 4.4, 4.6));
+            [[-2.4, -2.4], [2.4, -2.4]].forEach(([x, z]) => pl(1.3, 1.3, x, 6.6, z, Math.PI / 2, 0, 7, 5.6, 3.4));
+            const pm = new T.PMREMGenerator(R.renderer), tex = pm.fromScene(sc, 0.03, 0.1, 100).texture;
+            pm.dispose(); sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+            R.proceduralTextures.palatsEnv = tex;
+            return tex;
+        } catch (err) { console.warn('[Addis] Ingen spegelbild:', err); return null; }
     }
 
     // ==================================================================
@@ -61,29 +109,83 @@
         },
         build(R, gs) {
             const fx = this.fx;
-            const marble = canvasTexture(128, 128, (g, w, h) => { g.fillStyle = '#e8dcc4'; g.fillRect(0, 0, w, h); g.fillStyle = '#5a2a22'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64); g.strokeStyle = 'rgba(255,255,255,0.15)'; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(Math.random() * w, Math.random() * h); g.lineTo(Math.random() * w, Math.random() * h); g.stroke(); } });
-            marble.wrapS = marble.wrapT = T.RepeatWrapping; marble.repeat.set(16, 8);
-            const room = V.interior(R, { floorTex: marble, floorRough: 0.3, wall: 0xe8dcc0, panel: 0xc8a850, panelTrim: 0xd4af37, hemi: 0xfff0d8, key: 0xffe2b8, keyI: 0.8, hemiI: 0.8, cornice: 0xd4af37 });
-            // röd matta fram till tronen
-            const rc = new T.Mesh(new T.PlaneGeometry(14, 2.4), mat(0x8a1c22, 0.95)); rc.rotation.x = -Math.PI / 2; rc.position.set(0, 0.012, -0.9); rc.receiveShadow = true; room.add(rc);
-            [-1.12, 1.12].forEach(z => { const e = new T.Mesh(new T.PlaneGeometry(14, 0.12), mat(0xd4af37, 0.5, 0.3)); e.rotation.x = -Math.PI / 2; e.position.set(0, 0.014, -0.9 + z); room.add(e); });
+            // schackrutig marmor med ådring, blankpolerad
+            const marble = canvasTexture(512, 512, (g, w, h) => {
+                const tile = (x, y, base, vein) => { g.fillStyle = base; g.fillRect(x, y, 256, 256); g.save(); g.beginPath(); g.rect(x, y, 256, 256); g.clip(); for (let i = 0; i < 9; i++) { g.strokeStyle = vein.replace('A', (0.08 + Math.random() * 0.2).toFixed(2)); g.lineWidth = 0.6 + Math.random() * 2.2; g.beginPath(); let px = x + Math.random() * 256, py = y + Math.random() * 256; g.moveTo(px, py); for (let k = 0; k < 6; k++) { px += (Math.random() - 0.3) * 70; py += (Math.random() - 0.5) * 60; g.lineTo(px, py); } g.stroke(); } for (let i = 0; i < 7; i++) { const cx = x + Math.random() * 256, cy = y + Math.random() * 256, r = 30 + Math.random() * 70, gr = g.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, vein.replace('A', '0.10')); gr.addColorStop(1, vein.replace('A', '0')); g.fillStyle = gr; g.fillRect(cx - r, cy - r, r * 2, r * 2); } g.restore(); g.strokeStyle = 'rgba(40,28,20,0.55)'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, 254, 254); };
+                tile(0, 0, '#5c2a24', 'rgba(232,200,180,A)'); tile(256, 256, '#5c2a24', 'rgba(232,200,180,A)'); tile(256, 0, '#e9dec8', 'rgba(120,96,80,A)'); tile(0, 256, '#e9dec8', 'rgba(120,96,80,A)');
+            });
+            marble.wrapS = marble.wrapT = T.RepeatWrapping; marble.repeat.set(16, 8); if ('anisotropy' in marble) marble.anisotropy = 8;
+            const env = palaceEnv(R), shine = (m, k) => { if (env && m && m.isMeshStandardMaterial) { m.envMap = env; m.envMapIntensity = k; m.needsUpdate = true; } return m; };
+            const nc = (m) => { m.userData.noContact = true; return m; }, ghost = (m) => { nc(m); m.raycast = () => {}; m.castShadow = false; return m; };
+            const room = V.interior(R, { floorTex: marble, floorRough: 0.24, wall: 0xe8dcc0, panel: 0xc8a850, panelTrim: 0xd4af37, hemi: 0xfff0d8, key: 0xffe2b8, keyI: 0.8, hemiI: 0.8, cornice: 0xd4af37 });
+            room.traverse(o => { if (o.isMesh && o.material && o.material.map === marble) shine(o.material, 0.2); });
+            // mattan fram till tronen: djupröd med guldbård och medaljonger
+            const rug = canvasTexture(1024, 176, (g, w, h) => {
+                g.fillStyle = '#7a161c'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9a03a'; g.fillRect(0, 0, w, 12); g.fillRect(0, h - 12, w, 12); g.fillStyle = '#4a0c12'; g.fillRect(0, 12, w, 7); g.fillRect(0, h - 19, w, 7);
+                for (let x = 0; x < w; x += 22) { g.fillStyle = '#e8c45a'; g.beginPath(); g.moveTo(x + 11, 22); g.lineTo(x + 19, 30); g.lineTo(x + 11, 38); g.lineTo(x + 3, 30); g.fill(); g.beginPath(); g.moveTo(x + 11, h - 22); g.lineTo(x + 19, h - 30); g.lineTo(x + 11, h - 38); g.lineTo(x + 3, h - 30); g.fill(); }
+                for (let x = 64; x < w; x += 128) { g.strokeStyle = '#d8b24a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, 52); g.lineTo(x + 40, h / 2); g.lineTo(x, h - 52); g.lineTo(x - 40, h / 2); g.closePath(); g.stroke(); g.fillStyle = '#2a6a3a'; g.beginPath(); g.moveTo(x, 66); g.lineTo(x + 26, h / 2); g.lineTo(x, h - 66); g.lineTo(x - 26, h / 2); g.fill(); g.fillStyle = '#e8c45a'; g.beginPath(); g.arc(x, h / 2, 7, 0, 7); g.fill(); g.fillStyle = '#5a1016'; for (const dx of [-64, 64]) { g.beginPath(); g.arc(x + dx, h / 2, 5, 0, 7); g.fill(); } }
+                for (let i = 0; i < 2600; i++) { g.fillStyle = 'rgba(0,0,0,' + (Math.random() * 0.07) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 2, 1); }
+            });
+            const rc = new T.Mesh(new T.PlaneGeometry(14, 2.4), new T.MeshStandardMaterial({ map: rug, roughness: 0.95 })); rc.rotation.x = -Math.PI / 2; rc.position.set(0, 0.012, -0.9); rc.receiveShadow = true; room.add(rc);
+            const fr = []; [-7.06, 7.06].forEach(x => { for (let i = 0; i < 24; i++) fr.push([x + (x < 0 ? -0.045 : 0.045), 0.014, -2.05 + i * 0.1]); });
+            many(room, new T.BoxGeometry(0.085, 0.012, 0.012), mat(0xe8c45a, 0.6), fr);      // mattans fransar
             // höga fönster med eukalyptus utanför
             const view = canvasTexture(256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6aa8e0'); gr.addColorStop(0.6, '#f0d8a0'); gr.addColorStop(0.62, '#6a8a4a'); gr.addColorStop(1, '#4a6a34'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 7; i++) { const x = 20 + i * 36; g.fillStyle = '#5a4a34'; g.fillRect(x, h * 0.3, 4, h * 0.4); g.fillStyle = '#5a8a5a'; g.beginPath(); g.ellipse(x + 2, h * 0.28, 18, 40, 0, 0, 7); g.fill(); } g.fillStyle = '#8a6ab0'; for (let i = 0; i < 60; i++) { g.beginPath(); g.arc(Math.random() * w, h * (0.5 + Math.random() * 0.1), 3, 0, 7); g.fill(); } });
             [-5.2, 5.2].forEach(x => V.tallWindow(room, x, 0.8, 1.8, 4.4, { view, curtain: 0x7a1c22, curtainDark: 0x5a1218, pelmet: 0xd4af37, frame: 0xf2ead8 }));
-            [-7.4, -3.0, 3.0, 7.4].forEach(x => column(room, x, -4.5, 6.4, 0.3, mat(0xf2ead8, 0.6)));
+            const gold = shine(mat(0xd4af37, 0.3, 0.6), 1.0), velvet = mat(0x8a1c22, 0.9);
+            [-7.4, -3.0, 3.0, 7.4].forEach(x => { column(room, x, -4.5, 6.4, 0.3, mat(0xf2ead8, 0.6)); nc(box(room, 0.92, 0.1, 0.92, x, 6.22, -4.5, gold)); nc(cyl(room, 0.36, 0.3, 0.26, x, 6.04, -4.5, gold, 14)); nc(cyl(room, 0.345, 0.36, 0.1, x, 0.2, -4.5, gold, 14)); });
+            // väggfält med förgyllda lister
+            [[-1.9, 1.0], [1.9, 1.0], [-6.9, 0.5], [6.9, 0.5]].forEach(([x, w]) => { [[0, 1.6, w, 0.035], [0, -1.6, w, 0.035], [-w / 2, 0, 0.035, 3.2], [w / 2, 0, 0.035, 3.2]].forEach(([dx, dy, ww, hh]) => ghost(box(room, ww, hh, 0.03, x + dx, 3.4 + dy, -5.0, gold))); });
+            // solen står in genom de höga fönstren: ljusstrålar i den dammiga luften och fönsterkors på golvet
+            const beamTex = canvasTexture(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,236,190,0.9)'); gr.addColorStop(0.5, 'rgba(255,226,170,0.4)'); gr.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+            const paneTex = canvasTexture(128, 256, (g, w, h) => { g.clearRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,232,180,0.2)'); gr.addColorStop(1, 'rgba(255,232,180,0.75)'); g.fillStyle = gr; for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) g.fillRect(i * 64 + 5, j * 64 + 4, 54, 56); });
+            const SUN = [0.4, -1, 0.72], hit = (x, y, z) => [x + SUN[0] * y, 0.02, z + SUN[2] * y];
+            fx.beams = [];
+            [-5.2, 5.2].forEach(wx => {
+                for (let i = 0; i < 7; i++) {
+                    const x = wx - 0.84 + i * 0.28, a = [x, 0.9, -4.9], b = [x, 5.1, -4.9], c = hit(x, 5.1, -4.9), d = hit(x, 0.9, -4.9);
+                    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute([].concat(a, b, c, d), 3)); geo.setAttribute('uv', new T.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]);
+                    const m = ghost(new T.Mesh(geo, new T.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0.05, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }))); room.add(m); fx.beams.push(m);
+                }
+                const p0 = hit(wx - 0.9, 0.9, -4.9), p1 = hit(wx + 0.9, 0.9, -4.9), p2 = hit(wx + 0.9, 5.1, -4.9), p3 = hit(wx - 0.9, 5.1, -4.9);
+                const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute([].concat(p0, p1, p2, p3), 3)); pg.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); pg.setIndex([0, 1, 2, 0, 2, 3]);
+                const patch = ghost(new T.Mesh(pg, new T.MeshBasicMaterial({ map: paneTex, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }))); patch.renderOrder = 2; room.add(patch);
+            });
+            // sköldar med korslagda spjut på väggen, så som de bars av rikets krigare
+            [-2.1, 2.1].forEach(x => {
+                const tr = new T.Group(); [-1, 1].forEach(s => { const sp = cyl(tr, 0.018, 0.018, 2.3, 0, 0, -0.03, mat(0x4a3018, 0.6), 6); sp.rotation.z = s * 0.5; const tip = cone(tr, 0.05, 0.3, -s * Math.sin(0.5) * 1.28, Math.cos(0.5) * 1.28, -0.03, shine(mat(0xc8ccd0, 0.25, 0.9), 1.2), 6); tip.rotation.z = s * 0.5; });
+                const sh = cyl(tr, 0.46, 0.46, 0.05, 0, 0, 0.02, mat(0x4a2616, 0.6), 24); sh.rotation.x = Math.PI / 2; const boss = ball(tr, 0.11, 0, 0, 0.06, gold); boss.scale.z = 0.6;
+                [0.2, 0.33, 0.43].forEach(r => { const ring = new T.Mesh(new T.TorusGeometry(r, 0.012, 5, 28), gold); ring.position.z = 0.05; tr.add(ring); });
+                for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; ball(tr, 0.026, Math.cos(a) * 0.265, Math.sin(a) * 0.265, 0.055, gold); }
+                tr.position.set(x, 3.55, -4.92); tr.traverse(o => { if (o.isMesh) ghost(o); }); room.add(tr);
+            });
             V.chandelier(room, -2.4, 4.3, -2.4, 10); V.chandelier(room, 2.4, 4.3, -2.4, 10);
             // tronen på sitt podium, flaggan bakom
-            const dais = new T.Group(), gold = mat(0xd4af37, 0.3, 0.6), velvet = mat(0x8a1c22, 0.9);
+            const dais = new T.Group();
             box(dais, 4.2, 0.24, 2.4, 0, 0.12, 0, mat(0x7a1c22, 0.9)); box(dais, 3.4, 0.2, 1.9, 0, 0.34, -0.1, mat(0x8a2228, 0.9));
             box(dais, 1.1, 0.16, 0.9, 0, 0.94, -0.3, velvet); box(dais, 1.2, 1.9, 0.2, 0, 1.9, -0.75, velvet); box(dais, 1.34, 2.06, 0.14, 0, 1.92, -0.84, gold);
             [-0.62, 0.62].forEach(x => { box(dais, 0.16, 0.6, 0.9, x, 1.2, -0.3, gold); ball(dais, 0.12, x, 1.56, 0.12, gold); box(dais, 0.14, 0.5, 0.14, x, 0.69, 0.05, gold); });
             const crown = cone(dais, 0.32, 0.4, 0, 3.15, -0.8, gold, 8); ball(dais, 0.09, 0, 3.4, -0.8, mat(0xc8202a, 0.3));
+            // tronens utsmyckning: guldkant på trappstegen, fransar, snidad krönbåge, lejonhuvuden på armstöden och fotpall
+            ghost(box(dais, 4.24, 0.03, 0.04, 0, 0.235, 1.2, gold)); ghost(box(dais, 3.44, 0.03, 0.04, 0, 0.435, 0.85, gold));
+            many(dais, new T.BoxGeometry(0.018, 0.09, 0.012), gold, Array.from({ length: 34 }, (_, i) => [-1.65 + i * 0.1, 0.37, 0.86]));
+            const arch = new T.Mesh(new T.TorusGeometry(0.62, 0.06, 8, 20, Math.PI), gold); arch.position.set(0, 2.84, -0.8); ghost(arch); dais.add(arch);
+            [-0.62, 0.62].forEach(x => { ghost(cyl(dais, 0.05, 0.05, 2.0, x, 1.9, -0.84, gold, 8)); ghost(ball(dais, 0.075, x, 2.94, -0.84, gold)); const lh = ghost(ball(dais, 0.1, x, 1.56, 0.2, gold)); lh.scale.set(0.9, 0.9, 1.2); [-1, 1].forEach(e => ghost(ball(dais, 0.032, x + e * 0.07, 1.64, 0.14, gold))); });
+            ghost(painted(dais, 0.9, 1.3, 0, 2.05, -0.645, (g, w, h) => { g.fillStyle = '#7a161c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d8b24a'; g.lineWidth = 5; g.strokeRect(8, 8, w - 16, h - 16); g.lineWidth = 2; g.strokeRect(18, 18, w - 36, h - 36); for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) { g.fillStyle = '#c9a03a'; const x = 40 + i * (w - 80) / 4, y = 44 + j * (h - 88) / 6; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 7, y); g.lineTo(x, y + 9); g.lineTo(x - 7, y); g.fill(); } }, { res: 256 }));
+            const pall = new T.Group(); box(pall, 0.8, 0.16, 0.42, 0, 0.08, 0, gold); box(pall, 0.72, 0.1, 0.36, 0, 0.2, 0, velvet); pall.position.set(0, 0.44, 0.42); pall.traverse(o => { if (o.isMesh) nc(o); }); dais.add(pall);
+            // processionskors på höga stavar bakom tronen
+            [-1.18, 1.18].forEach(x => {
+                const cr = new T.Group(); cyl(cr, 0.022, 0.022, 2.5, 0, 1.25, 0, mat(0x3a2414, 0.5), 6); ball(cr, 0.05, 0, 2.52, 0, gold);
+                const dia = new T.Mesh(new T.TorusGeometry(0.2, 0.026, 6, 4), gold); dia.position.y = 2.86; cr.add(dia); const inner = new T.Mesh(new T.TorusGeometry(0.1, 0.02, 6, 4), gold); inner.position.y = 2.86; cr.add(inner);
+                box(cr, 0.03, 0.62, 0.03, 0, 2.86, 0, gold); box(cr, 0.5, 0.03, 0.03, 0, 2.86, 0, gold); [[0, 0.34], [0, -0.3], [0.28, 0], [-0.28, 0]].forEach(([dx, dy]) => ball(cr, 0.04, dx, 2.86 + dy, 0, gold));
+                cr.position.set(x, -0.2, -0.8); cr.traverse(o => { if (o.isMesh) ghost(o); }); dais.add(cr);
+            });
             dais.position.set(0, 0, -3.3); room.add(dais);
             painted(room, 2.6, 1.6, 0, 4.6, -4.95, flagEth, { res: 256 });
             hotBox(room, 2.6, 1.6, 0.2, 0, 4.6, -4.9, 'flagga', 'Kejsardömets flagga med Juda lejon', 0, 'front', 590);
             fx.kejsare = seated(R, 'kejsare', KEJSARE, 0, 1.0, -3.55, 0, 1.0, { id: 'kejsare_npc', name: 'Kejsar Haile Selassie', walkX: px(0.9), walkY: 600, lookAt: 'left' });
-            // lejonen
-            fx.lions = [[-2.9, 0.5], [2.9, Math.PI - 0.5]].map(([x, ry], i) => { const l = makeLion(); l.position.set(x, 0, -3.0); l.rotation.y = ry; room.add(l); hotBox(room, 2.2, 1.2, 1.2, x, 0.6, -3.0, 'lejon' + i, i ? 'Lejonet till höger' : 'Lejonet till vänster', x * 0.75, 'front', 600); return l; });
+            // lejonen ligger vända mot besökaren, som vakter ska
+            fx.lions = [[-2.9, -0.5], [2.9, Math.PI + 0.5]].map(([x, ry], i) => { const l = makeLion(); l.position.set(x * 0.95, 0, -2.7); l.rotation.y = ry; room.add(l); hotBox(room, 2.2, 1.2, 1.2, x, 0.6, -3.0, 'lejon' + i, i ? 'Lejonet till höger' : 'Lejonet till vänster', x * 0.75, 'front', 600); return l; });
             // hunden Lulu på en kudde
             const lulu = V.makeDog(0xe8d8b8, 0xc8a878); lulu.scale.setScalar(0.6); lulu.position.set(1.2, 0.5, -2.7); lulu.rotation.y = Math.PI / 2 + 0.6; room.add(lulu); fx.lulu = lulu;
             box(room, 0.6, 0.12, 0.5, 1.2, 0.5, -2.7, velvet);
@@ -94,6 +196,17 @@
             const tbl = cyl(room, 0.34, 0.34, 0.05, -4.1, 0.9, -3.4, mat(0x3a2414, 0.4, 0.2), 16); cyl(room, 0.05, 0.08, 0.9, -4.1, 0.45, -3.4, mat(0x3a2414, 0.4, 0.2), 8);
             tele.position.set(-4.1, 0.93, -3.4); room.add(tele); fx.tele = tele;
             hotBox(room, 0.7, 0.8, 0.6, -4.1, 1.25, -3.4, 'guldtelefon', 'Antik guldtelefon', -3.6, 'left', 600);
+            // hovets dammsugare har blivit stående bakom pelaren, och den går fortfarande
+            const vac = new T.Group(), vg = mat(0x7f9a90, 0.35, 0.3), vk = mat(0xd8dce0, 0.2, 0.8), vb = mat(0x1a1a1c, 0.8);
+            cyl(vac, 0.17, 0.17, 0.62, 0, 0.27, 0, vg, 16).rotation.z = Math.PI / 2;
+            [-0.31, 0.31].forEach(x => { ball(vac, 0.17, x, 0.27, 0, vk).scale.x = 0.45; });
+            [-0.13, 0.13].forEach(z => { box(vac, 0.66, 0.03, 0.04, 0, 0.04, z, vk); [-0.2, 0.2].forEach(x => box(vac, 0.03, 0.1, 0.03, x, 0.09, z, vk)); });
+            box(vac, 0.3, 0.025, 0.03, 0, 0.52, 0, vb); [-0.14, 0.14].forEach(x => box(vac, 0.025, 0.1, 0.025, x, 0.47, 0, vb));
+            const seg = (a, b, r, m) => { const va = new T.Vector3(a[0], a[1], a[2]), d = new T.Vector3(b[0], b[1], b[2]).sub(va), s = cyl(vac, r, r, d.length(), 0, 0, 0, m, 8); s.position.copy(va).addScaledVector(d, 0.5); s.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()); };
+            [[0.36, 0.27, 0], [0.54, 0.44, 0.06], [0.74, 0.5, 0.14], [0.92, 0.42, 0.24], [1.02, 0.24, 0.32]].forEach((p, i, all) => { if (i) seg(all[i - 1], p, 0.03, vb); });
+            seg([1.02, 0.24, 0.32], [1.2, 1.15, 0.12], 0.016, vk); seg([1.02, 0.24, 0.32], [1.0, 0.05, 0.36], 0.016, vk); box(vac, 0.3, 0.05, 0.1, 1.0, 0.03, 0.38, vb);
+            vac.position.set(-6.2, 0, -3.3); vac.rotation.y = Math.PI + 0.25; room.add(vac);
+            hotBox(room, 1.7, 1.25, 0.9, -6.75, 0.62, -3.3, 'hovdammsugare', 'Hovets dammsugare (står och går)', -6.0, 'left', 600);
             // festbordet där grytan serveras
             const ft = new T.Group(); cyl(ft, 0.75, 0.75, 0.06, 0, 0.8, 0, mat(0xf2efe6, 0.8), 24); cyl(ft, 0.1, 0.3, 0.8, 0, 0.4, 0, mat(0x3a2414, 0.4, 0.2), 10);
             fx.stew = new T.Group(); cyl(fx.stew, 0.3, 0.24, 0.24, 0, 0.12, 0, mat(0x3a2a22, 0.7), 16); cyl(fx.stew, 0.27, 0.27, 0.02, 0, 0.23, 0, mat(0x8a2a12, 0.6), 16); fx.stew.position.y = 0.84; fx.stew.visible = gs.getFlag('addisCooked'); ft.add(fx.stew);
@@ -161,18 +274,37 @@
                        ['conny', '(Håller för luren:) Lasse! Va säjer ja?!']], phone);
                 return true;
             case 'lejon0': case 'lejon1':
+                if (id === 'lejon0' && this.fx.lions) this.fx.lions[0].userData.yawn();
                 c.seq(id === 'lejon0' ? [['lasse', 'Lejonet gäspar. Det har fler tänder än hela vår klass tillsammans.'], ['conny', 'Titta inte på dä, Lasse. Dä känner om man ä från Östergötland.']] : [['conny', 'Dä här lejonet tittar på mej som morsan tittar på en söndagsstek.'], ['hovmastare', 'Han heter Mekuria och har ätit middag. Stå bara inte mellan honom och Hans Majestät.']]);
                 return true;
             case 'lulu': c.seq([['lasse', 'En pytteliten hund ligger på en sammetskudde vid tronens fot och ser mycket viktig ut.'], ['hovmastare', 'Lulu går före alla ministrar. Hon har aldrig behövt begära ordet.']]); return true;
+            case 'hovdammsugare': {
+                const M = window.Maskinservice, nr = M && M.nummer(c.gs, 'kejsaren');
+                if (item) return false;
+                if (nr) c.seq([['lasse', 'Dammsugaren är avstängd och har fått en adresslapp om skaftet: ”Karins Maskinservice, Linköping, Suède”.'], ['conny', 'Nummer ' + nr + '. Morsan kommer å bli så gla. Eller rädd.']]);
+                else c.seq([['lasse', 'En dammsugare står och går för sig själv bakom pelaren. Någon har blivit bortkallad mitt i mattan.'],
+                            ['conny', 'Hör du, Lasse? Den hackar. Dä ä kolborstera. Säj inget än, ja väntar på rätt tillfälle.'],
+                            ['lasse', 'Det finns inget rätt tillfälle för det där, Conny.'],
+                            ['conny', 'Dä finns alltid ett tillfälle. Dä gäller bara å ha orderblocket framme.']]);
+                return true;
+            }
             case 'flagga': c.say('lasse', 'Grönt, gult och rött, och i mitten ett lejon som bär ett kors. Juda lejon. Det riktiga ligger tre meter bort och snarkar.'); return true;
             case 'bord':
                 if (!cooked) { c.say('lasse', 'Ett runt bord, dukat för två. Här ska Conny få sin kokta potatis, om jag bara kan förklara vad en potatis är.'); return true; }
                 if (ate) { c.say('lasse', 'Grytan är uppäten. Conny skrapade kastrullen. Han ångrar det redan, han vet bara inte om det än.'); return true; }
                 c.set('addisAte'); fx.ateT = this.t;
+                // Mätt och modig tar Conny upp en beställning åt Karins Maskinservice. Kejsaren behåller värdigheten.
+                const nr = window.Maskinservice ? window.Maskinservice.skrivUpp(c.gs, 'kejsaren') : 'tjugo';
                 c.seq([['lasse', 'Conny... det blev inte potatis. Det blev böngryta. Med kryddor. Kocken var mycket stolt.'],
                        ['conny', 'Böner! Ja sa ju i Belgrad att böner ä opålitliga. Men en kejsare säjer man inte nej till. Ja tar en liten sked.'],
                        ['conny', 'Hm. Dä va ju... inte så farligt. Lite varmt. Gott, faktiskt! Ja tar resten.'],
                        ['berattare', 'Berbere Explosivo verkar inte genast. Den väntar. Den har tålamod. Den hade väntat i etthundra år på en östgötsk mage.'],
+                       ['conny', 'Ers Majestät, en sak bara, när ja ändå har ordet. Dammsugarn som står å går bakom pelarn därborta. Den låter inte frisk. Dä ä kolborstera.'],
+                       ['hovmastare', '(Viskar:) Man anmärker inte på Juda lejons hushåll, unge herre.'],
+                       ['conny', 'Ja anmärker inte, ja tar upp beställning. Morsan min har Karins Maskinservice hemma i Linköping. Ho frågar alltid samma sak först: va gjorde Ers Majestät precis när den stanna?'],
+                       ['kejsare', 'Jag regerade.'],
+                       ['conny', 'Dä brukar inte va dä. Ja skriver upp Ers Majestät som nummer ' + nr + '. Skicka den, så ä den tillbaks te jul.'],
+                       ['kejsare', 'En son som söker arbete åt sin mor i en främmande tronsal. Sådant ser jag gärna. Hovmästare, låt packa dammsugaren, och skriv adressen med tydliga bokstäver.'],
                        ['kejsare', 'Er vän har god aptit. Det gläder min kock. Medan han vilar: trädgården är som vackrast nu. En ung prinsessa av mitt hus vill gärna se pojken med skolatlasen.']]);
                 return true;
             case 'conny_npc':
@@ -189,8 +321,9 @@
         },
         update(dt, t) {
             const fx = this.fx; this.t = t;
-            fx.lions.forEach((l, i) => { l.userData.head.rotation.z = Math.sin(t * 0.5 + i * 2) * 0.12; l.userData.head.rotation.y = Math.sin(t * 0.3 + i) * 0.3; l.userData.tail.rotation.y = 0.5 + Math.sin(t * 1.3 + i) * 0.4; });
-            if (fx.lulu) fx.lulu.userData.tail.rotation.x = Math.sin(t * 12) * 0.5;
+            fx.lions.forEach(l => l.userData.tick(dt, t));                  // de andas, ser sig omkring, blinkar och gäspar ibland
+            if (fx.lulu) fx.lulu.userData.tick(dt, t);
+            if (fx.beams) fx.beams.forEach((m, i) => { m.material.opacity = 0.05 + Math.sin(t * 0.23 + i * 1.3) * 0.012; });
             const hot2 = window.GameState.getFlag('addisCooked') && !window.GameState.getFlag('addisAte');
             fx.stew.visible = window.GameState.getFlag('addisCooked');
             fx.stewSteam.forEach((p, i) => { const k = (t * 0.5 + i / 2) % 1; p.position.set(4.4, 1.15 + k * 1.0, -2.2); p.material.opacity = hot2 ? 0.5 * (1 - k) : 0; p.scale.setScalar(0.3 + k * 0.5); });
@@ -314,29 +447,79 @@
             const sun = new T.DirectionalLight(0xffa860, 0.9); sun.position.set(6, 3, -8); room.add(sun);
             const key = new T.DirectionalLight(0xffd8c0, 0.5); key.position.set(-4, 8, 6); key.castShadow = true; key.shadow.camera.left = -12; key.shadow.camera.right = 12; key.shadow.camera.top = 9; key.shadow.camera.bottom = -6; room.add(key);
             const ss = glowSprite(0xffb060, 26, 0.9); ss.position.set(20, 4, -70); room.add(ss);
-            const lawn = new T.Mesh(new T.PlaneGeometry(50, 22), mat(0x4a7a3a, 0.95)); lawn.rotation.x = -Math.PI / 2; lawn.position.z = -3; lawn.receiveShadow = true; room.add(lawn);
-            const path = new T.Mesh(new T.PlaneGeometry(26, 1.8), mat(0xc8b898, 0.9)); path.rotation.x = -Math.PI / 2; path.position.set(0, 0.012, 0.5); path.receiveShadow = true; room.add(path);
-            // palatsets vägg med bågar, till vänster
-            const pw = new T.Group(); box(pw, 9, 6.5, 1.5, 0, 3.25, 0, mat(0xe8dcc0, 0.9)); box(pw, 9.4, 0.4, 1.9, 0, 6.6, 0, mat(0xd4c498, 0.8));
-            for (let i = 0; i < 4; i++) { box(pw, 1.3, 3.0, 0.1, -3.2 + i * 2.1, 1.9, 0.76, glow(0xffd08a)).castShadow = false; const a = cyl(pw, 0.65, 0.65, 0.1, -3.2 + i * 2.1, 3.4, 0.76, glow(0xffd08a), 16); a.rotation.x = Math.PI / 2; a.castShadow = false; }
+            const G = window.Gronska, W = fx.regn = window.Regn.create(R, room), nc = (m) => { m.userData.noContact = true; return m; }, ghost = (m) => { nc(m); m.raycast = () => {}; m.castShadow = false; return m; };
+            W.env = duskEnv(R); G.setWind(0.8);
+            // gräsmatta i kvällsljus och en grusgång med stenkant
+            const lawnTex = canvasTexture(256, 256, (g, w, h) => {
+                g.fillStyle = '#4a7636'; g.fillRect(0, 0, w, h);
+                for (let i = 0; i < 26; i++) { const x = Math.random() * w, y = Math.random() * h, r = 20 + Math.random() * 50; for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r), c = Math.random() < 0.5 ? '58,98,42' : '96,132,56'; gr.addColorStop(0, 'rgba(' + c + ',0.5)'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = gr; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2); } }
+                for (let i = 0; i < 1700; i++) { g.fillStyle = 'hsla(' + (88 + Math.random() * 30) + ',' + (30 + Math.random() * 16) + '%,' + (22 + Math.random() * 14) + '%,0.7)'; g.fillRect(Math.random() * w, Math.random() * h, 1, 2 + Math.random() * 3); }
+            });
+            lawnTex.wrapS = lawnTex.wrapT = T.RepeatWrapping; lawnTex.repeat.set(10, 4.4);
+            const lawn = new T.Mesh(new T.PlaneGeometry(50, 22), new T.MeshStandardMaterial({ map: lawnTex, roughness: 0.95 })); lawn.rotation.x = -Math.PI / 2; lawn.position.z = -3; lawn.receiveShadow = true; room.add(lawn);
+            const gravel = canvasTexture(256, 64, (g, w, h) => { g.fillStyle = '#c4b392'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { const c = 150 + Math.random() * 80 | 0; g.fillStyle = 'rgb(' + c + ',' + (c - 12) + ',' + (c - 36) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 1.6, 1 + Math.random() * 1.4); } });
+            gravel.wrapS = gravel.wrapT = T.RepeatWrapping; gravel.repeat.set(8, 1);
+            const path = new T.Mesh(new T.PlaneGeometry(26, 1.8), new T.MeshStandardMaterial({ map: gravel, roughness: 0.9 })); path.rotation.x = -Math.PI / 2; path.position.set(0, 0.012, 0.5); path.receiveShadow = true; room.add(path);
+            const edge = []; [-0.44, 1.44].forEach(z => { for (let i = 0; i < 44; i++) edge.push([-12.9 + i * 0.6, 0.03, z, (i % 3 - 1) * 0.03, i % 2 ? 0xb8a888 : 0xa89878]); });
+            many(room, new T.BoxGeometry(0.5, 0.07, 0.13), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), edge);
+            // palatsets vägg med bågar, pilastrar och balustrad, till vänster
+            const pw = new T.Group(), stucco = mat(0xe8dcc0, 0.9), trimM = mat(0xd4c498, 0.8); box(pw, 9, 6.5, 1.5, 0, 3.25, 0, stucco); box(pw, 9.4, 0.4, 1.9, 0, 6.6, 0, trimM);
+            for (let i = 0; i < 4; i++) { box(pw, 1.3, 3.0, 0.1, -3.2 + i * 2.1, 1.9, 0.76, glow(0xffd08a)).castShadow = false; const a = cyl(pw, 0.65, 0.65, 0.1, -3.2 + i * 2.1, 3.4, 0.76, glow(0xffd08a), 16); a.rotation.x = Math.PI / 2; a.castShadow = false;
+                const ar = new T.Mesh(new T.TorusGeometry(0.72, 0.07, 6, 16, Math.PI), trimM); ar.position.set(-3.2 + i * 2.1, 3.4, 0.8); nc(ar); pw.add(ar); [-0.72, 0.72].forEach(dx => nc(box(pw, 0.14, 3.1, 0.14, -3.2 + i * 2.1 + dx, 1.85, 0.8, trimM))); nc(box(pw, 0.06, 3.0, 0.05, -3.2 + i * 2.1, 1.9, 0.83, mat(0x6a4a2a, 0.6))); nc(box(pw, 1.3, 0.06, 0.05, -3.2 + i * 2.1, 2.6, 0.83, mat(0x6a4a2a, 0.6))); }
+            for (let i = 0; i < 5; i++) nc(box(pw, 0.34, 6.1, 0.2, -4.25 + i * 2.1, 3.25, 0.8, trimM));
+            nc(box(pw, 9.2, 0.5, 0.3, 0, 0.25, 0.85, trimM)); nc(box(pw, 9.3, 0.16, 0.3, 0, 4.7, 0.85, trimM));
+            many(pw, new T.CylinderGeometry(0.06, 0.08, 0.6, 6), trimM, Array.from({ length: 26 }, (_, i) => [-4.4 + i * 0.352, 7.1, 0.8])); nc(box(pw, 9.4, 0.12, 0.3, 0, 7.44, 0.8, trimM));
             pw.position.set(-8.4, 0, -7.6); pw.rotation.y = 0.25; room.add(pw);
             const dback = box(room, 1.4, 2.6, 0.12, -9.4, 1.3, -1.0, mat(0x4a2a1a, 0.6)); dback.rotation.y = 0.9;
             hot(dback, 'in_igen', 'Dörren tillbaka in i palatset', -8.4, 'left', 620);
-            // jakarandor, eukalyptus, cypresser
-            tree(room, 'leaf', -3.4, -6.4, 6.5, 0x8a6ab8); tree(room, 'leaf', 6.8, -5.6, 6.0, 0x9a70c8); tree(room, 'leaf', 1.6, -9.5, 7.5, 0x7a5aa8);
-            [[-11, -9], [10.5, -8.5], [12.5, -4]].forEach(([x, z]) => tree(room, 'birch', x, z, 8, 0x6a9a6a));
+            // jakarandor i blom, eukalyptus mot kvällshimlen, cypresser, palmer och falsk banan
+            const JAK = { alt: 0x4a7a3a, altShare: 0.16, bark: 0x3a2a22 };
+            tree(room, 'leaf', -3.4, -6.4, 6.5, 0x8a6ab8, JAK); tree(room, 'leaf', 6.8, -5.6, 6.0, 0x9a70c8, JAK); tree(room, 'leaf', 1.6, -9.5, 7.5, 0x7a5aa8, JAK);
+            [[-11, -9, 8], [10.5, -8.5, 8], [12.5, -4, 8], [-4.5, -13.5, 10], [4.5, -14, 11], [8.5, -12.5, 9.5], [-0.5, -15, 10.5], [14.5, -11, 10]].forEach(([x, z, h]) => tree(room, 'eucalyptus', x, z, h, 0x5a8468));
+            [[-6.2, -10.5, 6.5], [-7.4, -11.2, 5.6], [11.6, -10.2, 6.2]].forEach(([x, z, h]) => tree(room, 'cypress', x, z, h));
+            tree(room, 'palm', -6.0, -5.4, 5.2, 0x3a7a3a); tree(room, 'palm', 13.4, -6.6, 6.0, 0x3a7a3a);
+            [[-5.2, -3.6, 2.6], [9.6, -5.2, 3.0], [11.2, -2.4, 2.4], [-1.4, -8.0, 2.8]].forEach(([x, z, h]) => tree(room, 'enset', x, z, h));
             [[-1.2, -5.8], [4.2, -6.8], [9, -3]].forEach(([x, z]) => bush(room, x, z, 0.8, 0x3a6a34, 0xe86a8a));
-            fx.petals = []; for (let i = 0; i < 18; i++) { const p = new T.Mesh(new T.CircleGeometry(0.05, 5), new T.MeshBasicMaterial({ color: 0xb89ae0, side: T.DoubleSide, transparent: true, opacity: 0.9 })); p.userData = { x: -5 + Math.random() * 14, z: -6 + Math.random() * 5, ph: Math.random() }; room.add(p); fx.petals.push(p); }
-            // fontänen
-            const fo = new T.Group(), st = mat(0xd8d0bc, 0.8);
-            cyl(fo, 1.5, 1.6, 0.4, 0, 0.2, 0, st, 28); fx.water = new T.Mesh(new T.CircleGeometry(1.36, 28), mat(0x6a8ab0, 0.1, 0.4, { emissive: 0x4a2a3a, emissiveIntensity: 0.5 })); fx.water.rotation.x = -Math.PI / 2; fx.water.position.y = 0.42; fo.add(fx.water);
-            cyl(fo, 0.18, 0.28, 1.1, 0, 0.9, 0, st, 12); cyl(fo, 0.6, 0.2, 0.14, 0, 1.5, 0, st, 20);
-            const fl = makeLion(); fl.scale.setScalar(0.42); fl.position.set(0, 1.56, 0); fl.traverse(o => { if (o.isMesh) o.material = st; }); fo.add(fl);
-            fx.jets = [0, 1, 2, 3, 4, 5].map(i => { const j = cyl(fo, 0.015, 0.03, 0.7, Math.cos(i) * 0.75, 1.2, Math.sin(i) * 0.75, mat(0xdfefff, 0.1, 0.1, { transparent: true, opacity: 0.5 }), 5); j.castShadow = false; return j; });
+            [[-7.6, -1.9, 0xe8c040], [-6.4, -2.0, 0xd8402a], [-3.2, -1.1, 0xf2ead8], [-2.2, -1.05, 0xe8c040], [-1.2, -1.1, 0xd8402a], [3.6, -1.1, 0xf2ead8], [8.4, -1.15, 0xd8402a], [9.4, -1.1, 0xe8c040], [10.4, -1.15, 0xf2ead8]].forEach(([x, z, c]) => bush(room, x, z, 0.36, 0x3a6a34, c));
+            // bougainvillea klättrar på palatsväggen
+            const bg = G.crown(null, [[0, 1.7, 0, 1.0, 1.5, 0.2], [0.8, 3.3, 0, 0.85, 1.1, 0.18], [-0.5, 0.7, 0, 0.6, 0.7, 0.2], [1.5, 4.4, 0, 0.75, 0.7, 0.18]], { color: 0xc8387a, alt: 0x3a6a34, altShare: 0.3, size: 0.3, sway: 0.2, seed: 31, backCull: 0.95, core: 0.45 });
+            bg.position.set(2.9, 0.3, 0.95); pw.add(bg);
+            // nedfallna blommor under jakarandorna
+            const fallen = []; [[-3.4, -6.4], [6.8, -5.6], [1.6, -9.5]].forEach(([x, z]) => { for (let i = 0; i < 70; i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 3.2; fallen.push([x + Math.cos(a) * r, z + 1 + Math.sin(a) * r * 0.9]); } });
+            for (let i = 0; i < 40; i++) fallen.push([-5 + Math.random() * 14, 0.5 + (Math.random() - 0.5) * 1.6, 0.02]);
+            G.litter(room, fallen, [0xb89ae0, 0xa888d8, 0x9a78c8, 0xc8aaf0], 0.075);
+            fx.petals = []; for (let i = 0; i < 26; i++) { const p = new T.Mesh(new T.CircleGeometry(0.05, 5), new T.MeshBasicMaterial({ color: 0xb89ae0, side: T.DoubleSide, transparent: true, opacity: 0.9 })); p.userData = { x: -5 + Math.random() * 14, z: -6 + Math.random() * 5, ph: Math.random() }; ghost(p); room.add(p); fx.petals.push(p); }
+
+            // fontänen: bassäng, svarvad pelare, skål som svämmar över och ett stenlejon som sprutar vatten
+            const fo = new T.Group(), st = mat(0xd8d0bc, 0.8), lathe = (pts, m, seg = 28) => { const l = new T.Mesh(new T.LatheGeometry(pts.map(q => new T.Vector2(q[0], q[1])), seg), m); l.castShadow = true; l.receiveShadow = true; fo.add(l); return l; };
+            if (W.env) { st.envMap = W.env; st.envMapIntensity = 0.25; }
+            lathe([[1.62, 0], [1.66, 0.06], [1.58, 0.12], [1.56, 0.32], [1.64, 0.38], [1.64, 0.46], [1.52, 0.48], [1.4, 0.44], [1.38, 0.1]], st, 36);
+            fx.water = new T.Mesh(new T.CircleGeometry(1.4, 36), new T.MeshStandardMaterial({ color: 0x4a6a86, roughness: 0.08, metalness: 0.5, emissive: 0x4a2a3a, emissiveIntensity: 0.35 })); fx.water.rotation.x = -Math.PI / 2; fx.water.position.y = 0.4; nc(fx.water); fo.add(fx.water);
+            lathe([[0.34, 0.1], [0.36, 0.5], [0.26, 0.56], [0.15, 0.7], [0.2, 0.95], [0.13, 1.15], [0.17, 1.32], [0.3, 1.4]], st, 16);
+            lathe([[0.1, 1.38], [0.5, 1.42], [0.72, 1.54], [0.76, 1.6], [0.7, 1.6], [0.48, 1.5], [0.1, 1.47]], st, 28);
+            fx.bowlWater = new T.Mesh(new T.CircleGeometry(0.69, 28), fx.water.material); fx.bowlWater.rotation.x = -Math.PI / 2; fx.bowlWater.position.y = 1.575; nc(fx.bowlWater); fo.add(fx.bowlWater);
+            lathe([[0.2, 1.5], [0.22, 1.6], [0.17, 1.64], [0.26, 1.7], [0.26, 1.74]], st, 14);
+            const fl = makeLion({ stone: st }); fl.scale.setScalar(0.36); fl.position.set(-0.04, 1.74, 0); fl.rotation.y = -0.5; fo.add(fl);
             fo.position.set(1.6, 0, -3.6); room.add(fo);
+            W.water(fx.water, { rep: [5, 5], scale: 0.5, k: 1.0, speed: 0.12 });
+            // vattnet: strålar från skålens kant och en båge ur lejonets gap
+            const flowTex = canvasTexture(128, 32, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 46; i++) { const x = Math.random() * w, y = Math.random() * h, len = 14 + Math.random() * 40; g.fillStyle = 'rgba(255,255,255,' + (0.25 + Math.random() * 0.6) + ')'; for (const dx of [-w, 0, w]) g.fillRect(x + dx, y, len, 1.5 + Math.random() * 2.5); } });
+            flowTex.wrapS = flowTex.wrapT = T.RepeatWrapping; flowTex.repeat.set(2.5, 1);
+            const flowM = new T.MeshBasicMaterial({ map: flowTex, color: 0xfff0e2, transparent: true, opacity: 0.8, depthWrite: false, fog: false, side: T.DoubleSide });
+            const jet = (a, b, lift, r) => { const pts = []; for (let i = 0; i <= 10; i++) { const u = i / 10; pts.push(new T.Vector3(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u * u + lift * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u)); } const m = ghost(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 14, r, 5), flowM)); fo.add(m); return m; };
+            const lands = [];
+            fx.jets = []; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2, ca = Math.cos(a), sa = Math.sin(a); fx.jets.push(jet([ca * 0.75, 1.58, sa * 0.75], [ca * 1.02, 0.41, sa * 1.02], 0.04, 0.018)); lands.push({ x: 1.6 + ca * 1.02, z: -3.6 + sa * 1.02, rx: 0.07, rz: 0.07, y: 0.415, round: true }); }
+            const mouth = [-0.04 + Math.cos(0.5) * 0.36 * 1.2, 1.74 + 0.36 * 0.74, Math.sin(0.5) * 0.36 * 1.2];
+            fx.jets.push(jet(mouth, [mouth[0] + 0.72, 0.41, mouth[2] + 0.4], 0.09, 0.024)); lands.push({ x: 1.6 + mouth[0] + 0.72, z: -3.6 + mouth[2] + 0.4, rx: 0.1, rz: 0.1, y: 0.415, round: true, k: 1.5 });
+            fx.flowTex = flowTex;
+            W.rings({ n: 22, spots: lands, size: [0.16, 0.36], period: [0.5, 0.9], bright: 0.5, seg: 18 });
+            W.rings({ n: 8, spots: [{ x: 1.6, z: -3.6, rx: 0.5, rz: 0.5, y: 1.59, round: true }], size: [0.08, 0.2], period: [0.5, 0.9], bright: 0.4, seg: 14 });
+            fx.spray = lands.slice(0, 9).filter((l, i) => i % 2 === 0 || i === 8).map(l => { const p = puff(0xfff0e6, 0.3, 0.22); p.position.set(l.x, 0.5, l.z); ghost(p); room.add(p); return p; });
+            const afloat = []; for (let i = 0; i < 26; i++) { const a = Math.random() * 6.283, r = 0.3 + Math.sqrt(Math.random()) * 1.0; afloat.push([1.6 + Math.cos(a) * r, -3.6 + Math.sin(a) * r, 0.412]); }
+            G.litter(room, afloat, [0xb89ae0, 0xa888d8, 0xc8aaf0], 0.07);
             hotBox(room, 3.2, 2.2, 3.2, 1.6, 1.1, -3.6, 'fontan', 'Fontänen med ett lejon av sten', 1.0, 'front', 600);
             // lyktor
-            [-4.6, 7.4].forEach(x => { cyl(room, 0.04, 0.05, 2.2, x, 1.1, -1.6, mat(0x2a2420, 0.6), 6); const l = ball(room, 0.16, x, 2.3, -1.6, glow(0xffc870)); l.castShadow = false; const pl = new T.PointLight(0xffc070, 0.9, 7); pl.position.set(x, 2.2, -1.3); room.add(pl); });
+            [-4.6, 7.4].forEach(x => { cyl(room, 0.04, 0.05, 2.2, x, 1.1, -1.6, mat(0x2a2420, 0.6), 6); const l = ball(room, 0.16, x, 2.3, -1.6, glow(0xffc870)); l.castShadow = false; const hl = glowSprite(0xffc070, 1.6, 0.4); hl.position.set(x, 2.3, -1.5); room.add(hl); const pl = new T.PointLight(0xffc070, 0.9, 7); pl.position.set(x, 2.2, -1.3); room.add(pl); });
             // bänken och prinsessan
             const bn = new T.Group(); box(bn, 1.9, 0.1, 0.55, 0, 0.5, 0, st); box(bn, 1.9, 0.6, 0.1, 0, 0.85, -0.24, st); [-0.8, 0.8].forEach(x => box(bn, 0.14, 0.5, 0.5, x, 0.25, 0, st));
             bn.position.set(5.0, 0, -2.4); bn.rotation.y = -0.25; room.add(bn);
@@ -392,8 +575,10 @@
         update(dt, t) {
             const fx = this.fx; this.t = t;
             fx.petals.forEach(p => { const k = (t * 0.08 + p.userData.ph) % 1; p.position.set(p.userData.x + Math.sin(t * 0.7 + p.userData.ph * 9) * 0.6, 5.5 * (1 - k), p.userData.z); p.rotation.set(t * 2 + p.userData.ph, t, 0); });
-            fx.jets.forEach((j, i) => { j.scale.y = 1 + Math.sin(t * 5 + i) * 0.12; });
-            fx.water.material.emissiveIntensity = 0.45 + Math.sin(t * 2.2) * 0.1;
+            if (fx.flowTex) fx.flowTex.offset.x = -t * 1.7;                 // vattnet rinner i strålarna
+            if (fx.spray) fx.spray.forEach((p, i) => { const k = (t * 1.3 + i * 0.37) % 1; p.position.y = 0.46 + k * 0.16; p.material.opacity = 0.26 * (1 - k); p.scale.setScalar(0.2 + k * 0.22); });
+            if (fx.regn) fx.regn.update(dt, t);
+            fx.water.material.emissiveIntensity = 0.32 + Math.sin(t * 2.2) * 0.06;
             if (fx.amT !== undefined && window.Renderer.lasseActor) { const p = window.Renderer.lasseActor.group.position, k = Math.min(1, (t - fx.amT) / 3); fx.amulet.position.set(p.x, 1.25, p.z + 0.25); fx.amulet.material.opacity = 0.9 * Math.sin(k * Math.PI) + (k >= 1 ? 0.25 + Math.sin(t * 3) * 0.1 : 0); }
             if (fx.heartT !== undefined) fx.hearts.forEach((h, i) => { const k = ((t - fx.heartT) * 0.4 + i / 3) % 1; h.position.set(4.9 + Math.sin(t * 2 + i * 2) * 0.3, 1.6 + k * 1.4, -2.2); h.material.opacity = (t - fx.heartT) < 9 ? 0.9 * (1 - k) : 0; });
         },

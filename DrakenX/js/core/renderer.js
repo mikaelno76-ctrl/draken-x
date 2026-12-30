@@ -36,27 +36,34 @@ window.Renderer = {
 
     init() {
         this.canvas = document.getElementById('webgl-canvas');
-        if (!this.canvas || typeof THREE === 'undefined') return;
-
-        this.renderer = new THREE.WebGLRenderer({
-            canvas: this.canvas,
-            antialias: true,
-            powerPreference: 'high-performance'
-        });
-
-        this.renderer.setSize(1280, 1024, false);
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-        if (THREE.sRGBEncoding !== undefined) {
-            this.renderer.outputEncoding = THREE.sRGBEncoding;
+        if (!this.canvas || typeof THREE === 'undefined') throw new Error('Three.js saknas');
+        const mode = window.GameState.settings.graphics;
+        const low = mode === 'low';
+        this.radio = mode === 'radio';
+        this.renderer = null;
+        if (!this.radio) {
+            try {
+                const opts = { antialias: !low, powerPreference: low ? 'low-power' : 'high-performance' };
+                const context = this.canvas.getContext('webgl2', opts) || this.canvas.getContext('webgl', opts);
+                if (!context) throw new Error('WebGL saknas');
+                const r = new THREE.WebGLRenderer({ canvas: this.canvas, context, ...opts });
+                r.setSize(1280, 1024, false);
+                r.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+                r.shadowMap.enabled = !low;
+                r.shadowMap.type = THREE.PCFSoftShadowMap;
+                if (THREE.sRGBEncoding !== undefined) r.outputEncoding = THREE.sRGBEncoding;
+                r.toneMapping = THREE.ACESFilmicToneMapping;
+                r.toneMappingExposure = 1.15;
+                if (window.PostFX) {
+                    if (low) { window.PostFX.renderer = r; window.PostFX.enabled = false; }
+                    else window.PostFX.init(r);
+                }
+                this.renderer = r;
+            } catch (error) {
+                this.radio = true;
+                console.warn('Växlar till radioäventyr', error.message);
+            }
         }
-        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.15;
-
-        // Efterbehandling (bloom, gradering, vinjett, kantutjämning) – se postfx.js
-        if (window.PostFX) window.PostFX.init(this.renderer);
 
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0x0c1017);
@@ -80,8 +87,31 @@ window.Renderer = {
 
     clearScene(fogColor = 0x101520, fogDensity = 0.015, grade = null) {
         if (!this.scene) return;
-        if (window.PostFX) window.PostFX.setGrade(grade || {});
+        if (window.PostFX) { window.PostFX.setGrade(grade || {}); if (window.PostFX.heat) window.PostFX.heat.amt = 0; }
 
+        // Three.js frigör inte GPU-minne bara för att ett objekt lämnar scenen.
+        // Plocka varje delad resurs en gång och behåll motorns gemensamma texturer.
+        if (this.renderer) {
+            const keep = new Set(Object.values(this.proceduralTextures));
+            const release = new Set();
+            for (const root of [this.roomGroup, this.actorsGroup, this.fxGroup]) {
+                root.traverse(obj => {
+                    if (obj.geometry) release.add(obj.geometry);
+                    if (obj.isInstancedMesh) release.add(obj);
+                    if (obj.isSkinnedMesh && obj.skeleton) release.add(obj.skeleton);
+                    if (obj.shadow?.map) release.add(obj.shadow.map);
+                    if (!obj.material) return;
+                    for (const mat of [].concat(obj.material)) {
+                        if (!mat || release.has(mat)) continue;
+                        release.add(mat);
+                        for (const value of Object.values(mat)) {
+                            if (value?.isTexture && !keep.has(value)) release.add(value);
+                        }
+                    }
+                });
+            }
+            release.forEach(asset => asset.dispose?.());
+        }
         while (this.roomGroup.children.length > 0) this.roomGroup.remove(this.roomGroup.children[0]);
         while (this.actorsGroup.children.length > 0) this.actorsGroup.remove(this.actorsGroup.children[0]);
         while (this.fxGroup.children.length > 0) this.fxGroup.remove(this.fxGroup.children[0]);
@@ -266,6 +296,8 @@ window.Renderer = {
 
     getHoveredObject(screenX, screenY) {
         if (!this.camera || screenY > 760) return null;
+        const active = window.Engine?.activeSceneObj;
+        if (active?.pickAt) return active.pickAt(screenX, screenY);
 
         this.mouse.x = (screenX / 1280) * 2 - 1;
         this.mouse.y = -(screenY / 760) * 2 + 1;
@@ -540,6 +572,7 @@ window.Renderer = {
 
         const elapsed = this.clock.getElapsedTime();
         if (this.updateAtmosphere) this.updateAtmosphere(elapsed);
+        if (window.Gronska) window.Gronska.tick(elapsed);          // vinden i lövverken
         this._lastDt = Math.min(0.1, Math.max(0.001, elapsed - (this._prevElapsed !== undefined ? this._prevElapsed : elapsed - 0.016)));
         this._prevElapsed = elapsed;
         const gs = window.GameState;
@@ -547,6 +580,7 @@ window.Renderer = {
         const dt = this._lastDt;
         const C = window.Characters;
         const talkingId = gs && gs.subtitle && gs.subtitle.active ? gs.subtitle.speakerId : null;
+        const lineText = talkingId ? (gs.subtitle.text || '') : '';   // repliken styr ansiktsuttrycket
 
         if (this.lasseActor && gs) {
             const A = this.lasseActor;
@@ -578,7 +612,7 @@ window.Renderer = {
                 faceYaw = THREE.MathUtils.clamp(dxToConny * 0.5, -0.6, 0.6);
             }
 
-            if (C) C.update(A, { t: elapsed, dt, walking: gs.player.isWalking, speed: this._lasseSpeed, talking: gs.player.isTalking, faceYaw, lookDx: dxToConny });
+            if (C) C.update(A, { t: elapsed, dt, walking: gs.player.isWalking, speed: this._lasseSpeed, talking: gs.player.isTalking, text: lineText, listening: !!talkingId && !gs.player.isTalking, faceYaw, lookDx: dxToConny });
         }
 
         if (this.connyActor && gs) {
@@ -595,7 +629,7 @@ window.Renderer = {
             if (lasse && (Math.abs(dx) < 3.4 || gs.player.isTalking || gs.companion.isTalking)) {
                 faceYaw = THREE.MathUtils.clamp(dx * 0.45, -0.6, 0.6);
             }
-            if (C) C.update(A, { t: elapsed, dt, walking: false, speed: 0, talking: gs.companion.isTalking, faceYaw, lookDx: dx });
+            if (C) C.update(A, { t: elapsed, dt, walking: false, speed: 0, talking: gs.companion.isTalking, text: lineText, listening: !!talkingId && !gs.companion.isTalking, faceYaw, lookDx: dx });
         }
 
         // Övriga figurer (Tant Karin, överkonstapeln ...) lever också: andas, blinkar, tittar
@@ -608,7 +642,7 @@ window.Renderer = {
                 const talking = talkingId === A.id;
                 // Den som sitter bortvänd (t.ex. i cockpit) ska inte snurra runt när den pratar
                 const faceYaw = (talking && Math.abs(A.anim.baseYaw) < 1.0 && !A.pose) ? THREE.MathUtils.clamp(dx * 0.3, -0.6, 0.6) : A.anim.baseYaw;
-                C.update(A, { t: elapsed, dt, walking: false, speed: 0, talking, faceYaw, lookDx: dx });
+                C.update(A, { t: elapsed, dt, walking: false, speed: 0, talking, text: lineText, listening: !!talkingId && !talking, faceYaw, lookDx: dx });
             });
         }
 

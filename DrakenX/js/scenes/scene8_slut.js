@@ -30,7 +30,9 @@
     /** Kör en rad "bilder" i följd: varje bild har en kamerainställning (index) och repliker. */
     function beats(sc, c, list, done) {
         let i = 0;
+        const epoch = window.Engine.epoch;
         const next = () => {
+            if (epoch !== window.Engine.epoch) return;
             if (i >= list.length) { if (done) done(); return; }
             const b = list[i++]; sc.beat = b.shot; sc.beatT = sc.t;
             if (b.fx) b.fx();
@@ -92,7 +94,7 @@
         onEnter(c) {
             const sc = this;
             beats(sc, c, [
-                { shot: 0, lines: [['berattare', 'Hemma i Sverige hade Lasses östgötska gått ut i radio, direkt från Katanga. Legosoldaterna skulle gripas av svensk polis. Frågan var bara: av vilka?'],
+                { shot: 0, lines: [['berattare', 'Hemma i Sverige hade Lasses östgötska gått ut i radio, direkt från Katanga. I vår skröna kom FN och den svenska regeringen överens om att fyra misstänkta skulle föras till Sverige för rättslig prövning. Frågan var bara: vem skulle hämta dem?'],
                                    ['berattare', 'Rikspolisen löste saken med ett nationellt lotteri till förmån för pensionsfonden. Konstaplar pantsatte sina klockor och köpte lotter för miljoner.']] },
                 { shot: 1, lines: [['bilhandlare', 'Tredje skiftet i natt, mina herrar! En Jaguar E-Type åt konstapeln, en Porsche åt överkonstapeln. Och nej, sirenen ingår inte, den får ni montera själva!'],
                                    ['berattare', 'Hur ett lotteri till förmån för pensionsfonden kunde sluta med att bilhandlarna på Strandvägen gick treskift har ingen kunnat förklara. Allra minst Riksrevisionen.']] },
@@ -214,9 +216,9 @@
                 if (c.flag('gransDone')) { c.say('legosoldat', 'De sitter bra, monsieur. Bättre än våra egna. Får man behålla dem efteråt?'); return true; }
                 if (item === 'bridgeblandning') { c.say(who, 'Det är Grym som sköter förplägnaden. Jag ger påsen till honom, så får han dela rättvist.'); return true; }
                 if (open && act) {
-                    c.set('gransDone'); c.sfx('handcuffs'); setTimeout(() => c.sfx('handcuffs'), 500);
-                    c.seq([[who, 'Mina herrar. I Konungens namn, och i rikspolischefens, och i pensionsfondens: händerna, tack.'], ['berattare', 'Klick. Klick. Klick. Klick. Fyra par Yale-handbojor, och inte ett ont ord.'], ['legosoldat', 'Vi lade ner vapnen i rabatterna, monsieur. Sedan gick vi hit. Vi trodde att ni skulle vara fler. Och svalare.'], ['polis', 'Dä ä klart, Johansson. Kan vi åka hem nu? Ja har en raggare å ta itu mä.'],
-                           ['berattare', 'Så slutade slaget om Katanga: utan ett skott, med en fällkniv, en påse smält godis och två sextonåringar som redan var på väg hem.']], () => c.go('scene8_epilog'));
+                    c.set('gransDone'); c.sfx('handcuffs'); window.Engine.after(500, () => c.sfx('handcuffs'));
+                    c.seq([[who, 'Mina herrar. I Konungens namn, och i rikspolischefens, och i pensionsfondens: händerna, tack.'], ['berattare', 'Klick. Klick. Klick. Klick. Fyra par Yale-handbojor, och inte ett ont ord.'], ['legosoldat', 'Vi lade ner vapnen i rabatterna, monsieur. Sedan gick vi hit. Vi trodde att ni skulle vara fler. Och svalare.'], ['polis', 'Dä ä klart, Johansson. Nu får rätten avgöra saken hemma i Sverige. Å ja har en raggare å ta itu mä.'],
+                           ['berattare', 'Så slutade pojkarnas äventyr i Katanga: med en fällkniv, en påse smält godis och fyra misstänkta som fördes till Sverige. Om de var skyldiga skulle avgöras i rätten, inte i ett jaktplan.']], () => c.go('scene8_epilog'));
                     return true;
                 }
                 if (!act) { c.say(who, 'Fyra legosoldater med blickar som en gång var kalla som pansarstål. Nu är de mest varma. De sitter i skuggan och väntar på att bli gripna.'); return true; }
@@ -318,6 +320,14 @@
         onEnter(c) {
             const sc = this, fx = this.fx, gs = c.gs;
             const heart = gs.getFlag('gaveClayHeart'), shard = gs.getFlag('prinsessanHarSkarvan');
+            // Connys orderblock (maskinservice.js): det han skrev upp under resan kommer med posten.
+            const M = window.Maskinservice, utrikes = [];
+            if (M && M.har(gs, 'tito')) utrikes.push('en filmprojektor från Belgrad, förtullad som statsangelägenhet');
+            if (M && M.har(gs, 'kejsaren')) utrikes.push('en dammsugare med kejserligt sigill från Addis Abeba');
+            const fraga = ' samma fråga som alltid: ”Vad gjorde ni precis när den stannade?”';
+            const paket = utrikes.length
+                ? 'Hemma i källaren fick Karins Maskinservice den vintern kunder som posten i Linköping inte riktigt visste hur den skulle hantera: ' + utrikes.join(' och ') + ', och så en dammsugare från Harpsund. På varenda lapp skrev Karin' + fraga
+                : 'Hemma i källaren fick Karins Maskinservice den vintern sin förnämsta kund dittills: en dammsugare från Harpsund. På lappen skrev Karin' + fraga;
             beats(sc, c, [
                 { shot: 0, lines: [['berattare', 'Tre dygn efter starten tog Draken X mark i Linköping igen, med tom tank, sotig nos och en lejonamulett i baksits. Vid hangarporten stod en ensam man med en termos.']] },
                 { shot: 1, fx() { fx.lasse.group.visible = fx.conny.group.visible = true; }, lines: [
@@ -325,17 +335,23 @@
                     ['conny', 'Farsan... vi kan förklara alltihop.'],
                     ['pappa', 'Vad är det ni ska förklara? Att nyckeln låg framme på hallbordet? Det gjorde den. Att väckarklockan stod på kvart över fyra? Det gjorde den också. Jag ställde den själv.'],
                     ['lasse', 'Farbror... visste?'],
-                    ['pappa', 'Jag bygger flygplan, pojkar. Ingen frågar mig vad de ska användas till. I måndags kväll frågade jag mig själv. Sedan tog jag två Treo och lade nyckeln där ni brukar leta efter kakor.'],
-                    ['pappa', 'Messmöret på kläppen hade jag inte räknat med. Det var snyggt gjort.']] },
+                    ['pappa', 'Jag bygger flygplan, pojkar. Ingen frågar mig vad de ska användas till. I måndags frågade jag mig själv.'],
+                    ['pappa', 'Jag gick hem. Din mamma satt hos mig en stund, Conny. Sen lade jag nyckeln där ni brukar leta efter kakor.'],
+                    ['pappa', 'Messmöret på kläppen hade jag inte räknat med. Det var snyggt gjort.']]
+                    .concat(gs.getFlag('visitkortRagnarok') ? [['pappa', 'Visitkortet på doktor Ragnaröks ritbord, däremot. Det får du förklara för din mor.'], ['conny', 'Dä va reklam, farsan.']] : []) },
                 { shot: 2, lines: [
                     ['berattare', 'Samma kväll ringde Kennedy till Harpsund igen. Erlander, som äntligen hade fått äppelskålen flyttad från telefonsladden, tog en stadig sup akvavit innan han lyfte luren.'],
                     ['erlander', 'Herr president. Säg mig en sak, från en far till en annan. Vad hade ni gjort om er egen son hade snott en hemlig prototyp och flugit jorden runt med den?'],
                     ['kennedy', 'Tre års kadettskola utan permission!'],
-                    ['erlander', 'Tack. Det var ett utmärkt förslag. Vi har ingen kadettskola som tar sextonåringar. Men vi har en flygflottilj i Östergötland, och där har det börjat snöa.']] },
+                    ['erlander', 'Tack. Det var ett utmärkt förslag. Vi har ingen kadettskola som tar sextonåringar. Men vi har en flygflottilj i Östergötland, och där har det börjat snöa.'],
+                    ['berattare', 'Under telegrammen på skrivbordet låg ett brev från Linköping, skrivet med blyerts på ett blad ur ett orderblock.'],
+                    ['erlander', '”Bäste herr statsminister. Förlåt för flygplanet. Om det är någon maskin på Harpsund som brummar eller luktar bränt, så lagar min mor den. Karins Maskinservice, Linköping. Högaktningsfullt, Conny.”'],
+                    ['erlander', 'Aina! Dammsugaren som tappar sugen i trappan. Vi skickar den till Linköping. Det är första gången den här historien ger mig en lösning i stället för ett problem.']] },
                 { shot: 3, lines: [
                     ['berattare', 'Hela den vintern skötte två civilanställda den tyngsta snöskottningen på F 3 Malmslätt. Ingen av dem klagade. Den ene hade flugit Cobra över Katanga. Den andre brevväxlade med ett kejsarhus.'],
                     ['conny', 'Lasse. När dä blir vår ska ja till Köpenhamn. Ja har lovat en kung.'],
-                    ['lasse', 'Trehundra rutor, Conny.'], ['conny', 'På en eftermidda. Ja har ju sagt dä.']] },
+                    ['lasse', 'Trehundra rutor, Conny.'], ['conny', 'På en eftermidda. Ja har ju sagt dä.'],
+                    ['berattare', paket]] },
                 { shot: 4, fx() { fx.shardOn = true; }, lines: [
                     ['berattare', 'På våren tog Conny färjan över sundet med en hink fönsterkitt från en morbror i Finspång. Det tog inte en eftermiddag. Det tog fyra veckor.'],
                     ['prinsessen', shard ? 'Den sista rutan får ni inte röra. Där sitter den här. Jag sparade den, den morgonen. Jag signalerade med den.' : 'Den sista rutan får ni inte laga. Genom den såg jag ett flygplan en morgon i september.'],
@@ -346,7 +362,7 @@
                     ['berattare', heart ? 'I ett palats i Addis Abeba stod under alla dessa år ett skevt lerhjärta från en lekskola i Linköping, på en hylla mellan gåvor från tre kungar.' : 'Vad som stod i breven vet ingen. Men han svarade på vartenda ett, med sin starka trea i engelska.']] },
                 { shot: 6, hold: 1600, lines: [
                     ['berattare', 'Och Skogaholmslimpan med fjällbrynt messmör? Den rörde Conny aldrig mer i hela sitt liv.'],
-                    ['berattare', 'Skrönan är påhittad från början till slut. Men den trettionde september 1961 lämnade fem svenska J 29 Tunnan verkligen Sverige för FN-tjänst i Kongo. Och samma höst fick Dag Hammarskjöld Nobels fredspris.']] }
+                    ['berattare', 'Lasses och Connys äventyr är påhittat, liksom gripandet och den svenska rättsprocessen. I verkligheten är orsaken till katastrofen vid Ndola fortfarande inte fastställd. Men den trettionde september 1961 lämnade fem svenska J 29 Tunnan verkligen Sverige för FN-tjänst i Kongo. Och samma höst tilldelades Dag Hammarskjöld Nobels fredspris.']] }
             ], () => { c.set('spelKlart'); if (window.UI && window.UI.showTitleCard) window.UI.showTitleCard('SLUT', 'Draken X: Tors Vrede'); });
             return true;
         },

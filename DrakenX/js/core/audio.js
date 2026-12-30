@@ -36,9 +36,12 @@ window.AudioEngine = {
     },
 
     _ensureContext() {
-        if (!this.isInitialized) this.init();
+        if (!window.GameState?.settings.sfxEnabled) return false;
+        if (!this.isInitialized) {
+            try { this.init(); } catch (_) { window.GameState.settings.sfxEnabled = false; return false; }
+        }
         if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume();
+            this.ctx.resume()?.catch?.(() => {});
         }
         return this.ctx && window.GameState && window.GameState.settings.sfxEnabled;
     },
@@ -64,6 +67,13 @@ window.AudioEngine = {
 
             case 'footstep_wood':
                 this._playFilteredNoise(160, 'lowpass', 0.05, 0.28);
+                break;
+
+            case 'front_door':
+                // Ytterdörrens dova slag genom taket och låset som faller i.
+                this._playFilteredNoise(195, 'lowpass', 0.19, 0.46);
+                this._playTone(98, 53, 0.18, 'sine', 0.23);
+                this._playFilteredNoise(1150, 'bandpass', 0.045, 0.16, 0.075);
                 break;
 
             case 'footstep_concrete':

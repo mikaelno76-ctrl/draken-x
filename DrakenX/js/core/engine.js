@@ -17,23 +17,66 @@ window.Engine = {
         window.Scenes[sceneId] = sceneDefinition;
     },
 
+    epoch: 0,
+    sceneTimers: new Set(),
+    after(ms, callback) {
+        const epoch = this.epoch;
+        const id = setTimeout(() => {
+            this.sceneTimers.delete(id);
+            if (epoch === this.epoch) callback();
+        }, ms);
+        this.sceneTimers.add(id);
+    },
+    devMode: false,
+    started: false,
+    log: [],
+    dirty: false,
     init() {
-        if (window.VoiceEngine) window.VoiceEngine.init();
-        if (window.Renderer) window.Renderer.init();
-        if (window.UI) window.UI.init();
-
+        this.devMode = new URLSearchParams(location.search).get('dev') === '1';
+        this.karinPreview = this.devMode && new URLSearchParams(location.search).get('prov') === 'karin';
+        this.initialFlags = { ...GameState.flags };
         this._bindEvents();
-        this.loadScene(window.GameState.currentScene || 'scene0_intro', true);
+        window.Cabin.init();
+    },
 
-        this.isRunning = true;
-        requestAnimationFrame((ts) => this._gameLoop(ts));
+    start(restore) {
+        if (this.started) return;
+        const gs = window.GameState;
+        this.started = true;
+        try {
+            try { window.VoiceEngine.init(); } catch (_) {
+                window.VoiceEngine.synth = null;
+                gs.settings.voiceEnabled = false;
+            }
+            window.Renderer.init();
+            window.UI.init();
+            try {
+                window.AudioEngine.init();
+                window.AudioEngine.toggleMute(gs.settings.sfxEnabled);
+            } catch (_) { gs.settings.sfxEnabled = false; }
+            if (!restore || !this.continueGame()) {
+                this.loadScene(this.karinPreview ? 'villa_verkstad' : 'scene0_intro');
+            }
+            window.Cabin.openGame();
+            this.isRunning = true;
+            requestAnimationFrame((ts) => this._gameLoop(ts));
+        } catch (error) {
+            this.isRunning = false;
+            console.error('Kunde inte starta Draken X', error);
+            window.Cabin.error();
+        }
     },
 
     loadScene(sceneId, isInitialBoot = false) {
         const gs = window.GameState;
-        if (!gs) return;
-
+        if (!gs || !window.Scenes[sceneId]) return;
+        this.epoch++;
+        this.dirty = false;
+        clearTimeout(this.saveTimer);
+        for (const id of this.sceneTimers) clearTimeout(id);
+        this.sceneTimers.clear();
         if (window.VoiceEngine) window.VoiceEngine.stop();
+        this.activeSceneObj?.onExit?.();
         if (window.Flyg) window.Flyg.reset();
         gs.interaction.inDialogue = false;
         gs.interaction.activeDialogueTree = null;
@@ -51,7 +94,7 @@ window.Engine = {
             selectEl.value = sceneId;
         }
 
-        const sceneDef = window.Scenes[sceneId];
+        const sceneDef = (window.Renderer?.radio && window.RadioFlights?.[sceneId]) || window.Scenes[sceneId];
         if (!sceneDef) {
             this._buildPlaceholderScene(sceneId);
             return;
@@ -64,7 +107,7 @@ window.Engine = {
         if (typeof sceneDef.init === 'function') {
             sceneDef.init();
         }
-        if (window.Renderer && window.Renderer.finalizeScene) window.Renderer.finalizeScene(sceneId);
+        if (window.Renderer?.finalizeScene && !Renderer.radio && !sceneDef.cinematic && !sceneDef.drawPlate) window.Renderer.finalizeScene(sceneId);
 
         // Kapitelkort när ett nytt kapitel börjar + automatisk sparning
         if (window.Chapters) {
@@ -76,12 +119,13 @@ window.Engine = {
         }
         if (!isInitialBoot && sceneId !== 'scene0_intro') this.saveGame();
 
-        if (!isInitialBoot && window.AudioEngine) {
-            window.AudioEngine.startAmbience(sceneId);
+        if (!isInitialBoot) {
+            if (window.AudioEngine) window.AudioEngine.startAmbience(sceneId);
             if (typeof sceneDef.onEnter === 'function') {
                 sceneDef.onEnter();
             }
         }
+        window.Cabin?.sceneChanged?.();
     },
 
     _gameLoop(timestamp) {
@@ -96,8 +140,17 @@ window.Engine = {
             this.activeSceneObj.update(dt, timestamp);
         }
 
-        if (window.Renderer) window.Renderer.renderFrame();
-        if (window.UI) window.UI.render();
+        if (!this.activeSceneObj?.cinematic) {
+            const painted = this.activeSceneObj?.drawPlate;
+            if (window.Renderer && !painted) window.Renderer.renderFrame();
+            if (window.UI && (!window.Renderer.radio || painted)) window.UI.render();
+            window.Cabin?.sync?.();
+        }
+        if (window.MJ?.P && GameState.currentScene.startsWith('villa_tagbana') &&
+            (timestamp - (this._trainSave || 0)) > 2500 && (MJ.power || MJ.ttAngle !== MJ.ttTarget)) {
+            this._trainSave = timestamp;
+            this.requestSave();
+        }
 
         requestAnimationFrame((ts) => this._gameLoop(ts));
     },
@@ -120,7 +173,8 @@ window.Engine = {
         const dy = gs.player.targetY - gs.player.y;
         const dist = Math.hypot(dx, dy);
 
-        if (dist <= gs.player.speed) {
+        const moveStep = gs.player.speed * (Renderer.radio ? 4 : 1) * Math.max(0, dt) * 60;
+        if (dist <= moveStep || dist < 0.001) {
             gs.player.x = gs.player.targetX;
             gs.player.y = gs.player.targetY;
             gs.player.isWalking = false;
@@ -131,7 +185,6 @@ window.Engine = {
                 cb();
             }
         } else {
-            const moveStep = gs.player.speed * (dt * 60);
             gs.player.x += (dx / dist) * moveStep;
             gs.player.y += (dy / dist) * moveStep;
             gs.player.direction = dx < 0 ? 'left' : 'right';
@@ -166,6 +219,9 @@ window.Engine = {
     },
 
     _handleSceneObjectInteraction(hotspot) {
+        if (window.VoiceEngine?.blocking || GameState.interaction.inDialogue) return;
+        // I tågbanan kan även en växel utan berättelseflagga ändras.
+        if (GameState.currentScene.startsWith('villa_tagbana')) this.requestSave();
         const gs = window.GameState;
         const verb = gs.interaction.currentVerb;
         const selectedItem = gs.interaction.selectedItem;
@@ -184,6 +240,8 @@ window.Engine = {
         const lookAt = hotspot.lookAt || (walkX < gs.player.x ? 'left' : 'right');
 
         this.walkToAndExecute(walkX, walkY, lookAt, () => {
+            if (window.VoiceEngine?.blocking || gs.interaction.inDialogue) return;
+            if (gs.currentScene.startsWith('villa_tagbana')) this.requestSave();
             const usingItemOnConny = verb === 'ANVÄND' && selectedItem && hotspot.id === 'conny_npc';
             // Scener som själva vill hantera föremål på Conny anmäler det med handlesItemsOnConny
             if (usingItemOnConny && !(this.activeSceneObj && this.activeSceneObj.handlesItemsOnConny)) {
@@ -226,7 +284,7 @@ window.Engine = {
         } else if (itemId === 'lerhjarta_dagis') {
             window.VoiceEngine.speak(
                 'conny',
-                'Haha! Försök inte ge ditt gamla dagis-lerhjärta till mej, Lasse! Spara dä till Britt-Marie eller nån utländsk prinsessa på resan!'
+                'Behåll dä du, Lasse. Morsan har ju sparat på dä där i elva år. Då kan väl du ha dä i fickan ett tag.'
             );
         } else if (itemId === 'messing_nyckel') {
             window.VoiceEngine.speak('conny', 'Håll i nyckeln till Tors Vrede tills vi är redo att dra till bergsrummet, Lasse!');
@@ -278,42 +336,93 @@ window.Engine = {
     // ------------------------------------------------------------------
     // SPARA / FORTSÄTT (lagras i webbläsaren)
     // ------------------------------------------------------------------
-    SAVE_KEY: 'drakenx_spar_v1',
+    get SAVE_KEY() {
+        if (this.karinPreview) return 'drakenx_karin_prov';
+        return this.devMode ? 'drakenx_test_v2' : 'drakenx_spar_v2';
+    },
+
+    rememberLine(who, text, clipId) {
+        const last = this.log[this.log.length - 1];
+        if (!last || last.who !== who || last.text !== text) {
+            this.log.push({ who, text, clipId });
+            if (this.log.length > 32) this.log.shift();
+        }
+    },
+
+    // Skriv hela handlingen i ett steg. Ett avbrutet samtal med en följdhändelse
+    // återupptas från föregående säkra punkt, aldrig halvvägs genom händelsen.
+    requestSave() {
+        if (!this.started || GameState.currentScene === 'scene0_intro') return;
+        if (!this.dirty) window.Cabin?.saveStatus?.(null);
+        this.dirty = true;
+        clearTimeout(this.saveTimer);
+        this.saveTimer = setTimeout(() => this.flushSave(), 80);
+    },
+
+    flushSave() {
+        if (!this.dirty || window.VoiceEngine?.blocking || this.activeSceneObj?._pendingDone) return false;
+        return this.saveGame();
+    },
 
     saveGame() {
+        const gs = window.GameState;
+        if (gs.currentScene === 'scene0_intro' || window.VoiceEngine?.blocking) return false;
         try {
-            const gs = window.GameState;
             const data = {
-                scene: gs.currentScene,
-                inventory: (gs._mainInventory || gs.inventory).slice(),
-                alt: gs.altInventories || {},
-                flags: gs.flags,
-                when: Date.now()
+                version: 2, scene: gs.currentScene, inventory: gs._mainInventory || gs.inventory,
+                alt: gs.altInventories || {}, flags: gs.flags, when: Date.now(),
+                train: window.MJ?.snapshot?.(), log: this.log
             };
             window.localStorage.setItem(this.SAVE_KEY, JSON.stringify(data));
+            this.dirty = false;
+            window.Cabin?.saveStatus?.(true);
             return true;
-        } catch (e) { return false; }
+        } catch (_) { window.Cabin?.saveStatus?.(false); return false; }
     },
 
     readSave() {
-        try {
-            const raw = window.localStorage.getItem(this.SAVE_KEY);
-            if (!raw) return null;
-            const data = JSON.parse(raw);
-            if (!data || !data.scene || !window.Scenes[data.scene]) return null;
-            return data;
-        } catch (e) { return null; }
+        const keys = this.devMode ? [this.SAVE_KEY] : [this.SAVE_KEY, 'drakenx_spar_v1'];
+        for (const key of keys) {
+            try {
+                const data = JSON.parse(window.localStorage.getItem(key) || 'null');
+                if (data && Object.hasOwn(window.Scenes, data.scene) && Array.isArray(data.inventory)
+                    && data.flags && typeof data.flags === 'object' && !Array.isArray(data.flags)) return data;
+            } catch (_) { /* Prova den äldre sparningen om senaste filen är skadad. */ }
+        }
+        return null;
     },
 
     continueGame() {
         const data = this.readSave();
         if (!data) return false;
         const gs = window.GameState;
-        gs.inventory = (data.inventory || []).filter(id => gs.itemCatalog[id]);
-        gs.altInventories = data.alt || {};
+        const clean = bag => [...new Set((Array.isArray(bag) ? bag : []).filter(id => Object.hasOwn(gs.itemCatalog, id)))];
+        gs.inventory = clean(data.inventory);
+        gs.altInventories = Object.create(null);
+        for (const [name, bag] of Object.entries(data.alt || {})) gs.altInventories[name] = clean(bag);
         gs._mainInventory = null;
-        Object.assign(gs.flags, data.flags || {});
-        this.loadScene(data.scene);
+        gs.flags = { ...this.initialFlags, ...data.flags };
+        // Förr markerades skolväskan som öppnad när man hittade atlasen i korgen.
+        gs.flags.openedSchoolBag = gs.inventory.includes('betyg_engelska');
+        if (gs.flags.visited_villa_bad_uppe) gs.flags.needsBathroom = false;
+        this.log = Array.isArray(data.log) ? data.log.filter(l => typeof l?.text === 'string' && typeof l.who === 'string').slice(-32) : [];
+        window.MJ?.restore?.(data.train, gs);
+        // Äldre sparningar kan ha förbrukat ett föremål före ett avbrutet scenbyte.
+        const recover = {
+            scene5_brysselkvall: ['ambKvallDone', 'scene4_bryssel'],
+            scene5_ambassad: ['ambDone', 'scene5_flyg_bryssel'],
+            scene5_amalienborg: ['amalDone', 'scene5_kampmann'],
+            scene4_glapp: ['pumpSafe', 'scene5_ambassad'],
+            scene4_katanga: ['katangaSolved', 'scene8_lotteri'],
+            scene2_gate: ['fenceUnlocked', 'scene3_hangar'],
+            scene4_belgrad: ['belgradFueled', 'scene4_medelhavet'],
+            scene4_medelhavet: ['medelhavetSolved', 'scene4_addis'],
+            scene5_harpsund_inne: ['harpInDone', 'scene4_nordsjon'],
+            scene5_ovala: ['ovalDone', 'scene4_fantomer'],
+            scene4_addis: ['addisLeft', 'scene4_flyg_katanga'],
+            scene4_gransen: ['gransDone', 'scene8_epilog']
+        }[data.scene];
+        this.loadScene(recover && gs.getFlag(recover[0]) ? recover[1] : data.scene);
         return true;
     },
 
@@ -373,9 +482,10 @@ window.Engine = {
         };
 
         if (uiCanvas) {
-            uiCanvas.addEventListener('mousemove', (e) => {
+            uiCanvas.addEventListener('pointermove', (e) => {
                 if (window.Flyg && window.Flyg.hud) return;       // i luften sköter flygmotorn spakarna
                 const { x, y } = getCanvasCoords(e);
+                if (window.Cabin?.compact) return;
                 if (window.UI && window.UI.handleMouseMove(x, y)) return;
 
                 if (window.Renderer) {
@@ -385,13 +495,14 @@ window.Engine = {
                 }
             });
 
-            uiCanvas.addEventListener('mousedown', (e) => {
-                if (e.button !== 0) return;
+            uiCanvas.addEventListener('pointerdown', (e) => {
+                if (e.button !== 0 || e.isPrimary === false || !this.started) return;
                 if (window.Flyg && window.Flyg.hud) return;
                 const { x, y } = getCanvasCoords(e);
 
+                if (window.Cabin?.compact && y >= 760) return;
                 if (window.UI && window.UI.handleMouseClick(x, y)) return;
-                if (gs.interaction.inDialogue) return;
+                if (gs.interaction.inDialogue || window.VoiceEngine?.blocking) return;
 
                 const clickedHotspot = window.Renderer ? window.Renderer.getHoveredObject(x, y) : null;
                 if (clickedHotspot) {
@@ -403,73 +514,13 @@ window.Engine = {
             });
         }
 
-        const contBtn = document.getElementById('btn-continue-game');
-        if (contBtn) {
-            const save = this.readSave();
-            if (save) {
-                contBtn.style.display = '';
-                contBtn.addEventListener('click', () => {
-                    const overlay = document.getElementById('boot-overlay');
-                    if (overlay) overlay.classList.add('hidden');
-                    if (window.AudioEngine) { window.AudioEngine.init(); window.AudioEngine.playSFX('pickup'); }
-                    this.continueGame();
-                });
-            }
-        }
-
-        const launchBtn = document.getElementById('btn-launch-game');
-        if (launchBtn) {
-            launchBtn.addEventListener('click', () => {
-                const overlay = document.getElementById('boot-overlay');
-                if (overlay) overlay.classList.add('hidden');
-
-                if (window.AudioEngine) {
-                    window.AudioEngine.init();
-                    window.AudioEngine.playSFX('pickup');
-                    window.AudioEngine.startAmbience(gs.currentScene);
-                }
-
-                if (this.activeSceneObj && typeof this.activeSceneObj.onEnter === 'function') {
-                    this.activeSceneObj.onEnter();
-                }
-            });
-        }
-
-        const btnVoice = document.getElementById('btn-toggle-voice');
-        if (btnVoice) {
-            btnVoice.addEventListener('click', () => {
-                gs.settings.voiceEnabled = !gs.settings.voiceEnabled;
-                btnVoice.textContent = gs.settings.voiceEnabled ? '🔊 TAL: PÅ' : '🔇 TAL: AV (BLIPS)';
-                if (!gs.settings.voiceEnabled && window.VoiceEngine) window.VoiceEngine.stop();
-            });
-        }
-
-        const btnSfx = document.getElementById('btn-toggle-sfx');
-        if (btnSfx) {
-            btnSfx.addEventListener('click', () => {
-                gs.settings.sfxEnabled = !gs.settings.sfxEnabled;
-                btnSfx.textContent = gs.settings.sfxEnabled ? '🎵 LJUD: PÅ' : '🔇 LJUD: AV';
-                if (window.AudioEngine) window.AudioEngine.toggleMute(gs.settings.sfxEnabled);
-            });
-        }
-
-        const btnFx = document.getElementById('btn-toggle-fx') || document.getElementById('btn-Toggle-crt');
-        if (btnFx) {
-            btnFx.addEventListener('click', () => {
-                const cinemaEl = document.getElementById('cinema-overlay') || document.getElementById('crt-overlay');
-                if (cinemaEl) {
-                    const isActive = cinemaEl.classList.toggle('cinema-active');
-                    btnFx.textContent = isActive ? '🎬 FILM-FILTER: PÅ' : '🎬 FILM-FILTER: AV';
-                }
-            });
-        }
-
-        const sceneSelect = document.getElementById('dev-scene-select');
-        if (sceneSelect) {
-            sceneSelect.addEventListener('change', (e) => {
-                this.loadScene(e.target.value);
-            });
-        }
+        const leave = () => {
+            if (!this.started) return;
+            if (gs.currentScene.startsWith('villa_tagbana')) this.dirty = true;
+            this.flushSave();
+        };
+        window.addEventListener('pagehide', leave);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
     },
 
     _buildPlaceholderScene(sceneId) {

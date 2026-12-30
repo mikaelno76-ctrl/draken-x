@@ -37,6 +37,7 @@ window.Engine.registerScene('scene1_boyroom', {
         this._buildBedAndWallShelves(R, gs);
         this._buildHangingLuteAndPosters(R);
         this._buildFloorRecordPlayerAndSleeves(R);
+        if (window.Villa1961) window.Villa1961.furnish(R, 'scene1_boyroom');
 
         R.spawnMainActors(true);
     },
@@ -58,6 +59,10 @@ window.Engine.registerScene('scene1_boyroom', {
                 }
             ]);
         }
+    },
+
+    onExit() {
+        Homecoming.close();
     },
 
     update(dt, timestamp) {
@@ -343,7 +348,7 @@ window.Engine.registerScene('scene1_boyroom', {
 
         R.registerInteractive(blackBag, {
             id: 'svart_sängväska',
-            name: 'Svart skolväska på sängen (Med pilsner & betyg)',
+            name: 'Svart skolväska på sängen',
             walkX: 675,
             walkY: 585,
             lookAt: 'front'
@@ -503,6 +508,8 @@ window.Engine.registerScene('scene1_boyroom', {
         const V = window.VoiceEngine;
         const A = window.AudioEngine;
 
+        if (window.Villa1961 && window.Villa1961.handle(hotspotId, verb)) return true;
+
         switch (hotspotId) {
             case 'conny_npc':
                 if (verb === 'PRATA MED') {
@@ -513,15 +520,24 @@ window.Engine.registerScene('scene1_boyroom', {
 
             case 'svart_sängväska':
                 if (verb === 'TITTA PÅ') {
-                    V.speak('lasse', 'Min svarta skolväska på sängöverkastet. Där inne gömmer sig tre ljumna pilsner och mitt vårterminsbetyg.');
+                    V.speak('lasse', !gs.getFlag('openedSchoolBag')
+                        ? 'Min svarta skolväska på sängöverkastet. Där inne gömmer sig två ljumna pilsner, en tomflaska och mitt vårterminsbetyg.'
+                        : gs.getFlag('drankNerveBeer') ? 'Väskan gapar tom. Nu luktar det bryggeri i hela rummet.'
+                        : 'Betyget och tomflaskan har jag tagit. Två ljumna pilsner kvar.');
                     return true;
                 }
                 if (verb === 'ÖPPNA' || verb === 'PLOCKA UPP' || verb === 'ANVÄND') {
+                    const drink = gs.getFlag('listenedToRadio') && !gs.getFlag('drankNerveBeer');
+                    if (!gs.getFlag('openedSchoolBag')) {
+                        gs.addItem('betyg_engelska');
+                        gs.addItem('pilsner_tom');
+                        gs.setFlag('openedSchoolBag', true);
+                    } else if (!drink) {
+                        V.speak('lasse', 'Betyget och tomflaskan har jag redan tagit.');
+                        return true;
+                    }
                     if (A) A.playSFX('bottles_clink');
-                    gs.addItem('betyg_engelska');
-                    gs.addItem('pilsner_tom');
-
-                    if (gs.getFlag('listenedToRadio') && !gs.getFlag('drankNerveBeer')) {
+                    if (drink) {
                         gs.setFlag('drankNerveBeer', true);
                         gs.setFlag('needsBathroom', true);
                         V.speakSequence([
@@ -541,10 +557,14 @@ window.Engine.registerScene('scene1_boyroom', {
                         return true;
                     }
 
+                    if (gs.hasItem('skolatlas_1954')) {
+                        V.speak('lasse', 'Betyget, tomflaskan och atlasen. Då har jag så det räcker för en hel geografilektion!');
+                        return true;
+                    }
                     V.speakSequence([
                         {
                             speaker: 'lasse',
-                            text: 'Jag plockar upp en pilsnerflaska och mitt vårterminsbetyg med en stark trea i engelska! Men 1954 års världsatlas ligger inte i väskan...'
+                            text: 'Jag plockar upp en tomflaska och mitt vårterminsbetyg med en stark trea i engelska! Men 1954 års världsatlas ligger inte i väskan...'
                         },
                         {
                             speaker: 'conny',
@@ -566,7 +586,6 @@ window.Engine.registerScene('scene1_boyroom', {
                         return true;
                     }
                     gs.addItem('skolatlas_1954');
-                    gs.setFlag('openedSchoolBag', true);
                     V.speak(
                         'lasse',
                         'Längst ner under Rekord-Magasinet låg den! Folkskolans Stora Världsatlas från 1954 med smörfläckar över halva Afrika!'
@@ -661,50 +680,42 @@ window.Engine.registerScene('scene1_boyroom', {
                 text: 'Vad tror du om fotbollen i höst då? Tar IFK Norrköping eller Åtvidaberg hem det?',
                 onSelect: () => {
                     window.Engine.endDialogue();
-                    gs.setFlag('talkedGirlsAndFootball', true);
-                    gs.setFlag('dadCameHome', true);
-
-                    setTimeout(() => {
-                        if (A) A.playSFX('footstep_wood');
-                    }, 1200);
-
+                    // Förbered stillbilderna medan pojkarna fortfarande pratar.
+                    Homecoming.preload();
                     V.speakSequence([
-                        {
-                            speaker: 'lasse',
-                            text: 'Vad tror du om fotbollen i höst då, Conny? Håller Pekings guldform eller kommer Åtvidaberg ikapp?'
-                        },
-                        {
-                            speaker: 'conny',
-                            text: 'Äh, så länge inte domarn är mutad så... VÄNTA LITE! Hörde du dä där?!'
-                        },
-                        {
-                            speaker: 'pappa',
-                            text: '(Nerifrån hallen:) Åh herregud... hela världen rämnar... allt hopp är ute... var la jag Treo-röret?!'
-                        },
-                        {
-                            speaker: 'conny',
-                            text: 'Dä va farsan som kom hem och smällde igen ytterdörren! Mitt på blanka eftermiddan?! Han brukar ju aldrig lämna SAAB:s ritkontor före sju! Kom Lasse, vi går ner i hallen å slår på AGA-radion för att höra vad som har hänt i världen!'
-                        }
-                    ]);
+                        { speaker: 'lasse', text: 'Vad tror du om fotbollen i höst då, Conny? Håller Pekings guldform eller kommer Åtvidaberg ikapp?' },
+                        { speaker: 'conny', text: 'Äh, så länge inte domarn är mutad så…' }
+                    ], () => {
+                        A?.playSFX('front_door');
+                        V.speakSequence([
+                            { speaker: 'conny', text: 'Vänta lite. Dä där va ju farsan. Så här dags?' }
+                        ], () => Homecoming.play(() => {
+                            // Samma säkra punkt för genomspelad och överhoppad film.
+                            gs.setFlag('talkedGirlsAndFootball');
+                            gs.setFlag('dadCameHome');
+                            V.speak('conny', 'Farsan brukar ju aldrig gå från SAAB före sju. Nu gick han ner i källarn. Kom, Lasse. Vi slår på AGA-radion i hallen.');
+                            Engine.flushSave();
+                        }));
+                    });
                 }
             });
         } else if (!gs.getFlag('listenedToRadio')) {
             opts.push({
-                text: 'Varför lät din farsa så förtvivlad när han kom hem?',
+                text: 'Varför kom din farsa hem så tidigt, tror du?',
                 onSelect: () => {
                     window.Engine.endDialogue();
-                    V.speak('conny', 'Ingen aning, han lät helt knäckt! Vi tar trappan ner till bottenplan och slår på AGA-radion på teakskänken!');
+                    V.speak('conny', 'Vet inte. Men dä måste ha hänt nåt. Vi går ner å sätter på AGA-radion på teakskänken.');
                 }
             });
         } else if (!gs.getFlag('drankNerveBeer')) {
             opts.push({
-                text: 'De har skjutit ner Dag Hammarskjöld i Ndola! Vad fan tar vi oss till, Conny?!',
+                text: 'Ja tror de har skjutit ner Dag Hammarskjöld i Ndola! Vad fan tar vi oss till, Conny?!',
                 onSelect: () => {
                     window.Engine.endDialogue();
                     V.speak('conny', 'Jag skakar i hela kroppen av ilska, Lasse! Öppna din svarta väska på sängen så tar vi varsin ljummen pilsner för att lugna nerverna å tänka ut en plan!');
                 }
             });
-        } else {
+        } else if (gs.getFlag('needsBathroom')) {
             opts.push({
                 text: 'Akta dig Conny, efter den där pilsnern måste jag akut in på muggen i övre hallen!',
                 onSelect: () => {

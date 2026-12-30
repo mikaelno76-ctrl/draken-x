@@ -28,71 +28,8 @@ window.Scene1Props = {
     },
 
     _buildSputnikTheDog(R) {
-        const dogGroup = new THREE.Group();
-        const furMat = new THREE.MeshStandardMaterial({
-            color: 0x5c361a,
-            map: R.proceduralTextures.fabric,
-            roughness: 0.85
-        });
-        const tanMat = new THREE.MeshStandardMaterial({ color: 0xa66b38, roughness: 0.75 });
-        const collarMat = new THREE.MeshStandardMaterial({ color: 0xb52222, roughness: 0.4 });
-        const brassMat = new THREE.MeshStandardMaterial({ color: 0xffcc33, metalness: 0.85, roughness: 0.2 });
-        const noseMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.2 });
-
-        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.78, 12), furMat);
-        body.rotation.z = Math.PI / 2;
-        body.position.set(0, 0.28, 0);
-        body.castShadow = true;
-        dogGroup.add(body);
-
-        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.06, 12), collarMat);
-        collar.rotation.z = Math.PI / 2;
-        collar.position.set(0.32, 0.29, 0);
-        const tag = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), brassMat);
-        tag.position.set(0.35, 0.14, 0);
-        dogGroup.add(collar, tag);
-
-        const headGroup = new THREE.Group();
-        headGroup.position.set(0.44, 0.42, 0);
-
-        const skull = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), furMat);
-        skull.castShadow = true;
-        const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.09, 0.24, 10), tanMat);
-        snout.rotation.z = -Math.PI / 2;
-        snout.position.set(0.16, -0.02, 0);
-        const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), noseMat);
-        noseTip.position.set(0.28, -0.01, 0);
-
-        [-0.07, 0.07].forEach(ez => {
-            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), noseMat);
-            eye.position.set(0.09, 0.05, ez);
-            headGroup.add(eye);
-        });
-
-        [-0.12, 0.12].forEach(ez => {
-            const ear = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, 0.04), furMat);
-            ear.position.set(-0.02, -0.04, ez);
-            ear.rotation.x = ez > 0 ? 0.18 : -0.18;
-            headGroup.add(ear);
-        });
-
-        headGroup.add(skull, snout, noseTip);
-        dogGroup.add(headGroup);
-
-        const legGeo = new THREE.CylinderGeometry(0.045, 0.038, 0.20, 8);
-        const legs = [];
-        [[0.26, 0.09], [0.26, -0.09], [-0.26, 0.09], [-0.26, -0.09]].forEach(([lx, lz]) => {
-            const leg = new THREE.Mesh(legGeo, tanMat);
-            leg.position.set(lx, 0.10, lz);
-            leg.castShadow = true;
-            dogGroup.add(leg);
-            legs.push(leg);
-        });
-
-        const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.04, 0.28, 8), furMat);
-        tail.position.set(-0.42, 0.38, 0);
-        tail.rotation.z = 0.65;
-        dogGroup.add(tail);
+        // Sputnik byggs i js/scenes/djur.js: lång rygg, korta ben, skägg och buskiga ögonbryn.
+        const a = window.Djur.dachshund(R), dogGroup = a.group;
 
         const hitbox = new THREE.Mesh(
             new THREE.BoxGeometry(1.1, 0.65, 0.55),
@@ -112,47 +49,19 @@ window.Scene1Props = {
             lookAt: 'front'
         });
 
-        this.dogActor = { group: dogGroup, headGroup, tail, legs, hitbox };
+        a.hitbox = hitbox;
+        this.dogActor = a;
+        this._dogPause = 0;
     },
 
     updateDog(dt, timestamp) {
         if (!this.dogActor) return;
-        const t = timestamp * 0.001;
-        const ds = this.dogState;
-
-        this.dogActor.tail.rotation.x = Math.sin(t * 18) * 0.45;
-
-        if (ds.pauseTimer > 0) {
-            ds.pauseTimer -= dt;
-            this.dogActor.headGroup.rotation.z = 0.25 + Math.sin(t * 14) * 0.12;
-            this.dogActor.legs.forEach(l => { l.rotation.z = 0; });
-            return;
-        }
-
-        this.dogActor.headGroup.rotation.z = Math.sin(t * 6) * 0.05;
-
-        const diff = ds.targetX - ds.x;
-        if (Math.abs(diff) < 0.08) {
-            ds.pauseTimer = 2.2 + Math.random() * 2.5;
-            ds.targetX = ds.x > 0 ? (-2.8 + Math.random() * 1.5) : (1.5 + Math.random() * 2.2);
-            ds.direction = ds.targetX > ds.x ? 1 : -1;
-        } else {
-            ds.direction = diff > 0 ? 1 : -1;
-            ds.x += ds.direction * ds.speed * dt;
-
-            const targetRotY = ds.direction > 0 ? 0 : Math.PI;
-            this.dogActor.group.rotation.y += (targetRotY - this.dogActor.group.rotation.y) * 0.15;
-
-            const legSwing = Math.sin(t * 20) * 0.55;
-            this.dogActor.legs[0].rotation.z = legSwing;
-            this.dogActor.legs[1].rotation.z = -legSwing;
-            this.dogActor.legs[2].rotation.z = -legSwing;
-            this.dogActor.legs[3].rotation.z = legSwing;
-        }
-
-        this.dogActor.group.position.x = ds.x;
-        const currentRoomX = Math.round((ds.x / 6.8) * 640 + 640);
-        this.dogActor.hitbox.userData.walkX = currentRoomX;
+        const t = timestamp * 0.001, ds = this.dogState, a = this.dogActor;
+        // någon har klappat honom (scenen satte pausen): då nosar han inte, han tittar upp och viftar
+        if (ds.pauseTimer > this._dogPause + 0.5) a.sniff = 0;
+        window.Djur.walkDachshund(a, ds, dt, t);
+        this._dogPause = ds.pauseTimer;
+        a.hitbox.userData.walkX = Math.round((ds.x / 6.8) * 640 + 640);
     },
 
     _buildRollakanRug(R) {

@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DRAKEN X: TORS VREDE (1961) — WebGL 2.5D/3D</title>
+    <title>DRAKEN X: TORS VREDE (1961)</title>
+    <meta name="theme-color" content="#092d35">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Oswald:wght@500;700&family=Special+Elite&display=swap" rel="stylesheet">
@@ -12,29 +13,159 @@
     <!-- Färghantering: måste ligga direkt efter three.js -->
     <script src="js/core/colorspace.js"></script>
 </head>
-<body>
-    <header id="top-bar">
-        <div class="bar-left">
-            <span class="badge-secret">STRÄNGT HEMLIGT // 1961</span>
-            <span class="game-title">DRAKEN X: TORS VREDE</span>
-            <span class="engine-tag">[WebGL 2.5D/3D Panoramamotor]</span>
+<body class="start">
+    <main id="cover">
+        <article class="jacket">
+            <div class="paper">
+                <div class="imprint">
+                    <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#125681"/><circle cx="16" cy="16" r="12" fill="#f3bf52"/><circle cx="16" cy="16" r="7" fill="#125681"/></svg>
+                    <span>Linköping &nbsp; / &nbsp; 1961</span>
+                </div>
+                <h1>Draken X <span>Tors vrede</span></h1>
+                <p class="blurb">Två sextonåringar. En skolatlas. Och en nyckel till Sveriges hemligaste flygplan.</p>
+                <div id="actions">
+                    <button id="btn-continue-game" class="primary" hidden>Fortsätt</button>
+                    <button id="btn-launch-game" class="primary">Starta äventyret <span aria-hidden="true">→</span></button>
+                </div>
+                <label class="mode">Spelsätt
+                    <select id="graphics">
+                        <option value="full">3D · Original</option>
+                        <option value="low">3D · Sparläge</option>
+                        <option value="radio">Radioäventyr</option>
+                    </select>
+                </label>
+                <p id="mode-info"></p>
+                <p id="boot-error" role="alert" hidden>Det gick inte att starta spelet. Kontrollera uppkopplingen och <a href="">ladda om sidan</a>.</p>
+                <noscript>Slå på JavaScript för att spela.</noscript>
+            </div>
+            <div class="picture">
+                <img src="assets/omslag.webp" alt="Draken över de östgötska sjöarna i kvällsljus" fetchpriority="high">
+                <div class="stripe">J 35X <span></span> 11 kapitel</div>
+            </div>
+        </article>
+    </main>
+    <!-- Filmisk prolog. Alla bildlägen, även radioäventyret, använder samma bilder. -->
+    <section id="prologue" aria-label="Prolog: Skuggorna över Katanga" hidden>
+        <header class="intro-header">
+            <div class="intro-wordmark">Draken X <span>· Tors vrede</span></div>
+            <div class="intro-tools">
+                <button id="prologue-voice" type="button" aria-pressed="true">Tal på</button>
+                <button id="prologue-audio" type="button" aria-pressed="true">Miljöljud på</button>
+                <button id="prologue-skip" type="button">Hoppa över</button>
+            </div>
+        </header>
+        <div class="intro-screen">
+            <div class="intro-art">
+                <img data-shot="0" src="assets/prolog/mine.webp" alt="" fetchpriority="high">
+                <img data-shot="1" src="assets/prolog/workers.webp" alt="" decoding="async">
+                <img data-shot="2" src="assets/prolog/night.webp" alt="" decoding="async">
+                <img data-shot="3" src="assets/prolog/dawn.webp" alt="" decoding="async">
+                <img data-shot="4" src="assets/prolog/radio.webp" alt="" decoding="async">
+            </div>
+            <div class="intro-story">
+                <div class="intro-meta">
+                    <div class="intro-location" id="prologue-place"></div>
+                    <div class="intro-progress" id="prologue-progress" role="img" aria-label="Bild 1 av 5"><span></span><span></span><span></span><span></span><span></span></div>
+                </div>
+                <p id="prologue-caption" aria-live="polite"></p>
+                <footer class="intro-footer">
+                    <span>Historisk bakgrund · Bilderna är dramatiseringar</span>
+                    <button id="prologue-next" type="button">Nästa →</button>
+                </footer>
+            </div>
         </div>
-        <div class="bar-right">
-            <button id="btn-toggle-voice" class="retro-btn">🔊 TAL: PÅ</button>
-            <button id="btn-toggle-sfx" class="retro-btn">🎵 LJUD: PÅ</button>
-            <button id="btn-toggle-fx" class="retro-btn">🎬 FILM-FILTER: PÅ</button>
-            <select id="dev-scene-select" class="retro-select">
-                <option value="scene0_intro">Prolog: Katanga & Ndola 1961 (3D)</option>
+    </section>
+    <dialog id="homecoming" aria-label="Hemkomsten · Linköping 1961">
+        <div class="home-film">
+            <div class="home-art">
+                <img id="home-hemkomst" alt="Karin lägger märke till hur medtagen hennes man är vid köksbordet.">
+                <img id="home-famnen" alt="Han sluter ögonen och vilar huvudet mot Karins axel. Hon håller om honom.">
+                <img id="home-sangkanten" alt="Karin stoppar om honom med det blå täcket och sitter kvar på sängkanten.">
+                <img id="home-handen" alt="Deras händer håller om varandra på det blå täcket.">
+                <img id="home-syster" alt="Karin blinkar åt honom. För första gången i dag ser hon honom le.">
+                <img id="home-koksladan" alt="Tillbaka i köket drar Karin ut lådan med handdukarna.">
+                <img id="home-lerhjarta" alt="I Karins hand ligger ett litet rött lerhjärta med ett inristat L och en grop efter en tumme.">
+            </div>
+            <div class="home-script">
+                <div class="home-rule"><span>Hemkomsten</span><i></i><span id="home-place"></span></div>
+                <div class="home-lines" aria-live="polite" aria-atomic="true">
+                    <b id="home-who"></b>
+                    <p id="home-words"></p>
+                </div>
+                <div class="home-controls">
+                    <button id="home-exit" type="button">Hoppa över</button>
+                    <button id="home-voice" type="button">Tal</button>
+                    <button id="home-pause" type="button">Paus</button>
+                    <button id="home-next" type="button" autofocus>Nästa →</button>
+                </div>
+            </div>
+        </div>
+    </dialog>
+    <header id="top-bar">
+        <div class="locator"><b id="chapter"></b><span id="place"></span></div>
+        <span id="save-state" role="status"></span>
+        <button id="skip-intro" hidden>Hoppa över prolog</button>
+        <button id="open-things" hidden>Utforska</button>
+        <button id="open-book">Fältbok</button>
+    </header>
+    <main id="viewport-wrapper">
+        <div id="game-frame">
+            <canvas id="webgl-canvas" width="1280" height="1024"></canvas>
+            <canvas id="ui-canvas" width="1280" height="1024" aria-label="Spelbild"></canvas>
+            <div id="cinema-overlay" class="cinema-active"></div>
+            <div id="illustration" aria-hidden="true"></div>
+            <div class="caption"><span id="chapter-title"></span></div>
+        </div>
+        <section id="controls" aria-label="Spelkontroller">
+            <div id="fallback" hidden>WebGL saknas här. I radioäventyret spelar du med bilder, repliker och val. <button id="dismiss">Jag förstår</button></div>
+            <div id="objective"></div>
+            <button id="speech" hidden>
+                <span class="speech-head"><b id="speaker"></b><small>Nästa ›</small></span>
+                <span id="words" aria-live="polite"></span>
+            </button>
+            <div id="choices"></div>
+            <section id="play">
+                <div id="commands"></div>
+                <div id="using"></div>
+                <div id="train"></div>
+                <details id="inventory">
+                    <summary id="bag-label">Väska</summary>
+                    <div id="items"></div>
+                </details>
+                <div id="places"><h2>På platsen</h2><div id="things"></div></div>
+            </section>
+        </section>
+    </main>
+    <dialog id="explore" aria-labelledby="explore-title">
+        <div class="heading"><h2 id="explore-title">Utforska</h2><button data-close>Stäng</button></div>
+        <p id="selection"></p>
+        <div id="list"></div>
+    </dialog>
+    <dialog id="book" aria-labelledby="book-title">
+        <div class="heading"><h2 id="book-title">Fältbok</h2><button data-close>Stäng</button></div>
+        <p id="book-place"></p>
+        <div id="mission"></div>
+        <details id="hint"><summary>Ge mig en ledtråd</summary><p id="hint-text"></p></details>
+        <details><summary>Så spelar du</summary>
+            <p>Välj ett verb och sedan en person eller sak. Tryck på ett föremål i väskan och sedan på det du vill använda det med. Välj Gå till för att ångra valet.</p>
+            <p>Tryck på en replik för att gå vidare. Du kan läsa de senaste replikerna här. Vid personbyten får varje roll en egen väska.</p>
+            <p>Spelet sparas i den här webbläsaren efter viktiga handlingar. Om du bryter mitt i en händelse kan du få spela om just den delen.</p>
+        </details>
+        <div class="toggles"><button id="btn-toggle-voice"></button><button id="btn-toggle-sfx"></button><button id="btn-toggle-fx"></button></div>
+        <div id="test-info" hidden>Testläge med separat sparning</div>
+        <select id="dev-scene-select" aria-label="Scen i testläget" hidden>
+                <option value="scene0_intro">Prolog: Katanga & Ndola 1961</option>
                 <option value="scene1_boyroom">Övre plan: Pojkrummet "Mitt rum" (Start)</option>
                 <option value="villa_ovre_hall">Övre plan: Övre Hall (Sybordet med filmrullen)</option>
                 <option value="villa_tvrum">Övre plan: TV- & Musikrum (Tjock-TV & Ball Chair)</option>
-                <option value="villa_mitt_sovrum">Övre plan: Röda Arbetsrummet (Facit)</option>
+                <option value="villa_mitt_sovrum">Övre plan: Arbets- & Jaktrummet (Facit)</option>
                 <option value="villa_bad_uppe">Övre plan: Badrummet (Muggen)</option>
                 <option value="villa_krypin">Övre plan: "Mitt krypin" (Hobbybänken)</option>
                 <option value="scene1_villa">Bottenplan: Hall & Vardagsrum (Taxen Sputnik)</option>
                 <option value="villa_kok">Bottenplan: Berså-Köket (Morsan & Raketosten)</option>
                 <option value="villa_matsal">Bottenplan: Finrum & Matsal (Cado & Pollock)</option>
                 <option value="villa_gastrum">Bottenplan: Föräldrasovrummet (Ljuskrona & Franslampa)</option>
+                <option value="villa_verkstad">Källarplan: Karins Maskinservice</option>
                 <option value="villa_kallare_hall">Källarplan: Gillestuga (Elvis, Sifon & Strutlampa)</option>
                 <option value="villa_morkrum">Källarplan: Mörkrummet (Framkallning)</option>
                 <option value="villa_tvatt_pannrum">Källarplan: Pannrum & Ritbordet</option>
@@ -52,6 +183,7 @@
                 <option value="scene5_harpsund">Kap 5: Tage Erlander, Harpsund i regn</option>
                 <option value="scene5_harpsund_inne">Kap 5: Harpsund, telefonen och äppelskålen</option>
                 <option value="scene4_nordsjon">Kap 5: Vilse över Nordsjön (mellansekvens)</option>
+                <option value="scene4_glapp">Kap 5: En hand på spaken · Nordsjön</option>
                 <option value="scene5_ambassad">Kap 6: June och Walter, residenset i Bryssel</option>
                 <option value="scene5_flyg_bryssel">Kap 6: FLYG över Bryssel och skriv DAG</option>
                 <option value="scene5_brysselkvall">Kap 6: Grand-Place i skymningen (DAG)</option>
@@ -74,41 +206,22 @@
                 <option value="scene4_gransen">Kap 11: Gränsen (kvarterspolis Johansson)</option>
                 <option value="scene8_epilog">Epilog</option>
             </select>
-        </div>
-    </header>
-
-    <main id="viewport-wrapper">
-        <div id="game-frame">
-            <canvas id="webgl-canvas" width="1280" height="1024"></canvas>
-            <canvas id="ui-canvas" width="1280" height="1024"></canvas>
-            <div id="cinema-overlay" class="cinema-active"></div>
-
-            <div id="boot-overlay">
-                <div class="dossier-card">
-                    <div class="stamp-top-secret">STRÄNGT HEMLIGT // KUNGL. FLYGFÖRVALTNINGEN</div>
-                    <h1>PROJEKT: J 35X "TORS VREDE"</h1>
-                    <p class="dossier-meta">DATUM: Hösten 1961 | GRAFIKMOTOR: WebGL 2.5D/3D (Panorering & Närbild)</p>
-                    <hr class="dossier-divider">
-                    <p class="dossier-text">
-                        FN:s generalsekreterare Dag Hammarskjöld har störtat vid Ndola. Stormakterna tvekar, men i en villa i Linköping har två sextonåringar fått sitt eftermiddagsfika förstört. Med en mässingsnyckel, en smörfläckad skolatlas från 1954, ett skevt lerhjärta från lekskolan och stans vassaste flipperspelsreflexer väntar Kalla krigets mest osannolika uppdrag.
-                    </p>
-                    <div class="dossier-specs">
-                        <span><strong>3D-MOTOR:</strong> Three.js WebGL (Komplett 1961-Villa, Märklin-tågbana, Mörkrum, Gillestuga & Taxen Sputnik)</span>
-                        <span><strong>RÖSTMOTOR:</strong> Flerspråkig Dialekt-TTS & WebAudio Syntetisator</span>
-                        <span><strong>SPELSTIL:</strong> Klassiskt Peka & Klicka (LucasArts SCUMM-stil)</span>
-                        <span><strong>OMFATTNING:</strong> Elva kapitel, från villan i Linköping till Katanga och hem igen, och tre avsnitt där du själv spakar planet. Spelet sparar av sig självt.</span>
-                    </div>
-                    <button id="btn-launch-game" class="launch-button">FÄLL NER VISIRET & STARTA PROLOGEN (1961)</button>
-                    <button id="btn-continue-game" class="launch-button launch-secondary" style="display:none">FORTSÄTT DÄR DU SLUTADE</button>
-                </div>
-            </div>
-        </div>
-    </main>
+        <h3>Senaste repliker</h3><div id="log"></div>
+        <button id="menu">Till startmenyn</button>
+    </dialog>
+    <dialog id="confirm">
+        <h2>Nytt äventyr?</h2>
+        <p>När du kommer till pojkrummet ersätts din sparade omgång.</p>
+        <button data-close>Avbryt</button> <button id="restart" class="primary">Börja om</button>
+    </dialog>
 
     <!-- 1. Kärnsystem (Core) -->
     <script src="js/core/state.js"></script>
     <script src="js/core/chapters.js"></script>
     <script src="js/core/audio.js"></script>
+    <script src="js/tal/manus.js"></script>
+    <script src="js/tal/inspelat.js"></script>
+    <script src="js/tal/extra.js"></script>
     <script src="js/core/voice.js"></script>
     <script src="js/core/renderer.js"></script>
     <script src="js/core/postfx.js"></script>
@@ -119,6 +232,11 @@
 
     <!-- 2. Scenmoduler (Scenes) -->
     <script src="js/scenes/scenekit.js"></script>
+    <script src="js/scenes/nattgata.js"></script>
+    <script src="js/scenes/gronska.js"></script>
+    <script src="js/scenes/regn.js"></script>
+    <script src="js/scenes/djur.js"></script>
+    <script src="js/scenes/maskinservice.js"></script>
     <!-- Flygavsnitten: motorn, byggsatsen för städer och raviner, och de tre turerna -->
     <script src="js/flyg/flyg.js"></script>
     <script src="js/flyg/byggsats.js"></script>
@@ -132,8 +250,12 @@
     <script src="js/scenes/scene1_trainroom.js"></script>
     <script src="js/scenes/scene1_darkroom_pack.js"></script>
     <script src="js/scenes/scene1_retro_living_pack.js"></script>
+    <script src="js/scenes/scene1_mobelkit.js"></script>
+    <script src="js/scenes/scene1_mobler.js"></script>
     <script src="js/scenes/scene1_house_map.js"></script>
+    <script src="js/scenes/karin.js"></script>
     <script src="js/scenes/scene1_villa.js"></script>
+    <script src="js/scenes/scene1_hemkomst.js"></script>
     <script src="js/scenes/scene1_boyroom.js"></script>
     <script src="js/scenes/scene2_gate.js"></script>
     <script src="js/scenes/scene2_miljoer.js"></script>
@@ -147,5 +269,7 @@
     <script src="js/scenes/scene7_addis.js"></script>
     <script src="js/scenes/scene8_slut.js"></script>
     <script src="js/scenes/mal.js"></script>
+    <script src="js/flyg/radio.js"></script>
+    <script src="js/core/cabin.js"></script>
 </body>
 </html>

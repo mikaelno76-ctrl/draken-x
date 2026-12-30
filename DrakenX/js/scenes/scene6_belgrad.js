@@ -196,6 +196,14 @@
             fx.waiter = person(R, 'kypare', WAITER, 5.3, 0, -2.0, -0.6, 1.0, { id: 'kypare_npc', name: 'Kyparen', walkX: px(4.9), walkY: 620, lookAt: 'right' });
             fx.acc = person(R, 'dragspelare', { kind: 'teen', jacketColor: 0x7a2a22, shirtColor: 0xf2efe6, pantsColor: 0x2a2a30, hairColor: 0x1a1410, hairStyle: 'curly', beard: 'mustache', pose: { arm: -0.9, elbow: -1.3 } }, -7.6, 0, -2.4, 0.6, 1.0, { id: 'dragspel', name: 'Dragspelaren', walkX: px(-6.6), walkY: 615, lookAt: 'left' });
             fx.box = box(room, 0.5, 0.4, 0.24, -7.45, 1.2, -2.1, mat(0xc8202a, 0.5)); fx.box.rotation.y = 0.6;
+            // marskalkens filmprojektor: efter maten blir det bio på husväggen
+            const pj = new T.Group(), pg = mat(0x3a4640, 0.45, 0.4), pk = mat(0x15171a, 0.5, 0.3), pc = mat(0xc8ccd2, 0.2, 0.8), pw = mat(0x4a3222, 0.6);
+            cyl(pj, 0.36, 0.36, 0.04, 0, 0.86, 0, pw, 16); cyl(pj, 0.04, 0.07, 0.86, 0, 0.43, 0, pw, 8); cyl(pj, 0.24, 0.26, 0.03, 0, 0.015, 0, pw, 12);
+            box(pj, 0.3, 0.05, 0.24, 0, 0.905, 0, pk); box(pj, 0.42, 0.3, 0.2, 0, 1.08, 0, pg);
+            cyl(pj, 0.05, 0.06, 0.2, -0.05, 1.1, -0.18, pc, 12).rotation.x = Math.PI / 2;
+            [[-0.2, 1.5], [0.22, 1.44]].forEach(([x, y]) => { cyl(pj, 0.19, 0.19, 0.03, x, y, 0.02, pk, 20).rotation.x = Math.PI / 2; cyl(pj, 0.05, 0.05, 0.05, x, y, 0.03, pc, 10).rotation.x = Math.PI / 2; box(pj, 0.03, y - 1.2, 0.03, x * 0.8, 1.2 + (y - 1.2) / 2, -0.02, pg).rotation.z = -x * 0.55; });
+            pj.position.set(6.4, 0, -3.0); pj.rotation.y = -0.25; room.add(pj);
+            hotBox(room, 0.9, 1.8, 0.7, 6.4, 0.9, -3.0, 'projektor', 'Marskalkens filmprojektor (surrar ojämnt)', 6.0, 'right', 610);
             // köksdörren
             const kd = box(room, 1.2, 2.4, 0.12, 8.0, 1.2, -4.0, mat(0x6a4a2a, 0.7)); box(room, 0.6, 0.5, 0.14, 8.0, 1.75, -3.98, glow(0xffd98a)); sign(room, 'KUHINJA', 1.0, 0.24, 8.0, 2.6, -3.96, { bg: '#f2ede0', fg: '#2a1a10', font: 60, border: false, lit: true });
             const kl = new T.PointLight(0xffd08a, 0.9, 6); kl.position.set(8.0, 2.4, -2.9); room.add(kl);
@@ -242,6 +250,28 @@
                 if (!signed) { c.say('tito', 'Nå? Var det inte något papper ni ville ha påskrivet? Fram med det medan jag är på gott humör. Det vill säga när som helst.'); return true; }
                 if (!stamped) { c.say('tito', 'Stämpeln sover på kontoret. Men en marskalk har alltid sitt sigill på fingret. Hitta något att doppa det i!'); return true; }
                 c.say('tito', 'Flyg nu! Och kom tillbaka när ni är klara med Afrika. Då bjuder jag på riktig mat.');
+                return true;
+            }
+            if (id === 'projektor') {
+                // Conny tar upp beställningar åt Karins Maskinservice. Marskalken är road, som alltid.
+                const M = window.Maskinservice, sold = M && M.har(c.gs, 'tito');
+                if (verb === 'TITTA PÅ') {
+                    c.seq([['lasse', 'En filmprojektor på ett litet bord, riktad mot den vita husväggen. Här ser man tydligen bio under bar himmel.']]
+                        .concat(sold ? [] : [['conny', 'Den surrar ojämnt. Hör du, Lasse? Så där låter inte en projektor som mår bra.']]));
+                    return true;
+                }
+                if (item) return false;
+                if (sold) { c.seq([['lasse', 'Kyparen har börjat linda in projektorn i en bordsduk.'], ['conny', 'Nummer ' + M.nummer(c.gs, 'tito') + '. Stötsäkert packat, hoppas ja. Morsan tar extra för glaskross.']]); return true; }
+                if (!toast || !M) { c.say('conny', 'Inte nu, Lasse. Först skålar man. Sen säljer man.'); return true; }
+                const nr = M.skrivUpp(c.gs, 'tito');
+                c.seq([['conny', 'Herr marskalk! Projektorn där borta. Den surrar ojämnt, dä hörs ända hit. Dä ä griparn som slirar.'],
+                       ['tito', 'Du hör felet på min projektor genom en dragspelare och fyrtio gäster?'],
+                       ['conny', 'Ja ä uppväxt i en verkstad. Morsan har Karins Maskinservice i Linköping. Ho frågar alltid samma sak först: va gjorde marskalken precis när den stanna?'],
+                       ['tito', 'Jag väntade på kyssen! Den stannar alltid före kyssen. Fyrtio gäster, och ingen av oss har sett slutet.'],
+                       ['conny', 'Dä ä värmen. Filmen sväller. Skicka den te morsan, så får marskalken se hela slutet. Ja skriver upp er som nummer ' + nr + '.'],
+                       ['tito', 'HA! En pojke som tar upp beställningar åt sin mor vid mitt bord! Sådana förhandlare skulle jag ha haft med mig till Genève. Kypare! Packa projektorn. Den ska till Linköping, som statsangelägenhet.'],
+                       ['lasse', 'Conny. Vi har stulit ett jaktplan, och du tar upp beställningar.'],
+                       ['conny', 'Planet ä lånat, Lasse. Beställninga ä på riktit.']]);
                 return true;
             }
             if (id === 'conny_npc') {

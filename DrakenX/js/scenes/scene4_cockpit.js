@@ -25,6 +25,7 @@
 
     // Säkerhetsnät: grabbarnas packning ska finnas med när flygningen börjar (t.ex. vid hopp via scenväljaren).
     function ensureBag(gs) {
+        if (!window.Engine.devMode) return;
         ['messing_nyckel', 'skogaholms_messmor', 'skolatlas_1954', 'betyg_engelska', 'pilsner_tom', 'sfi_j35x'].forEach(id => gs.addItem(id));
     }
     window.SceneKitEnsureBag = ensureBag;
@@ -102,20 +103,22 @@
             // det som händer i baksits: atlasen mot instrumentbrädan med en pilsnerflaska som tyngd (syns i närbilden uppifrån)
             const book = box(this.jet, 0.44, 0.03, 0.3, 0, 1.24, 3.55, mat(0x2a6a4a, 0.8)); const page = box(this.jet, 0.4, 0.012, 0.26, 0, 1.262, 3.55, mat(0xf0ecd8, 0.9));
             const bottle = cyl(this.jet, 0.035, 0.04, 0.16, 0.1, 1.33, 3.5, mat(0x5a3a1a, 0.25, 0.2, { transparent: true, opacity: 0.85 }), 8); bottle.rotation.z = Math.PI / 2;
-            this.props = [book, page, bottle]; this.props.forEach(p => { p.visible = false; });
+            const weight = gs.hasItem('pilsner_tom') ? bottle : box(this.jet, 0.06, 0.028, 0.16, 0.1, 1.30, 3.5, mat(0xe4b045, 0.2, 0.8));
+            bottle.visible = false;
+            this.props = [book, page, weight]; this.props.forEach(p => { p.visible = false; });
         },
         always: true,
-        sequence: [
+        sequence: c => [
             ['berattare', 'Någonstans över Nordsjön, senare samma förmiddag. Bakom dem låg ett Köpenhamn utan fönsterrutor. Framför dem låg, såvitt någon visste, hela resten av världen.'],
             ['lasse', 'Conny, du måste äta något. Jag har Skogaholmslimpa med messmör.'],
             ['conny', 'Aldrig i livet! Dä här ä en hermetisk kabin utan ventilation, Lasse. Den tål inget maguppror. Stoppa undan limpa!'],
             ['lasse', 'Då har vi ett annat problem. Radarn snurrar som en karusell och piper på franska. Jag har ingen aning om var vi är.'],
             ['conny', 'Du har ju karta! Den du fick i folkskolan!'],
-            ['lasse', 'Folkskolans Stora Världsatlas, nittonhundrafemtiofyra. Den ligger under tre pilsnerflaskor. Vänta... sidan fyrtiofem, Västeuropa. Men uppslaget fjädrar ihop hela tiden!'],
-            ['lasse', 'Så. En pilsnerflaska tvärs över som tyngd. Nu ligger boken platt mot instrumentbrädan. Sikta längs bokryggen, Conny. Den pekar rakt på Bryssel.'],
+            ['lasse', 'Folkskolans Stora Världsatlas, nittonhundrafemtiofyra. Vänta... sidan fyrtiofem, Västeuropa. Men uppslaget fjädrar ihop hela tiden!'],
+            ['lasse', 'Så. ' + (c.has('pilsner_tom') ? 'En pilsnerflaska' : 'Mässingsnyckeln') + ' tvärs över som tyngd. Nu ligger boken platt mot instrumentbrädan. Sikta längs bokryggen, Conny. Den pekar rakt på Bryssel.'],
             ['conny', 'Bokryggen i siktet. Kurs Belgien! Dä här ä bättre än radar, Lasse. Radarn kan inte ens svenska.']
         ],
-        onDone(c) { c.go('scene5_ambassad'); },
+        onDone(c) { c.go(c.flag('pumpSafe') ? 'scene5_ambassad' : 'scene4_glapp'); },
         update(dt, t) { this.W.update(dt); bobJet(this.jet, t); this.props.forEach(p => { p.visible = t > 12.5; }); }
     });
 
@@ -168,28 +171,144 @@
     // ==================================================================
     // 3. PHANTOMPLANEN (mellansekvens)
     // ==================================================================
+    const clamp01 = (x) => Math.max(0, Math.min(1, x));
+    const ease = (a, b, x) => { const k = clamp01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+
+    /**
+     * F4H-1 Phantom II så som flottan flög den 1961: måsgrå ovansida, vit buk, svart nos.
+     * Kännetecknen finns med: de uppvinklade yttervingarna, de nedhängande stabilisatorerna,
+     * två motorutlopp under stjärtbommen, luftintagen vid förarkabinen och två man under huven.
+     * Nosen åt +z, måtten i meter (planet är nitton meter långt, en fjärdedel längre än Draken).
+     */
     function phantom(room, x, y, z, side) {
-        const g = new T.Group(), body = mat(0x8a9098, 0.4, 0.3), dark = mat(0x30343a, 0.4, 0.3);
-        const fus = new T.Mesh(new T.LatheGeometry([[0.05, 8], [0.5, 6.4], [0.85, 3.5], [0.9, -2], [0.75, -6], [0.6, -6.4]].map(p => new T.Vector2(p[0], p[1])), 16), body); fus.rotation.x = Math.PI / 2; g.add(fus);
-        const nose = new T.Mesh(new T.ConeGeometry(0.5, 1.7, 14), dark); nose.rotation.x = Math.PI / 2; nose.position.z = 7.2; g.add(nose);
-        const ws = new T.Shape(); [[0.7, 2.2], [5.8, -1.6], [5.8, -2.8], [0.7, -2.6]].forEach((p, i) => i ? ws.lineTo(p[0], p[1]) : ws.moveTo(p[0], p[1])); [[-0.7, -2.6], [-5.8, -2.8], [-5.8, -1.6], [-0.7, 2.2]].forEach(p => ws.lineTo(p[0], p[1]));
-        const wing = new T.Mesh(new T.ExtrudeGeometry(ws, { depth: 0.14, bevelEnabled: false }), body); wing.rotation.x = Math.PI / 2; wing.position.y = -0.3; g.add(wing);
-        [-1, 1].forEach(s => { const tp = box(g, 2.6, 0.08, 1.4, s * 1.7, 0.2, -5.6, body); tp.rotation.z = -s * 0.4; const e = glowSprite(0xff9a40, 3.2); e.position.set(s * 0.45, -0.2, -6.9); g.add(e); const st = new T.Mesh(new T.CircleGeometry(0.5, 14), new T.MeshBasicMaterial({ color: 0x1a3a8a })); st.rotation.x = -Math.PI / 2; st.position.set(s * 3.4, -0.14, -1.4); g.add(st); });
-        const fs = new T.Shape(); fs.moveTo(-3.6, 0.8); fs.lineTo(-6.2, 3.2); fs.lineTo(-6.8, 3.2); fs.lineTo(-6.4, 0.8); fs.closePath();
-        const fin = new T.Mesh(new T.ExtrudeGeometry(fs, { depth: 0.1, bevelEnabled: false }), body); fin.rotation.y = -Math.PI / 2; fin.position.x = 0.05; g.add(fin);
-        const can = ball(g, 1, 0, 0.85, 3.6, mat(0x1a3550, 0.1, 0.5, { transparent: true, opacity: 0.8 })); can.scale.set(0.45, 0.42, 1.8);
-        g.position.set(x, y, z); g.rotation.y = Math.PI;
-        g.traverse(o => { if (o.isMesh) o.castShadow = false; });
+        const g = new T.Group(), top = mat(0xb9bdc2, 0.42, 0.3), white = mat(0xeeeeea, 0.5, 0.15), black = mat(0x15171a, 0.45, 0.2), steel = mat(0x3a3c42, 0.35, 0.6);
+        const lathe = (pts, m, seg = 18) => { const q = new T.Mesh(new T.LatheGeometry(pts.map(v => new T.Vector2(v[0], v[1])), seg), m); q.rotation.x = Math.PI / 2; g.add(q); return q; };
+        const flat = (pts, depth, m) => { const sh = new T.Shape(); pts.forEach((v, k) => k ? sh.lineTo(v[0], v[1]) : sh.moveTo(v[0], v[1])); sh.closePath(); const q = new T.Mesh(new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false }), m); g.add(q); return q; };
+        // kropp: övre kroppen löper ut i stjärtbommen, de två motorgondolerna ligger under och vid sidan
+        const fus = lathe([[0.02, 8.6], [0.3, 7.9], [0.58, 6.6], [0.84, 4.9], [0.95, 2.6], [0.98, 0], [0.9, -3], [0.62, -5.6], [0.4, -7.6], [0.26, -8.7]], top); fus.scale.set(1, 1, 0.94);
+        const radome = lathe([[0.02, 10.2], [0.16, 9.6], [0.3, 8.9], [0.42, 8.2], [0.5, 7.5]], black, 14); radome.rotation.x = Math.PI / 2 + 0.05; radome.position.y = -0.03;
+        const glare = box(g, 0.5, 0.03, 2.0, 0, 0.72, 7.0, black); glare.rotation.x = 0.26;
+        [-1, 1].forEach(sd => {
+            const nac = lathe([[0.66, 4.2], [0.76, 2.5], [0.8, -1], [0.74, -4.4], [0.62, -5.9]], top, 14); nac.position.set(sd * 0.72, -0.34, 0);
+            const belly = lathe([[0.6, 4.0], [0.7, 2.5], [0.74, -1], [0.68, -4.4]], white, 12); belly.position.set(sd * 0.72, -0.44, 0); belly.scale.set(1, 1, 0.9);
+            // luftintag med avskiljarplåt
+            box(g, 0.62, 1.05, 1.5, sd * 1.12, -0.05, 4.3, top); const mouth = new T.Mesh(new T.PlaneGeometry(0.5, 0.92), new T.MeshBasicMaterial({ color: 0x07090c })); mouth.position.set(sd * 1.12, -0.05, 5.06); g.add(mouth);
+            box(g, 0.04, 1.2, 1.3, sd * 0.8, -0.02, 5.2, white); box(g, 0.64, 0.08, 0.16, sd * 1.12, 0.5, 5.02, mat(0xb01c1c, 0.5));
+            // motorutlopp under stjärtbommen
+            const noz = cyl(g, 0.5, 0.58, 1.0, sd * 0.66, -0.4, -6.3, steel, 16); noz.rotation.x = Math.PI / 2;
+            const hot = new T.Mesh(new T.CircleGeometry(0.46, 16), new T.MeshBasicMaterial({ color: 0xff8a3a, fog: false })); hot.position.set(sd * 0.66, -0.4, -6.82); hot.rotation.y = Math.PI; g.add(hot);
+            const e = glowSprite(0xffa050, 2.6, 0.8); e.position.set(sd * 0.66, -0.4, -7.2); g.add(e);
+            const fl = cone(g, 0.36, 3.4, sd * 0.66, -0.4, -8.6, new T.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, fog: false }), 10); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
+            (g.userData.flames = g.userData.flames || []).push(fl, e);
+            // vinge: rakt innerparti, yttervingen uppvinklad tolv grader
+            const inner = flat([[sd * 0.9, 2.5], [sd * 3.7, -0.6], [sd * 3.7, -3.5], [sd * 0.9, -3.3]], 0.17, top); inner.rotation.x = Math.PI / 2; inner.position.y = -0.52;
+            const under = flat([[sd * 0.9, 2.4], [sd * 3.65, -0.65], [sd * 3.65, -3.45], [sd * 0.9, -3.25]], 0.03, white); under.rotation.x = Math.PI / 2; under.position.y = -0.7;
+            const outer = new T.Group(); outer.position.set(sd * 3.7, -0.6, 0); outer.rotation.z = sd * 0.21; g.add(outer);
+            { const sh = new T.Shape(); [[0, -0.6], [sd * 2.25, -3.0], [sd * 2.25, -3.9], [0, -3.5]].forEach((v, k) => k ? sh.lineTo(v[0], v[1]) : sh.moveTo(v[0], v[1])); sh.closePath(); const q = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 0.13, bevelEnabled: false }), top); q.rotation.x = Math.PI / 2; q.position.y = 0.08; outer.add(q); }
+            const nav = glowSprite(sd < 0 ? 0xff3030 : 0x30ff60, 0.9, 0.9); nav.position.set(sd * 2.2, 0.1, -3.4); outer.add(nav);
+            // nedhängande stabilisator (tjugotre grader)
+            const stab = new T.Group(); stab.position.set(sd * 0.3, 0.2, 0); stab.rotation.z = -sd * 0.4; g.add(stab);
+            { const sh = new T.Shape(); [[0, -6.7], [sd * 2.7, -8.3], [sd * 2.7, -9.0], [0, -8.7]].forEach((v, k) => k ? sh.lineTo(v[0], v[1]) : sh.moveTo(v[0], v[1])); sh.closePath(); const q = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false }), top); q.rotation.x = Math.PI / 2; stab.add(q); }
+            // fälltank under vingen
+            const tank = lathe([[0.02, 2.6], [0.3, 1.6], [0.36, 0], [0.3, -1.8], [0.02, -2.7]], white, 10); tank.position.set(sd * 2.5, -1.25, -0.9); box(g, 0.08, 0.5, 1.4, sd * 2.5, -0.9, -0.9, white);
+        });
+        // fena med orange topp
+        const fin = flat([[-4.4, 0.7], [-7.5, 3.75], [-8.9, 3.75], [-8.5, 0.6]], 0.12, top); fin.rotation.y = -Math.PI / 2; fin.position.x = 0.06;
+        const tip = flat([[-7.1, 3.35], [-7.5, 3.75], [-8.9, 3.75], [-8.84, 3.35]], 0.14, mat(0xd8562a, 0.5)); tip.rotation.y = -Math.PI / 2; tip.position.x = 0.07;
+        // huv i tandem: två hjälmar under glaset
+        const glass = ball(g, 1, 0, 0.82, 4.7, mat(0x9cc4dc, 0.08, 0.4, { transparent: true, opacity: 0.32 })); glass.scale.set(0.5, 0.52, 2.15); glass.castShadow = false;
+        [6.0, 4.7, 3.4].forEach(zz => { const hoop = new T.Mesh(new T.TorusGeometry(0.5, 0.03, 6, 16, Math.PI), top); hoop.position.set(0, 0.8, zz); hoop.scale.set(1, zz === 4.7 ? 1.02 : 0.9, 1); g.add(hoop); });
+        [[5.4, side < 0 ? 0xd8302a : 0xe8c020], [3.9, 0xf1efe6]].forEach(([zz, col]) => { ball(g, 0.2, 0, 0.98, zz, mat(col, 0.4, 0.1)); ball(g, 0.14, 0, 0.94, zz + 0.13, mat(0x15181c, 0.2, 0.3)); });
+        // märkning: stjärnan i sin vinge, NAVY på bakkroppen
+        const star = canvasTexture(256, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#f2f2ee'; c.fillRect(8, 44, 240, 40); c.fillStyle = '#b01c1c'; c.fillRect(8, 58, 240, 12); c.fillStyle = '#12306a'; c.beginPath(); c.arc(128, 64, 54, 0, 7); c.fill(); c.fillStyle = '#f2f2ee'; c.beginPath(); for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + k * 2 * Math.PI / 5, b = a + Math.PI / 5; c.lineTo(128 + Math.cos(a) * 48, 64 + Math.sin(a) * 48); c.lineTo(128 + Math.cos(b) * 19, 64 + Math.sin(b) * 19); } c.closePath(); c.fill(); c.strokeStyle = '#12306a'; c.lineWidth = 5; c.strokeRect(8, 44, 240, 40); });
+        const navy = canvasTexture(256, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#15171a'; c.font = 'bold 52px Oswald, Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('NAVY', w / 2, h / 2 + 2); });
+        const decal = (tex, w, h, px2, py, pz, ry, rx = 0) => { const q = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); q.position.set(px2, py, pz); q.rotation.set(rx, ry, 0); g.add(q); return q; };
+        [-1, 1].forEach(sd => { decal(star, 1.7, 0.85, sd * 1.435, 0.05, 2.9, sd * Math.PI / 2); decal(navy, 1.9, 0.48, sd * 0.86, 0.25, -4.2, sd * Math.PI / 2 - sd * 0.06); });
+        decal(star, 2.4, 1.2, -2.6, -0.33, -1.6, 0, -Math.PI / 2).rotation.z = Math.PI / 2;
+        // antikollisionsljus och kondensstrimmor
+        const beacon = glowSprite(0xff2020, 1.6, 0); beacon.position.set(0, 3.9, -8.2); g.add(beacon); g.userData.beacon = beacon;
+        g.userData.trails = contrails(g, [[-0.66, -0.4, -8], [0.66, -0.4, -8]]);
+        g.position.set(x, y, z); g.rotation.order = 'YXZ'; g.rotation.y = Math.PI;
+        g.traverse(o => { if (o.isMesh) o.castShadow = false; o.userData.noContact = true; });
         room.add(g); return g;
     }
+
+    /** Kondensstrimmor: smala band som tunnas ut bakåt. pts = utloppens lägen i planets egna mått. */
+    let _trailTex = null;
+    function contrails(plane, pts, len = 150, width = 1.1) {
+        if (!_trailTex) _trailTex = canvasTexture(32, 256, (c, w, h) => { c.clearRect(0, 0, w, h); const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.06, 'rgba(255,255,255,0.55)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-in'; const e = c.createLinearGradient(0, 0, w, 0); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(0.5, 'rgba(0,0,0,1)'); e.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = e; c.fillRect(0, 0, w, h); });
+        return pts.map(([tx, ty, tz]) => {
+            const geo = new T.PlaneGeometry(width, len); geo.translate(0, -len / 2, 0);        // v = 1 vid utloppet, 0 längst bak
+            const q = new T.Group(); q.position.set(tx, ty, tz); q.rotation.x = Math.PI / 2;      // bandet ligger bakåt längs -z
+            [0, Math.PI / 2].forEach(rz => { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ map: _trailTex, color: 0xffe8d8, transparent: true, opacity: 0.3, depthWrite: false, side: T.DoubleSide, fog: false })); m.rotation.y = rz; m.frustumCulled = false; q.add(m); });
+            q.scale.set(1, 1, 1); plane.add(q); return q;
+        });
+    }
+
+    /** Alperna som riktig terräng: tre likadana remsor som rullar under planen och byter plats. Höjderna går runt i längsled, så att skarvarna inte syns. */
+    function alps(room) {
+        const TW = 1700, TL = 1320, NX = 86, NZ = 76, PZ = 6;
+        const lattice = (seed, per) => { const h = (xi, zi) => { zi = ((zi % per) + per) % per; let n = Math.imul(xi, 374761393) ^ Math.imul(zi, 668265263) ^ seed; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+            return (u, v) => { const xi = Math.floor(u), zi = Math.floor(v), a = u - xi, b = v - zi, sa = a * a * (3 - 2 * a), sb = b * b * (3 - 2 * b), p = h(xi, zi), q = h(xi + 1, zi), r = h(xi, zi + 1), w = h(xi + 1, zi + 1); return (p + (q - p) * sa + (r - p) * sb + (p - q - r + w) * sa * sb) * 2 - 1; }; };
+        const n1 = lattice(11, PZ), n2 = lattice(29, PZ * 2), n3 = lattice(53, PZ * 4), n4 = lattice(71, PZ * 8), ridge = (a) => { a = 1 - Math.abs(a); return a * a; };
+        const height = (x, z) => { const u = x / 215, v = z / TL * PZ; const m = ridge(n1(u, v)) + ridge(n2(u * 2 + 3, v * 2)) * 0.48 + ridge(n3(u * 4 + 7, v * 4)) * 0.22 + n4(u * 8, v * 8) * 0.05; return Math.pow(m / 1.7, 1.25) * 215 * (0.6 + 0.4 * ease(40, 420, Math.abs(x))); };
+        const pos = [], col = [], idx = [], rock = new T.Color(0x5b6272), low = new T.Color(0x2b3944), snow = new T.Color(0xf6efe8), c = new T.Color();
+        for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
+            const x = (i / NX - 0.5) * TW, z = (j / NZ - 0.5) * TL, y = height(x, z); pos.push(x, y, z);
+            const line = 96 + n3(x / 60, z / TL * PZ * 4) * 16;                                  // snögränsen vandrar lite
+            c.copy(low).lerp(rock, ease(8, 70, y)).lerp(snow, ease(line - 10, line + 14, y)); col.push(c.r, c.g, c.b);
+        }
+        for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, d = a + NX + 1, e = d + 1; if ((i + j) % 2) idx.push(a, d, b, b, d, e); else idx.push(a, d, e, a, e, b); }
+        const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+        const m = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0 });
+        const tiles = [0, 1, 2].map(k => { const t = new T.Group(); const mesh = new T.Mesh(geo, m); mesh.frustumCulled = false; mesh.userData.noContact = true; t.add(mesh);
+            // molnhavet i dalarna
+            for (let q = 0; q < 26; q++) { const x = (Math.random() - 0.5) * TW * 0.9, z = (Math.random() - 0.5) * TL, y = height(x, z); if (y > 46) continue; const p = puff(0xf2d6cc, 150 + Math.random() * 150, 0.5); p.position.set(x, 30 + Math.random() * 16, z); t.add(p); }
+            t.position.set(0, -252, TL * (1 - k) - 200); room.add(t); return t; });
+        const hz = new T.Mesh(new T.PlaneGeometry(6000, 6000), new T.MeshBasicMaterial({ color: 0x53607e, fog: false })); hz.rotation.x = -Math.PI / 2; hz.position.y = -258; hz.userData.noContact = true; room.add(hz);
+        return { update(dz) { tiles.forEach(t => { t.position.z += dz; if (t.position.z > 1500) t.position.z -= TL * 3; }); } };
+    }
+
+    /** Ett upptornat moln: en klunga tussar, varma upptill där solen tar och blå i skuggan undertill. */
+    function cumulus(room, x, y, z, s) {
+        const g = new T.Group();
+        for (let k = 0; k < 9; k++) { const up = Math.random(), p = puff(up > 0.5 ? 0xffe2cc : 0xb8b4d0, s * (0.5 + Math.random() * 0.6), 0.7); p.position.set((Math.random() - 0.5) * s * 1.4, (up - 0.4) * s * 0.7, (Math.random() - 0.5) * s * 0.9); g.add(p); }
+        g.position.set(x, y, z); room.add(g); return g;
+    }
+
+    const FAN = [
+        { pos: [0, 7.5, 41], look: [0, 0.6, -6], fov: 48, len: 5.5 },                // bakifrån: tre plan i bredd över topparna
+        { pos: [-13, 1.5, -9], look: [4, 0.6, 2], fov: 34, len: 6 },               // Draken från sidan, amerikanen bortom
+        { pos: [-22.5, 4.3, 17], look: [0, 0.3, -3], fov: 30, len: 6 },            // över ryggen på den ena Phantomen
+        { pos: [6, 1.4, -46], look: [0, 1.2, 0], fov: 25, len: 5.5 },              // rakt framifrån, lång brännvidd
+        { pos: [10, -9.5, 19], look: [0, 1.6, -2], fov: 52, len: 5 },                 // underifrån mot himlen
+        { pos: [8, 3.4, 19], look: [0, 0.6, -6], fov: 40, len: 6 }                 // snett bakifrån
+    ];
     makeScene({
-        id: 'scene4_fantomer', mode: 'cutscene', fog: [0x6a7a98, 0.0008], grade: GRADE(1.2, 0.5), minTime: 22,
-        camera: shots([[0, { pos: [0, 5, 26], look: [0, 0.5, -6], fov: 46 }], [8, { pos: [-13, 1.5, -9], look: [4, 0.6, 2], fov: 34 }], [15, { pos: [4, 2.2, 13], look: [0, 0.4, -5] }]]),
+        id: 'scene4_fantomer', mode: 'cutscene', fog: [0x6a7a98, 0.0008], grade: GRADE(1.2, 0.5),
+        // Phantomplanen viker av när Lasse har fått sitt glosord. Sedan får bilden fyra och en halv sekund till.
+        minTime() { return this.T1 === null || this.T1 === undefined ? 1e9 : this.T1 + 5; },
+        camera(t) {
+            if (this.T1 !== null && this.T1 !== undefined && t > this.T1 + 0.3) return { pos: [0, 11, 38], look: [0, 2.5, -10], fov: 52, sway: 0.05 };
+            const total = FAN.reduce((a, q) => a + q.len, 0); let u = t % total, k = 0; while (u > FAN[k].len) { u -= FAN[k].len; k++; }
+            const q = FAN[k], d = u * 0.12;                                              // en svag glidning i varje bild
+            return { pos: [q.pos[0] + d * (k % 2 ? 1 : -1), q.pos[1] + d * 0.3, q.pos[2] - d], look: q.look, fov: q.fov, sway: 0.06 };
+        },
         build(R, gs) {
             ensureBag(gs);
-            this.W = world(R.roomGroup, { sky: [[0, '#1a2a6a'], [0.36, '#5a70b0'], [0.47, '#e8a880'], [0.5, '#ffd8a0'], [0.515, '#4a5a52'], [1, '#39463f']], stars: 60, hemi: [0xbcd0f0, 0x405a70, 0.9], sun: 0xffc890, sunI: 1.4, sunPos: [7, 1.4, -8], sunSize: 70, ground: 'alps', speed: 0.045, cloud: 0xffd8c0, cloudOpacity: 0.6 });
-            this.jet = addJet(R.roomGroup);
-            this.ph = [phantom(R.roomGroup, -15, 1, 5, -1), phantom(R.roomGroup, 15, 1, 5, 1)];
+            const room = R.roomGroup;
+            R.camera.far = 3200; R.camera.updateProjectionMatrix();
+            this.W = world(room, { sky: [[0, '#1a2a6a'], [0.36, '#5a70b0'], [0.47, '#e8a880'], [0.5, '#ffd8a0'], [0.515, '#59668a'], [1, '#53607e']], stars: 60, hemi: [0xbcd0f0, 0x405a70, 0.9], sun: 0xffc890, sunI: 1.5, sunPos: [7, 1.4, -8], sunSize: 70, ground: 'alps', speed: 0.045, cloud: 0xffd8c0, cloudOpacity: 0.34, clouds: 12 });
+            this.W.ground.visible = false;
+            this.alps = alps(room);
+            this.cum = [[-260, -40, -520, 130], [300, -20, -760, 170], [-420, 10, -1100, 220], [220, -70, -300, 110], [520, 30, -1300, 240]].map(q => cumulus(room, q[0], q[1], q[2], q[3]));
+            // slöjmoln högt ovanför
+            this.cirrus = [[-200, 170, -500], [260, 200, -820], [40, 230, -1250]].map(([x, y, z]) => { const p = puff(0xffd0c0, 520, 0.22); p.scale.set(620, 46, 1); p.position.set(x, y, z); room.add(p); return p; });
+            this.jet = addJet(room);
+            this.jetTrail = contrails(this.jet, [[0, 0, -9.5]], 170, 1.3);
+            this.ph = [phantom(room, -15.5, 1, 6, -1), phantom(room, 15.5, 1, 6, 1)];
+            this.ph.forEach(p => { p.userData.last = p.position.clone(); });
+            this.T1 = null; this.lineNo = 0; this.lastLine = ''; this.rock = null;
         },
         always: true,
         sequence: [
@@ -205,7 +324,41 @@
             ['conny', 'Skriv upp Belgrad mä. Bränslemätarn står på rött å klocka ä snart midnatt.']
         ],
         onDone(c) { c.go('scene4_belgrad'); },
-        update(dt, t) { this.W.update(dt); bobJet(this.jet, t); this.ph.forEach((p, i) => { p.position.y = 1 + Math.sin(t * 0.8 + i * 2) * 0.35; p.rotation.z = Math.sin(t * 0.6 + i) * 0.05; p.position.z = 5 + Math.sin(t * 0.3 + i) * 1.2; }); }
+        update(dt, t) {
+            const gs = window.GameState;
+            this.W.update(dt); this.alps.update(dt * this.W.speed * 2600);
+            this.cum.forEach((c2, i) => { c2.position.z += dt * this.W.speed * 2600 * 0.8; if (c2.position.z > 260) { c2.position.z -= 1700; c2.position.x = (i % 2 ? 1 : -1) * (200 + Math.random() * 380); } });
+            this.cirrus.forEach(c2 => { c2.position.z += dt * 22; if (c2.position.z > 200) c2.position.z -= 1500; });
+            bobJet(this.jet, t);
+            // Vilken replik hörs? Amerikanen vickar på vingarna när han svarar, och båda viker av när Lasse har fått sitt ord.
+            const line = gs.subtitle && gs.subtitle.active ? gs.subtitle.text : '';
+            if (line && line !== this.lastLine) {
+                this.lastLine = line;
+                if (line.indexOf('Did you ask for homework') === 0 && this.rock === null) this.rock = t + 0.6;
+                if (line.indexOf('Afterburner. Det ska') === 0) this.lineNo = 8;
+            }
+            if (this.rock === null && t > 60) this.rock = t;
+            if (this.T1 === null && t >= 8 && (this.lineNo >= 8 || this._pendingDone || t > 90)) { this.T1 = t; if (this.rock === null) this.rock = -99; }
+            const brk = this.T1 === null ? 0 : Math.max(0, t - this.T1 - 0.5);
+            this.ph.forEach((p, i) => {
+                const sd = i ? 1 : -1, join = ease(0, 5, t - i * 0.7), u = p.userData;
+                // på plats vid vingen: små, långsamma rättningar som aldrig är riktigt i takt med den andre
+                let x = sd * 15.5 + 0.9 * Math.sin(t * 0.23 + i * 2.1) + 0.35 * Math.sin(t * 0.61 + i), y = 1 + 0.5 * Math.sin(t * 0.31 + i * 1.3) + 0.2 * Math.sin(t * 0.9 + i * 4), z = 6 + 1.6 * Math.sin(t * 0.17 + i * 2.7);
+                // de glider in bakifrån och underifrån
+                x += sd * 26 * (1 - join); y += -11 * (1 - join); z += 44 * (1 - join);
+                // och viker av: rollar ut från Draken och drar iväg uppåt
+                x += sd * brk * brk * 7; y += brk * brk * (i ? 3.4 : 2.2); z += -brk * brk * 5;
+                const vx = (x - u.last.x) / Math.max(dt, 1e-3), vy = (y - u.last.y) / Math.max(dt, 1e-3);
+                p.position.set(x, y, z); u.last.set(x, y, z);
+                const wave = this.rock !== null && i === 0 ? Math.sin((t - this.rock) * 7) * 0.5 * ease(0, 0.3, t - this.rock) * (1 - ease(1.5, 2.1, t - this.rock)) : 0;
+                const want = clamp01(Math.abs(vx) / 30) * -Math.sign(vx) * 0.9 + wave - sd * ease(0, 0.7, brk) * 1.25;
+                p.rotation.z += (want - p.rotation.z) * Math.min(1, dt * 5);
+                p.rotation.x += ((-vy * 0.012 - ease(0.3, 1.5, brk) * 0.3) - p.rotation.x) * Math.min(1, dt * 4);
+                p.rotation.y = Math.PI - sd * ease(0.4, 2.5, brk) * 0.5;
+                u.beacon.material.opacity = (t * 1.3 + i * 0.5) % 1 < 0.12 ? 1 : 0;
+                const hot = 1 + ease(0, 0.6, brk) * 1.6; u.flames.forEach((f, k) => { if (k % 2 === 0) { f.scale.set(1, hot, 1); f.material.opacity = 0.35 + 0.15 * Math.sin(t * 40 + k); } else f.scale.setScalar(2.6 * (0.9 + 0.1 * Math.sin(t * 37 + k)) * (0.8 + hot * 0.2)); });
+            });
+        }
     });
 
     // ------------------------------------------------------------------
@@ -315,9 +468,9 @@
         hotspots: {
             cockpit_radar: { look: ['lasse', 'Radarn är lugn. Fiskebåtar, en färja och ett eko som jag tror är Kreta.'] },
             cockpit_instrument: { look: ['conny', 'Kabintrycket stiger. Nåla pekar på nåt som ja skulle vilja översätta mä "ajvar".'] },
-            cockpit_radio: { look: ['lasse', 'Radion spelar italiensk schlager. Det blir inte bättre av att höra den genom en gasmoln.'] },
+            cockpit_radio: { look: ['lasse', 'Radion spelar italiensk schlager. Det blir inte bättre av att höra den genom ett gasmoln.'] },
             cockpit_conny: { look: ['lasse', 'Conny är grön i ansiktet men håller kursen. Stoltheten håller honom uppe. Den och säkerhetsbältet.'], other: ['conny', 'Ge mej inget ätbart, Lasse. Inget. Aldrig mer.'] },
-            cockpit_bag: { look: ['lasse', 'Väskan. Atlasen, betyget, Titos bubbelvin och längst ner limpan med messmöret.'] }
+            cockpit_bag: { look: ['lasse', 'Atlasen. Förarinstruktionen. Och längst ner något som har klibbat fast i fodret. Limpan!'] }
         }
     });
 
@@ -327,7 +480,7 @@
     makeScene({
         id: 'scene4_katanga', mode: 'cutscene', fog: [0xc08a60, 0.0012], grade: GRADE(1.15, 0.5, { highTint: [1.14, 1.0, 0.84] }), camera: CAMERA_FN(),
         build(R, gs) {
-            ensureBag(gs); if (!gs.hasItem('tito_champagne')) gs.addItem('tito_champagne');
+            ensureBag(gs); if (window.Engine.devMode && !gs.hasItem('tito_champagne')) gs.addItem('tito_champagne');
             const c = cockpit.call(this, R, gs, { sky: [[0, '#241a3a'], [0.36, '#6a3a4a'], [0.47, '#d0804a'], [0.5, '#f4c890'], [0.51, '#7a3a20'], [1, '#6a3018']], stars: 50, hemi: [0xffd0a0, 0x6a2a10, 0.9], sun: 0xffc080, sunI: 1.3, sunPos: [-5, 0.8, -8], sunSize: 70, ground: 'red', speed: 0.02, groundY: -34, cloud: 0xffd8b8, cloudOpacity: 0.4, clouds: 12, cloudY: -18 });
             const fx = this.fx, room = R.roomGroup;
             // palatset med trädgård, stängsel och rabatter, långt där nere
@@ -355,10 +508,16 @@
             ['berattare', 'Torsdag, strax före gryningen. Katangas röda jord låg svart under dem, och någonstans därnere stod Moïse Tshombes palats, vaktat av legosoldater med blickar kalla som pansarstål.'],
             ['conny', 'Aj! Böngrytan, Lasse! Dunderböna slår volter i buken! Ja kan inte hålla spaken still!'],
             ['legosoldat', 'Radarn visar ett föremål som hoppar i sidled, upp och ner, och baklänges! Mon capitaine, det där är inget flygplan. Det är ett ufo!'],
-            ['lasse', 'De tror att vi är ett ufo! Conny, det är ju lysande. Hade vi bara haft något som LYSTE också...']
+            ['lasse', 'De tror att vi är ett ufo! Conny, det är ju lysande. Hade vi bara haft något som LYSTE också...'],
+            ['berattare', 'I vår skröna hade FN fått uppgifter om att fyra män ur palatsvakten kunde ha varit inblandade i katastrofen vid Ndola. Nu ville pojkarna få dem ställda inför rätta.']
         ],
         interact(c, id, verb, item) {
             const fx = this.fx, gs = c.gs;
+            if (id === 'cockpit_bag') {
+                c.say('lasse', c.has('tito_champagne') ? 'Titos bubbelvin! Flaskan har en botten som en slägga.' :
+                    'Atlasen, förarinstruktionen och den där mässingsnyckeln som väger ett halvt kilo.');
+                return true;
+            }
             const ultimatum = () => c.choose([
                 ['"Legosoldater! Marschera till gränsen och låt er gripas av svensk polis!"', () => end([['lasse', 'LEGOSOLDATER I KATANGA! Dä här ä Lasse från Linköping! Ni ska marschera till gränsen mot Nordrhodesia å låta er gripas av svensk polis! Mä Yale-handbojor!']])],
                 ['"I Dag Hammarskjölds namn: lägg ner vapnen och gå hem."', () => end([['lasse', 'LEGOSOLDATER! I Dag Hammarskjölds namn: lägg ner vapnen! Å gå sen till gränsen mot Nordrhodesia, där står svensk polis å väntar mä Yale-handbojor! Dä ä inte ett förslag!']])],
@@ -395,7 +554,14 @@
                     c.seq([['lasse', 'Jag bankar på mikrofonen med botten av Titos bubbelvinsflaska. En gång. Två gånger. Tre...'], ['conny', 'Dä sprakade! Kontakten hoppade rätt! Du hörs över hela sta, Lasse! Säj nåt!']], ultimatum);
                     return true;
                 }
-                if (verb === 'ANVÄND' && item === 'pilsner_tom') { c.say('lasse', 'Pilsnerflaskan är för lätt. Det behövs en flaska med ordentlig botten.'); return true; }
+                if (verb === 'ANVÄND' && item === 'messing_nyckel') {
+                    c.set('katangaMic'); c.sfx('relay_clack');
+                    c.seq([['lasse', 'Jag knackar med mässingsnyckelns tjocka ände mot mikrofonens hölje. Hallå?'],
+                           ['conny', 'Ta dä lugnt! Du hörs ända hem te Linköping!'],
+                           ['lasse', 'Samma nyckel till flygplanet och till utrikespolitiken. Det ska farsan få höra.']], ultimatum);
+                    return true;
+                }
+                if (verb === 'ANVÄND' && item === 'pilsner_tom') { c.say('lasse', 'Pilsnerflaskan är för lätt. Jag behöver något tyngre. Metall, kanske?'); return true; }
                 if (verb === 'ANVÄND' && item) { c.say('lasse', 'Det får inte kontakten att hoppa rätt. Jag behöver något tungt och hårt att banka med.'); return true; }
                 c.say('lasse', 'Hallå? Hallå?! Bara knaster. Kontakten glappar. Farsan min brukar slå på radion hemma, med något tungt.');
                 return true;
@@ -418,8 +584,7 @@
             cockpit_radar: { look: ['conny', 'Radarn visar ett stort eko: palatset. Å en massa små som springer åt olika håll.'] },
             cockpit_instrument: { look: ['lasse', 'Höjdmätaren står på trettio meter och fartmätaren på noll. Enligt instruktionen ska det inte gå.'] },
             cockpit_radio: { look: ['lasse', 'Radion sprakar av röster på franska. Ordet "ufo" låter likadant på alla språk.'] },
-            cockpit_conny: { look: ['lasse', 'Conny håller planet i luften med tungan i mungipan och magen i uppror. Han har aldrig flugit bättre.'], other: ['conny', 'Lasse, ja har händera fulla! Å magen!'] },
-            cockpit_bag: { look: ['lasse', 'I väskan ligger förarinstruktionen, atlasen och Titos bubbelvin. Flaskan har en botten som en slägga.'] }
+            cockpit_conny: { look: ['lasse', 'Conny håller planet i luften med tungan i mungipan och magen i uppror. Han har aldrig flugit bättre.'], other: ['conny', 'Lasse, ja har händera fulla! Å magen!'] }
         }
     });
 

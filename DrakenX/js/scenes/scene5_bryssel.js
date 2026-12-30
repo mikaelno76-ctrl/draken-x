@@ -158,6 +158,14 @@
     // 2. GRAND-PLACE — skymning, och tre bokstäver på himlen
     // ==================================================================
     makeScene({
+        // En dialogmeny är körbara funktioner och följer inte med i en sparfil.
+        // Återskapa rätt fråga från antalet bokstäver vid återkomst.
+        onEnter(c) {
+            if (c.flag('ambKFinale') && !c.flag('ambKvallDone')) {
+                this.onInteract('amb_npc', 'PRATA MED', null);
+                return true;
+            }
+        },
         id: 'scene5_brysselkvall', fog: [0x2a2440, 0.008], grade: GRADE(1.75, { bloom: 0.7, bloomThreshold: 0.82, highTint: [1.14, 1.0, 0.84] }),
         playAs: ['june', Object.assign({}, JUNE, { coat: 0x7a2a3a })], starts: { default: [300, 640, 'right'] },
         cam25: { dist: 13, height: 2.0, lookY: 3.0 }, pan: [-3.0, 3.0],
@@ -242,7 +250,7 @@
         },
         interact(c, id, verb, item) {
             const sc = this, fx = this.fx, who = 'june', a = 'ambassador', act = ACT.includes(verb);
-            const letter = (n) => { fx.shown = n; c.gs.flags.ambKvallLetters = n; fx.reveal = { i: n - 1, t0: sc.t }; };
+            const letter = (n) => { fx.shown = n; c.set('ambKvallLetters', n); fx.reveal = { i: n - 1, t0: sc.t }; };
             const again = (line, retry) => c.seq([[a, line], [who, 'Nej. Det där dög inte. En gång till.']], retry);
             const round3 = () => {
                 letter(3);
@@ -274,6 +282,11 @@
                 ['"Du har säkert rätt, Walter."', () => again('Naturligtvis har jag rätt. Det är mitt yrke.', round1)]
             ]);
             if (id === 'amb_npc') {
+                if (act && c.flag('ambKFinale') && !c.flag('ambKvallDone')) {
+                    if (c.num('ambKvallLetters') === 2) round2b();
+                    else round1();
+                    return true;
+                }
                 if (!act) { c.say(who, c.flag('ambKvallDone') ? 'Walter ler. Jag har väntat fyra år på att få se hur det ser ut.' : 'Walter tittar ner i gatstenarna. Han säger att de i alla fall är stabila.'); return true; }
                 c.seq([[who, 'Walter, titta upp någon gång. Det är en vacker kväll.'], [a, 'Jag tittar på gatstenarna, June. De har legat här i trehundra år och har aldrig lovat någon något.']]);
                 return true;

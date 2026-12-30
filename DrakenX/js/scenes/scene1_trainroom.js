@@ -91,6 +91,9 @@
 
         reset(gs) {
             this.P = buildPaths();
+            this.time = this.bumped = this.bufferStop = this.coupledAt = this._saidBuf = 0;
+            this._saidSignal = this._saidCouple = this.moving = this.heldBySignal = false;
+            this.view = null;
             Object.keys(TURNOUTS).forEach(k => { TURNOUTS[k].state = 'main'; });
             this.power = 0; this.relay = 1; this.signalGo = false; this.overdriveT = 0;
             this.ttIdx = 1; this.ttAngle = this.ttTarget = TT_STOPS[1];
@@ -106,6 +109,39 @@
             this.consists[4].s = this.P.G.len - 0.02;
             this.active = 0;
             if (gs && gs.getFlag('trainRunning')) { this.power = 2; this.signalGo = true; }
+        },
+
+        // Spara bara banans mekanik. Geometri, motorljud och vy byggs om när man kommer tillbaka.
+        snapshot() {
+            if (!this.P) return null;
+            const { power, relay, signalGo, ttIdx, ttAngle, active, overdriveT, consists } = this;
+            return { version: 1, power, relay, signalGo, ttIdx, ttAngle, active, overdriveT,
+                consists: consists.map(({id, name, loco, facing, cars, trail, s}) => ({
+                    id, name, loco, facing, cars: cars.map(({kind, len, name}) => ({kind, len, name})),
+                    trail: trail.map(({path, sign}) => ({path, sign})), s
+                })),
+                switches: Object.fromEntries(Object.entries(TURNOUTS).map(([k, w]) => [k, w.state])) };
+        },
+
+        restore(data, gs) {
+            this.view = this.P = null;
+            if (data?.version !== 1) return;
+            this.reset(gs);
+            const {power, relay, signalGo, ttIdx, ttAngle, active, overdriveT, consists, switches} = data;
+            const validCars = this.consists.flatMap(c => c.cars).map(c => c.kind).sort().join();
+            const valid = c => c && Number.isFinite(c.s) && [1,-1].includes(c.facing) &&
+                Array.isArray(c.cars) && c.cars.length && Number.isInteger(c.loco) && c.loco >= -1 && c.loco < c.cars.length &&
+                c.cars.every(k => k && Number.isFinite(k.len) && k.len > 0 && k.len < 1) &&
+                Array.isArray(c.trail) && c.trail.length && c.trail.length < 100 &&
+                c.trail.every(e => e && Object.hasOwn(this.P, e.path) && [1,-1].includes(e.sign));
+            if (![0,1,2,3].includes(power) || ![1,-1].includes(relay) || typeof signalGo !== 'boolean' ||
+                !Number.isInteger(ttIdx) || !Number.isFinite(TT_STOPS[ttIdx]) || !Number.isFinite(ttAngle) ||
+                !Number.isFinite(overdriveT) || !Array.isArray(consists) || !consists.every(valid) ||
+                !Number.isInteger(active) || !consists[active] || consists[active].loco < 0 ||
+                consists.flatMap(c => c.cars).map(c => c.kind).sort().join() !== validCars ||
+                !Object.keys(TURNOUTS).every(k => ['main','div'].includes(switches?.[k]))) return;
+            Object.assign(this, {power, relay, signalGo, ttIdx, ttAngle, ttTarget: TT_STOPS[ttIdx], active, overdriveT, consists});
+            for (const k of Object.keys(TURNOUTS)) TURNOUTS[k].state = switches[k];
         },
 
         // ----- spårgeometri -----
@@ -704,7 +740,7 @@
                     { speaker: 'pappa', text: '(Inifrån pannrummet:) Vafalls?! Tjugofyra volt?! Vem kör mitt tåg på överspänning över viadukten? Lindningarna bränner! Jag kommer ut!' },
                     { speaker: 'conny', text: 'Bakom pusselkartongerna, Lasse! Fort!' },
                     { speaker: 'pappa', text: 'Ingen här. Reläet måste ha hängt sig. Så. Sexton volt, som det står i instruktionen. Duktig Krokodil.' },
-                    { speaker: 'pappa', text: 'Två Treo till. Och så sätter jag mig här en minut och vilar ögonen. Klockan i hallen står på kvart över fyra. Det hinner jag... gott... och väl...' },
+                    { speaker: 'pappa', text: 'Karin har rätt. Jag ska vila ögonen en stund. Klockan i hallen står på kvart över fyra. Det hinner jag… gott och väl…' },
                     { speaker: 'lasse', text: 'Han somnade i fåtöljen med handen på transformatorn. Och pannrumsdörren står på vid gavel!' },
                     { speaker: 'conny', text: 'Smyg, Lasse. Farsans ritbord står där inne, å där ligger allt han inte törs ha på jobbet.' }
                 ], () => { window.Engine.loadScene('villa_tagbana'); });
@@ -842,7 +878,7 @@
                 window.GoTo('villa_tagbana_narbild');
                 return true;
             case 'mj_pappa':
-                if (verb === 'PRATA MED') seq([['lasse', 'Farbror? Hallå?'], ['pappa', 'Mmm... luftintagen... sexton volt... inte röra Krokodilen...'], ['conny', 'Han sover som en stock i Kolmården. Två Treo å ett helt världsläge.']]);
+                if (verb === 'PRATA MED') seq([['lasse', 'Farbror? Hallå?'], ['pappa', 'Mmm... luftintagen... sexton volt... inte röra Krokodilen...'], ['conny', 'Låt honom sova du, Lasse. Ja lägger filten över knäna på honom.']]);
                 else if (verb === 'ANVÄND' || verb === 'PLOCKA UPP') say('conny', 'Rör inte farsan! Väcker du honom får vi sitta å lyssna på föredrag om deltavingar till jul.');
                 else say('lasse', 'Chefskonstruktören sover i fåtöljen med glasögonen på sned och handen på den blå transformatorn. Han ser nästan fridfull ut.');
                 if (A) A.playSFX('snore');

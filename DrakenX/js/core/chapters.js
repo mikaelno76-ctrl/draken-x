@@ -16,7 +16,7 @@ window.Chapters = {
         { id: 'linkoping', kicker: 'Kapitel 2', title: 'Linköping by night', prefix: ['scene2_'] },
         { id: 'hangaren', kicker: 'Kapitel 3', title: 'Tors Vrede', prefix: ['scene3_'] },
         { id: 'kobenhavn', kicker: 'Kapitel 4', title: 'Chocken över Köpenhamn', scenes: ['scene5_flyg_kobenhavn', 'scene5_amalienborg', 'scene5_kampmann'] },
-        { id: 'harpsund', kicker: 'Kapitel 5', title: 'En sladd som trasslat sig', scenes: ['scene5_harpsund', 'scene5_harpsund_inne', 'scene4_nordsjon'] },
+        { id: 'harpsund', kicker: 'Kapitel 5', title: 'En sladd som trasslat sig', scenes: ['scene5_harpsund', 'scene5_harpsund_inne', 'scene4_nordsjon', 'scene4_glapp'] },
         { id: 'bryssel', kicker: 'Kapitel 6', title: 'Rök över Bryssel', scenes: ['scene5_ambassad', 'scene5_flyg_bryssel', 'scene4_bryssel', 'scene5_brysselkvall'] },
         { id: 'ovala', kicker: 'Kapitel 7', title: 'En kaffekanna i Ovala rummet', scenes: ['scene5_ovala', 'scene4_fantomer'] },
         { id: 'belgrad', kicker: 'Kapitel 8', title: 'Ajvarfällan i Belgrad', scenes: ['scene4_belgrad'], prefix: ['scene6_'] },

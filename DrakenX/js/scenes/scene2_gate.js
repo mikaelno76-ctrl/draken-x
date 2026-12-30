@@ -52,6 +52,7 @@ window.Engine.registerScene('scene2_gate', {
         this._buildPoliceAndBultenCars(R, gs);
         this._buildSignpost(R);
         this._buildNightGuard(R, gs);
+        this._buildWetNight(R);
 
         R.spawnMainActors(true);
     },
@@ -118,6 +119,13 @@ window.Engine.registerScene('scene2_gate', {
             this.sirenLight.intensity = sirenActive ? (1.8 + Math.sin(t * 35) * 1.6) : 0.35;
         }
 
+        if (this.natt) {
+            const chase = this.chaseSequence.active;
+            if (this.smokeJets) this.smokeJets.forEach(j => { j.on = chase; });
+            if (this.policeLights) this.policeLights.set(chase && this.chaseSequence.timer > 2.0);
+            this.natt.update(dt, t);
+        }
+
         if (this.chaseSequence.active) {
             this.chaseSequence.timer += dt;
             const cs = this.chaseSequence;
@@ -147,6 +155,26 @@ window.Engine.registerScene('scene2_gate', {
         }
     },
 
+    /** Natten efter regnet: våt asfalt, lyktans spegling, pölar, och bilar med krom, lyktor och rök. */
+    _buildWetNight(R) {
+        const N = this.natt = window.Nattgata.create(R, R.roomGroup);
+        N.wet(this.road);
+        N.lamp(-3.05, 4.25, -1.9, 0xffe8a3, { len: 6.4, a: 0.4 });                         // gatlyktan i rondellen
+        N.reflect(-6.1, -1.9, 0xffbb33, { w: 1.6, len: 5.4, a: 0.4 });                      // Shell-skylten
+        N.reflect(-0.65, -2.2, 0xffaa44, { w: 1.0, len: 3.6, a: 0.3 });                     // vaktkurens fönster
+        [[-1.4, 1.6, 1.9, 0.7, 0.15], [3.6, 0.9, 1.4, 0.6, -0.25], [-6.6, 2.4, 1.3, 0.55, 0.3], [7.4, 2.2, 1.6, 0.6, 0], [1.2, 3.4, 1.1, 0.5, 0.2]].forEach(q => N.puddle(q[0], q[1], q[2], q[3], q[4]));
+        N.mist([[-10, 1.2, -5.5, 9], [5, 1.0, -6.0, 11], [11, 1.4, -4.6, 8]]);
+        this.smokeJets = [];
+        const L = { front: 1.98, rear: -1.98, y: 0.68, half: 0.52 };
+        if (this.policeCarGroup) { N.chrome(this.policeCarGroup); this.policeLights = N.headlights(this.policeCarGroup, Object.assign({ len: 7, on: false, lift: 0.12 }, L)); }
+        if (this.bultenCarGroup) {
+            N.chrome(this.bultenCarGroup); N.headlights(this.bultenCarGroup, Object.assign({ len: 9, lift: 0.05 }, L));
+            // raka rör och rykande däck när Bulten river runt rondellen
+            [-0.72, 0.72].forEach(z => this.smokeJets.push(N.exhaust(this.bultenCarGroup, { at: [-1.35, 0.12, z], n: 18, rate: 12, size: 0.5, grow: 3.6, life: 1.5, alpha: 0.46, color: 0xdfe3ea, back: 2.2, on: false })));
+            this.smokeJets.push(N.exhaust(this.bultenCarGroup, { at: [-2.05, 0.3, -0.5], n: 8, rate: 9, size: 0.25, grow: 1.4, life: 0.9, alpha: 0.4, color: 0x8a8f98, back: 3.5, on: false }));
+        }
+    },
+
     _buildNightGroundAndSky(R) {
         const ambient = new THREE.AmbientLight(0x28364a, 0.52);
         R.roomGroup.add(ambient);
@@ -161,6 +189,7 @@ window.Engine.registerScene('scene2_gate', {
         road.rotation.x = -Math.PI / 2;
         road.receiveShadow = true;
         R.roomGroup.add(road);
+        this.road = road;
 
         const curbMat = new THREE.MeshStandardMaterial({ color: 0x5a626e, roughness: 0.8 });
         const curb = new THREE.Mesh(new THREE.BoxGeometry(30, 0.16, 1.4), curbMat);
@@ -649,7 +678,9 @@ window.Engine.registerScene('scene2_gate', {
                     return true;
                 }
                 if (verb === 'TITTA PÅ') {
-                    V.speak('lasse', 'Gatlyktan mitt i rondellen framför Shell-macken. Om vi slår en pilsnerflaska i stolpen eller låter Conny busvissla härifrån så hör Bulten oss direkt!');
+                    V.speak('lasse', gs.hasItem('pilsner_tom')
+                        ? 'Gatlyktan mitt i rondellen framför Shell-macken. Om vi slår flaskan i stolpen och Conny busvisslar så hör Bulten oss direkt!'
+                        : 'Gatlyktan mitt i rondellen framför Shell-macken. Om Conny busvisslar härifrån så hör Bulten oss direkt!');
                     return true;
                 }
                 if (verb === 'ANVÄND' || verb === 'PLOCKA UPP' || verb === 'ÖPPNA' || verb === 'PRATA MED') {
@@ -743,7 +774,7 @@ window.Engine.registerScene('scene2_gate', {
                 }
                 gs.setFlag('fenceUnlocked', true);
                 gs.removeItem('kofot'); gs.removeItem('tidningsbunt');
-                if (A) { A.playSFX('crowbar_creak'); setTimeout(() => A.playSFX('door_heavy'), 900); }
+                if (A) { A.playSFX('crowbar_creak'); window.Engine.after(900, () => A.playSFX('door_heavy')); }
                 gs.webgl.cameraShake = 0.05;
                 V.speakSequence([
                     { speaker: 'nattvakt', text: '...å sen kommer du till Borensberg, där har min syster kafé, å därifrån ser du nästan Vättern om du står på tå...' },
@@ -816,14 +847,14 @@ window.Engine.registerScene('scene2_gate', {
         if (this.guard) this.guard.group.visible = true;      // Evert kliver ut ur kuren när sirenen går
 
         if (A) {
-            A.playSFX('bottles_clink');
-            setTimeout(() => {
+            if (gs.hasItem('pilsner_tom')) A.playSFX('bottles_clink');
+            window.Engine.after(600, () => {
                 A.playSFX('v8_cheva_burnout');
                 gs.webgl.cameraShake = 0.08;
-            }, 600);
-            setTimeout(() => {
+            });
+            window.Engine.after(2200, () => {
                 A.playSFX('police_siren_1961');
-            }, 2200);
+            });
         }
 
         this.chaseSequence.active = true;
@@ -834,7 +865,8 @@ window.Engine.registerScene('scene2_gate', {
         V.speakSequence([
             {
                 speaker: 'conny',
-                text: 'Ja klirrar till med pilsnerflaskan i lyktstolpen och drar en busvissling! Nu kommer han, Lasse!'
+                text: gs.hasItem('pilsner_tom') ? 'Ja klirrar till med pilsnerflaskan i lyktstolpen och drar en busvissling! Nu kommer han, Lasse!' :
+                    'Två fingrar i munnen å en busvissling så rutera skallrar på Shell! Nu kommer han, Lasse!'
             },
             {
                 speaker: 'bulten',

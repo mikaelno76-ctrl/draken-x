@@ -6,14 +6,13 @@
  *   - Övre Plan: Övre Hall (Sybordet), TV-rummet (Tjock-TV & Ball Chair),
  *                Röda Arbetsrummet (Facit), Badrummet, Pojkrummet & Krypinet!
  *   - Källarplan: Gillestugan/Källargången, Mörkrummet, Pannrummet/Ritbordet
- *                 samt Hobbyrummet med Märklin-tågbanan!
+ *                 Hobbyrummet med Märklin-tågbanan och Karins verkstad.
  * ============================================================================
  */
 
 window.HouseMap = {
     blockedDoors: {
-        'to_altan': 'Det ösregnar på altanen och dörren är reglad för hösten. Inget intressant där ute!',
-        'to_garage': 'Garaget och långförrådet är låsta med hänglås. Inget intressant där inne ikväll!'
+        'to_altan': 'Det ösregnar på altanen och dörren är reglad för hösten. Inget intressant där ute!'
     },
 
     // Stämning (färggradering/exponering) per rum – se PostFX.DEFAULT_GRADE för alla nycklar
@@ -39,7 +38,7 @@ window.HouseMap = {
             floorColor: 0x6e4526,
             woodFloor: true,
             ambient: 0.58,
-            intro: 'Föräldrarnas sovrum i vänstra flygeln! Kolla in mässingsljuskronan, den runda ljusblå sammetskudden på det blåa överkastet och nattduksbordet med franslampan!',
+            intro: 'Sch… Nä, här är ingen. Lampan på nattduksbordet lyser än.',
             doors: [
                 { id: 'to_hall', x: 5.8, label: 'Dörr tillbaka ut till Hallen', target: 'scene1_villa', walkX: 1100 }
             ]
@@ -52,7 +51,7 @@ window.HouseMap = {
             wallpaperType: 'wp_bersa',
             ambient: 0.62,
             furnitureSet: 'kitchen',
-            intro: 'Kolla in Stig Lindbergs Berså-tapet på väggarna, Bumling-lampan över det runda bordet och Kavlis Raketost på bänken! Och där står Tant Karin!',
+            intro: 'Där står tant Karin vid diskbänken. Det luktar lingon ända ut i hallen.',
             doors: [
                 { id: 'to_hall', x: -5.8, label: 'Dörr ut till Hallen & Vardagsrummet', target: 'scene1_villa', walkX: 180 },
                 { id: 'to_matsal', x: 5.8, label: 'Serveringsgång till Finrum & Matsal', target: 'villa_matsal', walkX: 1100 }
@@ -67,7 +66,7 @@ window.HouseMap = {
             wainscoting: true,
             ambient: 0.58,
             furnitureSet: 'finrum',
-            intro: 'Finrummet med salviagrön medaljongtapet, vit träbröstpanel, Bubble-lampor, abstrakt konst och Cado-vägghyllan i teak!',
+            intro: 'Finrummet och matsalen! Salviagrön medaljongtapet, Cado-vägghyllan i teak, soffgruppen vid moraklockan och ett dukat matsalsbord under Bubble-lamporna.',
             doors: [
                 { id: 'to_hall', x: -6.2, label: 'Öppning mot Hallen & Vardagsrummet', target: 'scene1_villa', walkX: 150 },
                 { id: 'to_altan', x: 6.2, label: 'Glasveranda mot Altanen (Reglad)', target: 'BLOCKED', walkX: 1120 }
@@ -85,7 +84,7 @@ window.HouseMap = {
                 { id: 'to_bottenplan', x: -6.2, label: 'Trappan ner till Bottenplan (Hallen)', target: 'scene1_villa', walkX: 150 },
                 { id: 'to_tvrum', x: -3.2, label: 'Dörr till TV-rummet (Tjock-TV & Ball Chair)', target: 'villa_tvrum', walkX: 390 },
                 { id: 'to_bad_uppe', x: -0.6, label: 'Dörr till Badrummet (Muggen)', target: 'villa_bad_uppe', walkX: 590 },
-                { id: 'to_mitt_sovrum', x: 3.4, label: 'Dörr till "Mitt sovrum" (Röda skrivbordet)', target: 'villa_mitt_sovrum', walkX: 900 },
+                { id: 'to_mitt_sovrum', x: 3.4, label: 'Dörr till arbets- och jaktrummet (röda skrivbordet)', target: 'villa_mitt_sovrum', walkX: 900 },
                 { id: 'to_pojkrum', x: 6.2, label: 'Dörr till "Mitt rum" (Pojkrummet med lutan)', target: 'scene1_boyroom', walkX: 1120 }
             ]
         },
@@ -110,20 +109,20 @@ window.HouseMap = {
             wallpaperType: 'wp_droppar',
             ambient: 0.56,
             furnitureSet: 'tvrum',
-            intro: 'TV- och musikrummet! Här står 1961 års tjock-TV med röd Philips skivspelare, trearmad golvlampa, trekantigt Perstorpsbord och den vita klotfåtöljen!',
+            intro: 'TV- och musikrummet! Tjock-TV:n med den röda Philips-skivspelaren och den vita klotfåtöljen till vänster, och till höger pianot, dragspelet och farmors gamla tramporgel.',
             doors: [
                 { id: 'to_ovre_hall', x: 5.8, label: 'Dörr ut till Övre Hallen', target: 'villa_ovre_hall', walkX: 1100 }
             ]
         },
         'villa_mitt_sovrum': {
-            title: 'Övre plan: Arbetsrummet / "Mitt sovrum" (Facit)',
+            title: 'Övre plan: Arbets- & Jaktrummet (Facit & Troféer)',
             wallColor: 0x1b4d5e,
             floorColor: 0x8a8f86,
             woodFloor: false,
             floorType: 'carpet',
             ambient: 0.58,
             furnitureSet: 'red_study',
-            intro: 'Det blågröna arbetsrummet! Här står det knallröda skrivbordet med Facit-skrivmaskinen, gula tulpaner och Ivar Lo-Johansson på vägghyllan!',
+            intro: 'Arbetsrummet, som också är jaktrum. Det knallröda skrivbordet med Facit-skrivmaskinen står kvar i mitten, men resten av väggarna har älgen, rådjurshornen och bössorna tagit över.',
             doors: [
                 { id: 'to_ovre_hall', x: -5.8, label: 'Dörr ut till Övre Hallen', target: 'villa_ovre_hall', walkX: 180 },
                 { id: 'to_pojkrum', x: 5.8, label: 'Mellandörr till Pojkrummet ("Mitt rum")', target: 'scene1_boyroom', walkX: 1100 }
@@ -145,13 +144,13 @@ window.HouseMap = {
             wallColor: 0x5c4632,
             floorColor: 0x2b2e33,
             ambient: 0.50,
-            intro: 'Källarens gillestuga! Här nere står serveringsvagnen, den röda strutlampan, sodasifonerna och Elvis- och James Dean-affischerna mellan dörrarna till Mörkrummet och Tågbanan!',
+            intro: 'Källarens gillestuga! Här nere står serveringsvagnen, den röda strutlampan, sodasifonerna och Elvis- och James Dean-affischerna mellan dörrarna. Längst till höger ligger Karins verkstad.',
             doors: [
                 { id: 'to_bottenplan', x: -6.4, label: 'Källartrappan upp till Bottenplan (Hallen)', target: 'scene1_villa', walkX: 140 },
                 { id: 'to_morkrum', x: -3.6, label: 'Ljustät dörr till Mörkrummet', target: 'villa_morkrum', walkX: 350 },
                 { id: 'to_tvatt', x: -0.1, label: 'Dörr till Pannrummet & Konstruktörens Ritbord', target: 'villa_tvatt_pannrum', walkX: 630 },
                 { id: 'to_tagbana', x: 3.3, label: 'Dörr till Hobbyrummet & "Min tågbana"', target: 'villa_tagbana', walkX: 900 },
-                { id: 'to_garage', x: 6.2, label: 'Plåtdörr till Garage & Förråd (Låst)', target: 'BLOCKED', walkX: 1120 }
+                { id: 'to_verkstad', x: 6.2, label: 'Karins Maskinservice · Verkstaden', target: 'villa_verkstad', walkX: 1120 }
             ]
         },
         'villa_morkrum': {
@@ -170,7 +169,7 @@ window.HouseMap = {
             wallColor: 0x383d3b,
             floorColor: 0x262928,
             ambient: 0.50,
-            intro: 'Pannrummet och farsans hemliga källarkontor! Här står hans lutande ritbord på gjutjärnspelare bredvid det fastbultade SAAB-kassaskåpet!',
+            intro: 'Pannrummet och farsans hemliga källarkontor! Här står hans lutande ritbord på gjutjärnspelare bredvid det fastbultade SAAB-kassaskåpet, med oljepannan mullrande i ena hörnet och tvätten på tork i det andra.',
             doors: [
                 { id: 'to_kallare_hall', x: -5.8, label: 'Dörr ut till Gillestugan & Källargången', target: 'villa_kallare_hall', walkX: 180 },
                 { id: 'to_tagbana', x: 5.8, label: 'Genomgång till Hobbyrummet ("Min tågbana")', target: 'villa_tagbana', walkX: 1100 }
@@ -254,6 +253,9 @@ window.HouseMap = {
                         if (roomId === 'villa_matsal') window.RetroLivingPack1961.buildFinrumArtAndCabinet(R);
                     }
 
+                    // 5. Möbleringen: tak, fönster, mattor, tavlor och rummens nya prägel (jaktrum, musikrum)
+                    if (window.Villa1961) window.Villa1961.furnish(R, roomId);
+
                     R.spawnMainActors(true);
                 },
 
@@ -266,6 +268,7 @@ window.HouseMap = {
                 onEnter() {
                     const gs = window.GameState;
                     const visitedFlag = `visited_${roomId}`;
+                    if (roomId === 'villa_bad_uppe') gs.setFlag('needsBathroom', false);
                     if (!gs.getFlag(visitedFlag)) {
                         gs.setFlag(visitedFlag, true);
                         window.VoiceEngine.speak('lasse', cfg.intro);
@@ -273,6 +276,9 @@ window.HouseMap = {
                 },
 
                 onInteract(hotspotId, verb, selectedItem) {
+                    if (window.Villa1961 && window.Villa1961.handle(hotspotId, verb)) {
+                        return true;
+                    }
                     if (window.FurniturePack1961 && window.FurniturePack1961.handleFurnitureInteraction(hotspotId, verb)) {
                         return true;
                     }
@@ -291,14 +297,14 @@ window.HouseMap = {
                     const door = cfg.doors.find(d => d.id === hotspotId);
                     if (door) {
                         if (door.target === 'villa_tvatt_pannrum' && !window.GameState.getFlag('pannrumOpen')) {
-                            if (window.AudioEngine) window.AudioEngine.playSFX('treo_fizz');
                             window.VoiceEngine.speakSequence([
-                                { speaker: 'pappa', text: '(Inifrån pannrummet:) Upptaget! Jag räknar på luftintagen och får inte störas. Ställ maten utanför!' },
+                                { speaker: 'pappa', text: 'Är det du, Karin? Jag ska bara räkna färdigt på luftintagen. Jag kommer snart, jag lovar.' },
                                 { speaker: 'conny', text: 'Gubben har låst inifrån. Dä finns bara en sak i hela världen som får ut honom: att nån kör hans tågbana fel.' }
                             ]);
                             return true;
                         }
-                        if (door.id === 'to_bad_uppe' && !window.GameState.getFlag('needsBathroom')) {
+                        if (door.id === 'to_bad_uppe' && !window.GameState.getFlag('needsBathroom')
+                            && !window.GameState.getFlag('visited_villa_bad_uppe')) {
                             window.VoiceEngine.speak('lasse', 'Jag är inte ett dugg kissnödig än. Vi måste höra på radion och ta en styrketår ur väskan först!');
                             return true;
                         }
@@ -307,7 +313,7 @@ window.HouseMap = {
                             window.VoiceEngine.speakSequence([
                                 {
                                     speaker: 'lasse',
-                                    text: 'På handfatskanten ligger ett tomt Treo-rör och en blöt lapp ur farsans skjortficka: "Har slängt ifrån mig mässingsnyckeln till J 35X Tors Vrede på virkade duken i hallen och skrivit utkast till polisanmälan mot Bulten på Facit-maskinen i röda rummet!"'
+                                    text: 'Det ligger en fuktig lapp på handfatskanten. Det är din pappas stil, Conny. ”Mässingsnyckeln till J 35X Tors Vrede på virkade duken i hallen. Anmälan mot Bulten i Facit-maskinen på röda skrivbordet i arbetsrummet.”'
                                 },
                                 {
                                     speaker: 'conny',
@@ -471,10 +477,11 @@ window.HouseMap = {
         bowlIn.position.y = 0.955;
         const faucet = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 10), chrome);
         faucet.position.set(0, 1.05, -0.17);
-        const tube = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.14), new THREE.MeshStandardMaterial({ color: 0xe6e0d0, roughness: 0.5 }));
-        tube.position.set(-0.22, 1.0, 0.0);
-        tube.rotation.y = 0.4;
-        sink.add(ped, bowlS, bowlIn, faucet, tube);
+        const note = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.006, 0.19), new THREE.MeshStandardMaterial({ color: 0xffefbf, roughness: 0.65 }));
+        note.position.set(-0.30, 0.086, 0.08);
+        note.rotation.y = 0.16;
+        bowlS.add(note);
+        sink.add(ped, bowlS, bowlIn, faucet);
         add(sink, 1.8, 0, -3.05);
 
         // Spegelskåp med lampa
@@ -523,6 +530,10 @@ window.HouseMap = {
         knob.position.set(0.50, 1.45, 0.14);
 
         group.add(frame, panel, knob);
+        if (doorCfg.target === 'villa_verkstad') {
+            SceneKit.sign(panel, 'KARINS\nMASKINSERVICE', 1.22, .47, 0, .66, .113,
+                { bg: '#154945', fg: '#ffedbf', border: '#e5c181' });
+        }
         group.position.set(doorCfg.x, 0, -3.36);
         R.roomGroup.add(group);
 
@@ -576,7 +587,7 @@ window.HouseMap = {
 
     injectMainHallConnections(R) {
         const extraDoors = [
-            { id: 'door_to_ovre_plan', x: -4.1, label: 'Trappa upp till Övre Plan (TV-rum, Röda rummet & Pojkrum)', walkX: 305 },
+            { id: 'door_to_ovre_plan', x: -4.1, label: 'Trappa upp till Övre Plan (TV-rum, Arbetsrummet & Pojkrum)', walkX: 305 },
             { id: 'door_to_kok', x: 1.45, label: 'Dörr in till Berså-Köket (Tant Karin)', walkX: 745 },
             { id: 'door_to_matsal', x: 4.85, label: 'Öppning till Finrum & Matsal', walkX: 1010 },
             { id: 'door_to_gastrum', x: -7.5, label: 'Dörr till Föräldrasovrummet (Vänster flygel)', walkX: 60 }

@@ -44,7 +44,7 @@ window.FurniturePack1961 = {
     // RUM D: BERSÅ-KÖKET (villa_kok) - Tant Karin, Bumling, Raketost & Kanelburk!
     // ========================================================================
     buildKitchenAndMom(R) {
-        const cabinetMat = new THREE.MeshStandardMaterial({ color: 0x6ab0b8, roughness: 0.4 });
+        const cabinetMat = new THREE.MeshStandardMaterial({ color: 0x8c9877, roughness: 0.4 });
         const steelMat = new THREE.MeshStandardMaterial({ color: 0xd0d7de, metalness: 0.85, roughness: 0.2 });
         const copperMat = new THREE.MeshStandardMaterial({ color: 0xc86428, metalness: 0.75, roughness: 0.25 });
         const whitePaint = new THREE.MeshStandardMaterial({ color: 0xf5f5f0, roughness: 0.25 });
@@ -61,10 +61,26 @@ window.FurniturePack1961 = {
         kettle.position.set(-1.1, 1.10, 0);
 
         const bowl = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.24, 0.14, 0.18, 16),
-            new THREE.MeshStandardMaterial({ color: 0xf5ebd6, roughness: 0.3 })
+            new THREE.CylinderGeometry(0.24, 0.14, 0.18, 24),
+            new THREE.MeshStandardMaterial({ color: 0xe7b34f, roughness: 0.3 })
         );
         bowl.position.set(0.65, 1.07, 0.08);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.009, 6, 32),
+            new THREE.MeshStandardMaterial({ color: 0x383127 }));
+        rim.position.y = 0.09;
+        rim.rotation.x = Math.PI / 2;
+        const berries = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 12),
+            new THREE.MeshStandardMaterial({ color: 0xcd5f73 }));
+        berries.position.y = 0.09;
+        const whisk = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.014, 0.4, 8), steelMat);
+        bowl.add(rim, berries, whisk);
+        bowl.setWhipped = done => {
+            berries.scale.y = done ? 0.39 : 0.08;
+            berries.material.color.setHex(done ? 0xffb3bc : 0xcd5f73);
+            whisk.rotation.z = done ? 0 : -0.75;
+            whisk.position.set(done ? 0 : 0.15, done ? 0.27 : 0.23, 0);
+            bowl.userData.name = 'Gul skål med ' + (done ? 'färdigvispad' : 'ovispad') + ' klappgröt på diskbänken';
+        };
 
         // KAVLIS RAKETOST PÅ KÖKSBÄNKEN (Rödgul tub med snöre från image_2ca003.jpg!)
         const raketOst = new THREE.Mesh(
@@ -100,11 +116,13 @@ window.FurniturePack1961 = {
 
         R.registerInteractive(bowl, {
             id: 'koks_klappgrot_skal',
-            name: 'Stor porslinsskål med ovispad klappgröt på diskbänken',
+            name: 'Gul skål med klappgröt',
             walkX: 540,
             walkY: 585,
             lookAt: 'front'
         });
+
+        bowl.setWhipped(GameState.getFlag('helpedMomInKitchen'));
 
         R.registerInteractive(raketOst, {
             id: 'kavlis_raketost',
@@ -123,7 +141,7 @@ window.FurniturePack1961 = {
         });
 
         // 2. BERSÅ-MATHÖRNAN (Från image_2ca6ec.jpg: Vit Bumling-lampa, runt träbord, Myran-stolar & Berså-kanna!)
-        consthookGroup = new THREE.Group();
+        const diningGroup = new THREE.Group();
         const oakTableMat = new THREE.MeshStandardMaterial({ color: 0x7c4d25, map: R.proceduralTextures.wood, roughness: 0.4 });
         const greenChairMat = new THREE.MeshStandardMaterial({ color: 0x113826, roughness: 0.35 });
 
@@ -131,12 +149,12 @@ window.FurniturePack1961 = {
         const roundTop = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.06, 22), oakTableMat);
         roundTop.position.y = 0.82;
         roundTop.castShadow = true;
-        consthookGroup.add(roundTop);
+        diningGroup.add(roundTop);
 
         [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]].forEach(([lx, lz]) => {
             const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.025, 0.82, 10), oakTableMat);
             leg.position.set(lx, 0.41, lz);
-            consthookGroup.add(leg);
+            diningGroup.add(leg);
         });
 
         // Berså-kanna & kaffekopp på bordet
@@ -145,7 +163,7 @@ window.FurniturePack1961 = {
             new THREE.MeshStandardMaterial({ map: R.proceduralTextures.wp_bersa })
         );
         bersaPitcher.position.set(-0.22, 0.96, 0.05);
-        consthookGroup.add(bersaPitcher);
+        diningGroup.add(bersaPitcher);
 
         // 2 Mörkgröna Myran-stolar på kromben (image_2ca6ec.jpg!)
         [-0.78, 0.78].forEach((cx, i) => {
@@ -155,7 +173,7 @@ window.FurniturePack1961 = {
             back.scale.set(1.0, 1.1, 0.2);
             back.position.set(cx * 1.15, 0.82, 0.32);
             back.rotation.y = i === 0 ? 1.2 : -1.2;
-            consthookGroup.add(seat, back);
+            diningGroup.add(seat, back);
         });
 
         // Vit "Bumling"-pendellampa som hänger ner över det runda bordet (image_2ca6ec.jpg!)
@@ -167,10 +185,10 @@ window.FurniturePack1961 = {
         bumlingShade.position.set(0, 1.96, 0);
         const bumlingLight = new THREE.PointLight(0xfff2cc, 1.1, 7);
         bumlingLight.position.set(0, 1.75, 0);
-        consthookGroup.add(bumlingCord, bumlingTop, bumlingShade, bumlingLight);
+        diningGroup.add(bumlingCord, bumlingTop, bumlingShade, bumlingLight);
 
-        consthookGroup.position.set(2.55, 0, -1.85);
-        R.roomGroup.add(consthookGroup);
+        diningGroup.position.set(2.55, 0, -1.85);
+        R.roomGroup.add(diningGroup);
 
         R.registerInteractive(bersaPitcher, {
             id: 'bersa_porslin_bord',
@@ -356,6 +374,21 @@ window.FurniturePack1961 = {
             walkY: 635,
             lookAt: 'front'
         });
+    },
+
+    /** Skärmkoordinat att gå till framför en möbel i världs-x */
+    _walkX(x) {
+        return Math.round(640 + (Math.max(-6, Math.min(6, x)) / 6.8) * 640);
+    },
+
+    // Chefsskrivbordet stod förr mitt i finrummet. Nu står det i källarkontoret
+    // (se scene1_mobler.js) och finrummet har fått ett matsalsbord i stället.
+    buildChiefDesk(R, x = 2.6, z = -1.25, ry = -0.25) {
+        const teakMat = new THREE.MeshStandardMaterial({
+            color: 0x8a481c,
+            map: R.proceduralTextures.wood,
+            roughness: 0.32
+        });
 
         // 5. CHEFSSKRIVBORD MED A-BEN
         const deskGroup = new THREE.Group();
@@ -376,15 +409,15 @@ window.FurniturePack1961 = {
             deskGroup.add(legA1, legA2);
         });
         deskGroup.add(deskTop, leftDrawers, rightCab);
-        deskGroup.position.set(2.6, 0, -1.25);
-        deskGroup.rotation.y = -0.25;
+        deskGroup.position.set(x, 0, z);
+        deskGroup.rotation.y = ry;
         R.roomGroup.add(deskGroup);
 
         R.registerInteractive(deskTop, {
             id: 'teak_chefsskrivbord',
             name: 'Frisvävande chefsskrivbord i teak med A-ben',
-            walkX: 830,
-            walkY: 640,
+            walkX: this._walkX(x),
+            walkY: z < -2.2 ? 600 : 640,
             lookAt: 'right'
         });
     },
@@ -423,7 +456,11 @@ window.FurniturePack1961 = {
             walkY: 600,
             lookAt: 'left'
         });
+    },
 
+    // Läderfåtöljen och läsfåtöljen stod förr i TV-rummet. Läderfåtöljen står nu
+    // under älgen i jaktrummet och den rutiga i övre hallens läshörna.
+    buildLeatherChair(R, x = 0.45, z = -2.25, ry = -0.25) {
         const leatherGroup = new THREE.Group();
         const cognacLeather = new THREE.MeshStandardMaterial({ color: 0x8c3f19, roughness: 0.28, metalness: 0.12 });
         const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe6e6e6, metalness: 0.95, roughness: 0.1 });
@@ -446,18 +483,20 @@ window.FurniturePack1961 = {
         ottomanTop.rotation.x = 0.12;
 
         leatherGroup.add(swivelStar, lSeat, lBack, headPillow, ottomanBase, ottomanTop);
-        leatherGroup.position.set(0.45, 0, -2.25);
-        leatherGroup.rotation.y = -0.25;
+        leatherGroup.position.set(x, 0, z);
+        leatherGroup.rotation.y = ry;
         R.roomGroup.add(leatherGroup);
 
         R.registerInteractive(lBack, {
             id: 'cognac_laderfatolj',
             name: 'Konjaksbrun snurrfåtölj i läder med fotpall',
-            walkX: 680,
+            walkX: this._walkX(x),
             walkY: 605,
             lookAt: 'front'
         });
+    },
 
+    buildPlaidChair(R, x = 2.9, z = -2.10, ry = -0.4) {
         const plaidGroup = new THREE.Group();
         const plaidMat = new THREE.MeshStandardMaterial({ map: this._getPlaidTexture(), roughness: 0.8 });
         const teakArmMat = new THREE.MeshStandardMaterial({ color: 0x7c441e, roughness: 0.35 });
@@ -473,14 +512,14 @@ window.FurniturePack1961 = {
             plaidGroup.add(curvedArm);
         });
         plaidGroup.add(pSeat, pHighBack);
-        plaidGroup.position.set(2.9, 0, -2.10);
-        plaidGroup.rotation.y = -0.4;
+        plaidGroup.position.set(x, 0, z);
+        plaidGroup.rotation.y = ry;
         R.roomGroup.add(plaidGroup);
 
         R.registerInteractive(pHighBack, {
             id: 'rutig_lasfatolj',
             name: 'Högryggad läsfåtölj i skotskrutigt 60-talstyg',
-            walkX: 900,
+            walkX: this._walkX(x),
             walkY: 605,
             lookAt: 'right'
         });
@@ -621,54 +660,49 @@ window.FurniturePack1961 = {
                     V.speak('lasse', 'Klappgröten är redan vispad så den står som ett moln i skålen!');
                     return true;
                 }
-                if (A) A.playSFX('pickup');
-                gs.setFlag('helpedMomInKitchen', true);
+                if (verb === 'TITTA PÅ') {
+                    V.speak('lasse', 'Klappgröt på lingon. Ska jag ta och vispa färdigt den åt tant Karin?');
+                    return true;
+                }
+                gs.setFlag('helpedMomInKitchen');
+                Renderer.clickableMeshes.find(m => m.userData.id === hotspotId)?.setWhipped(true);
                 V.speakSequence([
-                    {
-                        speaker: 'lasse',
-                        text: 'Jag tar ballongvispen och vispar Tant Karins lingon-klappgröt för glatta livet tills den blir alldeles vit och fluffig!'
-                    },
-                    {
-                        speaker: 'mamma',
-                        text: 'Åh vad snällt av dig, Lasse lilla! Kom och prata med mig här vid bänken så ska du få en sak jag hittade när jag städade!'
-                    }
+                    { speaker: 'lasse', text: 'Så där, tant Karin. Nu står vispen av sig själv!' },
+                    { speaker: 'mamma', text: 'Precis som den ska. Tack, Lasse. Kom hit till mig vid diskbänken ett slag. Jag har en sak åt dig.' }
                 ]);
                 return true;
 
             case 'tant_karin_mamma':
                 if (!gs.getFlag('helpedMomInKitchen')) {
                     V.speakSequence([
-                        {
-                            speaker: 'mamma',
-                            text: 'Hej pojkar! Jag är så orolig för Connys pappa som låst in sig i källaren... Lasse lilla, orkar du vispa färdigt skålen med klappgröt på diskbänken åt mig, så har jag en liten överraskning till dig sen?'
-                        },
-                        {
-                            speaker: 'lasse',
-                            text: 'Självklart tant Karin! Jag hugger tag i klappgröten på bänken direkt!'
-                        }
+                        { speaker: 'lasse', text: 'Hur är det med farbror, tant Karin?' },
+                        { speaker: 'mamma', text: gs.getFlag('pannrumOpen')
+                            ? 'Han har somnat vid tågbanan, hörde jag. Låt honom sova en stund, är ni snälla.'
+                            : 'Lite bättre. Han ville ner till sitt ritbord en stund. Du vet hur han är.' },
+                        { speaker: 'lasse', text: 'Ska jag hjälpa till med nåt?' },
+                        { speaker: 'mamma', text: 'Ja tack, Lasse lilla. Vill du vispa färdigt klappgröten åt mig? Skålen står där på diskbänken.' }
                     ]);
                     return true;
                 }
                 if (!gs.getFlag('receivedClayHeart')) {
-                    gs.setFlag('receivedClayHeart', true);
-                    gs.addItem('lerhjarta_dagis');
                     V.speakSequence([
-                        {
-                            speaker: 'mamma',
-                            text: 'Tack för hjälpen med gröten, Lasse! Och titta här vad jag hittade när jag städade källarförrådet: det är ett litet rött hjärta i bränd lera som du gjorde på lekskolan när du och Conny var fem år och glömde kvar här!'
-                        },
-                        {
-                            speaker: 'lasse',
-                            text: 'Åh... tack så hemskt mycket tant Karin, vad fint att du sparade det! (Viskar för sig själv:) Herregud vad pinsamt... ett skevt lerhjärta från lekskolan! Vad ska jag med det töntiga skräpet till?!'
-                        },
-                        {
-                            speaker: 'conny',
-                            text: 'Haha! Spara dä i fickan du, Ler-Lasse! Man vet aldrig när man stöter på en äkta prinsessa i utlandet!'
-                        }
-                    ]);
+                        { speaker: 'mamma', text: 'Vet du vad jag fick i handen när jag skulle lägga undan handduken? Känner du igen det här?' },
+                        { speaker: 'lasse', text: 'Nämen… mitt hjärta! Det gjorde jag ju på lekskolan.' },
+                        { speaker: 'mamma', text: 'Du glömde det här hos oss. Du var fem år. Minns du vad den lilla gropen var till för?' },
+                        { speaker: 'lasse', text: 'Där skulle man ha tummen när man höll i det.' },
+                        { speaker: 'lasse', text: 'Titta, Conny. Den får inte plats längre.' },
+                        { speaker: 'conny', text: 'Nä. Du har ju blitt rätt stor, du.' },
+                        { speaker: 'lasse', text: 'Har tant Karin sparat det åt mig i alla dom här åren?' },
+                        { speaker: 'mamma', text: 'Först åt dig. Sen blev jag så van att hitta det där när jag tog en ren handduk.' },
+                        { speaker: 'lasse', text: 'Vill tant Karin ha det kvar?' },
+                        { speaker: 'mamma', text: 'Nej, ta du det. Det kanske är nån annan som behöver hålla i det en stund.' }
+                    ], () => {
+                        gs.setFlag('receivedClayHeart');
+                        gs.addItem('lerhjarta_dagis');
+                    });
                     return true;
                 }
-                V.speak('mamma', 'Ta på er ordentligt om ni ska ut i höstkvällen pojkar, och glöm inte Skogaholmslimpan i hallen!');
+                V.speak('mamma', 'Ta på er ordentligt om ni ska ut i höstkvällen, pojkar. Och glöm inte Skogaholmslimpan i hallen!');
                 return true;
 
             case 'facit_skrivmaskin':

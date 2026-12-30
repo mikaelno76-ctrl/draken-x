@@ -37,7 +37,7 @@ window.UI = {
         this.ctx = this.canvas.getContext('2d');
 
         // Stöd för Retina / 4K-skärmar utan att ändra de logiska koordinaterna (1280x1024)!
-        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.dpr = window.GameState.settings.graphics === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 2);
         this.canvas.width = 1280 * this.dpr;
         this.canvas.height = 1024 * this.dpr;
 
@@ -116,7 +116,9 @@ window.UI = {
             return;
         }
 
+        window.Engine.activeSceneObj?.drawPlate?.(ctx);
         this._drawTitleCard(ctx);
+        if (window.Cabin?.compact) { ctx.restore(); return; }
         this._drawObjective(ctx, gs);
 
         if (gs.subtitle.active && gs.subtitle.text) {
@@ -424,7 +426,7 @@ window.UI = {
                 break;
 
             case 'report_card':
-                // Vårterminsbetyg med rött sigill och Ba+ i snirklig skrift
+                // Lasses starka trea i engelska
                 ctx.fillStyle = '#f7eed7';
                 ctx.fillRect(cx - 18, cy - 16, 36, 32);
                 ctx.strokeStyle = '#8c7a5b';
@@ -432,7 +434,7 @@ window.UI = {
                 ctx.fillStyle = '#b52222';
                 ctx.font = 'italic bold 14px serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('Ba+', cx, cy + 4);
+                ctx.fillText('3', cx, cy + 4);
                 break;
 
             case 'bottle_pilsner':
@@ -455,6 +457,23 @@ window.UI = {
                 ctx.fillRect(cx - 5, cy - 19, 10, 3);
                 break;
 
+            case 'phone_cord':
+                ctx.lineWidth = 5;
+                ctx.lineCap = 'round';
+                for (const [color, width] of [['#281d15', 7], ['#cd9856', 4]]) {
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = width;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - 28, cy + 14);
+                    for (let i = -16; i <= 16; i += 8)
+                        ctx.bezierCurveTo(cx+i+20, cy-28, cx+i-19, cy-28, cx+i, cy+10);
+                    ctx.lineTo(cx+27,cy-8);
+                    ctx.stroke();
+                }
+                ctx.fillStyle = '#e9c48b';
+                ctx.fillRect(cx-34,cy+9,10,10);
+                ctx.fillRect(cx+23,cy-14,10,10);
+                break;
             case 'clay_heart':
                 // Skevt handknådat lerhjärta med glans och inristat "L"
                 ctx.fillStyle = '#b82424';
@@ -730,6 +749,7 @@ window.UI = {
             if (window.VoiceEngine && window.VoiceEngine.skip()) return true;
         }
 
+        if (window.VoiceEngine?.blocking) return true;
         if (y < 760) return false;
 
         if (gs.interaction.inDialogue) {
