@@ -254,6 +254,65 @@ check('Figurerna · hela lemmar, eget kroppsspråk, fötter i golvet och orörda
     load('scene4_addis');
     } finally { Math.random=slump; }
 });
+check('Bergrummet och starten 04.15 · strålar, skuggor, replikstyrd tändning, fria vingspetsar och lyft',()=>{
+    const fast=global.__FAST; global.__FAST=false;
+    try {
+        // Bergrummet: gryningens strålar syns först när portarna öppnas, och då är det gryningen som kastar skuggorna
+        load('scene3_hangar');
+        let H=Engine.activeSceneObj.H;
+        assert.equal(H.rigs.length,12,'tolv lampor som kan pendla');
+        assert(!H.shafts.group.visible,'inga strålar genom stängda portar');
+        assert(H.key.castShadow&&!H.dawn.castShadow);
+        const ids=hots().map(h=>h.id);
+        for(const id of ['hangar_hide','hangar_tools','hangar_balder','hangar_balder_dial','hangar_breaker','hangar_panel','hangar_fuel','hangar_cockpit','hangar_schematics','hangar_huvudstrom','hangar_sakring','hangar_exit','hangar_portar','hangar_draken'])
+            assert(ids.includes(id),'klickytan '+id+' ska finnas kvar');
+        gs.setFlag('hangarDoorsOpen',true); load('scene3_hangar'); H=Engine.activeSceneObj.H;
+        tick(5);
+        assert(H.shafts.group.visible,'strålar genom öppna portar');
+        assert(H.dawn.castShadow&&!H.key.castShadow,'gryningen kastar skuggorna när portarna står öppna');
+
+        // Starten: bilderna väntar in repliken. Ingen tändning förrän Conny har sagt sitt.
+        const start=()=>{ load('scene3_start'); const sc=Engine.activeSceneObj; let ms=0;
+            return {sc, run(sec,each){ const end=ms+sec*1000; for(;ms<end&&Engine.activeSceneObj===sc;ms+=1000/30){ sc.update(1/30,ms); if(each) each(); } }, get t(){return ms/1000;}}; };
+        let S=start(), sc=S.sc; sc._pendingDone=null;
+        Object.assign(gs.subtitle,{active:true,speakerId:'conny',text:'Då rör vi den.'});
+        S.run(12); assert.equal(sc.T0,null,'tändningen väntar på berättaren');
+        assert.equal(sc._minTime(),1e9);
+        Object.assign(gs.subtitle,{active:true,speakerId:'berattare',text:'Klockan fyra och femton dånade Tors Vrede ut i gryningen. I en villa i Linköping ringde en väckarklocka, dovt och kladdigt, utan att någon hörde den.'});
+        S.run(0.1); assert(sc.T0>11.9&&sc.T0<12.2,'tändning när berättaren säger fyra och femton');
+        gs.subtitle.active=false;
+
+        // Utan röst är replikerna slut direkt: då tänder motorn efter de första bilderna, aldrig före 6,5 sekunder
+        S=start(); sc=S.sc; H=sc.H;
+        assert(sc._pendingDone,'sekvensen ska vänta på bilderna');
+        const x0=H.jet.position.x, z0=H.jet.position.z;
+        S.run(6.4); assert.equal(sc.T0,null);
+        S.run(0.2); assert(sc.T0>=6.5&&sc.T0<6.7);
+        const T0=sc.T0;
+        S.run(T0+1.3-S.t); assert.equal(PostFX.heat.amt>0,true,'värmedaller redan när motorn går');
+        assert(!sc.plume.group.children[0].visible,'ingen låga före tändningen');
+        S.run(1.0); assert(sc.plume.group.children[0].visible,'efterbrännkammaren har tänt');
+        assert(Math.abs(H.jet.position.x-x0)<0.01&&Math.abs(H.jet.position.z-z0)<0.01,'bromsarna håller tills lågan står');
+
+        // Rullningen: båda vingspetsarna ska gå fria från portstolparna (öppningen är 1,05–14,95)
+        const RX=Math.SQRT1_2, tips=()=>[[H.jet.position.x-4.7*RX,H.jet.position.z-4.7*RX],[H.jet.position.x+4.7*RX,H.jet.position.z+4.7*RX]];
+        let prev=tips(); const cross=[null,null];
+        S.run(T0+10-S.t,()=>{ const now=tips(); now.forEach((p,i)=>{ if(cross[i]===null&&prev[i][1]>-14&&p[1]<=-14){ const k=(prev[i][1]+14)/(prev[i][1]-p[1]); cross[i]=prev[i][0]+(p[0]-prev[i][0])*k; } }); prev=now; });
+        assert(cross[0]!==null&&cross[1]!==null,'planet ska ha rullat ut genom porten');
+        assert(cross[0]>1.12,'vänster vingspets tar i stolpen: '+cross[0].toFixed(2));
+        assert(cross[1]<14.88,'höger vingspets tar i stolpen: '+cross[1].toFixed(2));
+
+        // Lyftet: i luften med stället infällt, och scenen slutar först när bilderna är klara
+        S.run(T0+15.5-S.t);
+        assert(H.jet.position.y>12,'Tors Vrede ska ha lyft'); assert(H.jet.rotation.x<-0.2,'med nosen upp');
+        assert(!H.jet.userData.gear.visible,'och stället infällt');
+        at('scene3_start');
+        assert.equal(sc._minTime(),T0+16.4);
+        S.run(1.2); flush();
+        at('scene5_flyg_kobenhavn');
+        assert.equal(PostFX.heat.amt,0,'värmedallret följer inte med till nästa scen');
+    } finally { global.__FAST=fast; }
+});
 check('Prolog: fem bilder, osäker haveriorsak, hopp och sparning',()=>{
     for (const radio of [false,true]) {
         Renderer.radio=radio;

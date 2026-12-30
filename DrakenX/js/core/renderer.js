@@ -87,7 +87,7 @@ window.Renderer = {
 
     clearScene(fogColor = 0x101520, fogDensity = 0.015, grade = null) {
         if (!this.scene) return;
-        if (window.PostFX) window.PostFX.setGrade(grade || {});
+        if (window.PostFX) { window.PostFX.setGrade(grade || {}); if (window.PostFX.heat) window.PostFX.heat.amt = 0; }
 
         // Three.js frigör inte GPU-minne bara för att ett objekt lämnar scenen.
         // Plocka varje delad resurs en gång och behåll motorns gemensamma texturer.

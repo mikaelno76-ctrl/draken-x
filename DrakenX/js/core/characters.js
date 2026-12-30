@@ -345,7 +345,7 @@ window.Characters = (function () {
         const pelvisW = (bareLegs ? 0.2 : 0.205) * (0.6 + 0.4 * sc);
         const pelvis = new T.Mesh(tube([
             { y: -0.1, w: pelvisW * 0.6, d: 0.09 }, { y: -0.05, w: pelvisW * 0.96, d: 0.112 }, { y: 0.0, w: pelvisW, d: 0.138 },
-            { y: 0.06, w: pelvisW * 0.96, d: 0.138 }, { y: 0.11, w: pelvisW * 0.9, d: 0.13 }], 22, { capStart: true, capEnd: true, capScale: 0.4 }), bareLegs ? std(style.skirtColor || style.pantsColor || 0x3b4d5e, { roughness: 0.85, map: fabric }) : pants);
+            { y: 0.06, w: pelvisW * 0.96, d: 0.138 }, { y: 0.11, w: pelvisW * 0.9, d: 0.13 }], 22, { capStart: true, capEnd: true, capScale: 0.2 }), bareLegs ? std(style.skirtColor || style.pantsColor || 0x3b4d5e, { roughness: 0.85, map: fabric }) : pants);
         pelvis.position.y = HIP_Y + 0.01;
         pelvis.castShadow = true;
         lower.add(pelvis);
@@ -363,7 +363,8 @@ window.Characters = (function () {
                 : { top: 0.108, mid: 0.1, knee: 0.087, calf: 0.084, low: 0.08, ankle: 0.079, end: -KNEE - SHIN + 0.014 };   // byxan vilar på skon
             const rings = [], blend = 0.085;
             const add = (y, rad, z = 0) => { const k = clamp((-KNEE + blend - y) / (2 * blend), 0, 1); rings.push({ y, w: rad, d: rad * (bareLegs ? 1 : 1.05), z, bw: [1 - k, k] }); };
-            add(0.03, r.top * 0.9); add(-0.03, r.top); add(-0.15, r.top * 0.98); add(-0.28, r.mid);
+            const topR = bareLegs ? r.top : Math.max(r.top, hipX + 0.009);   // låren möts i grenen, också på den som är bred
+            add(0.03, topR * 0.9); add(-0.03, topR); add(-0.13, topR * 0.99); add(-0.21, (topR + r.mid) / 2 + 0.003); add(-0.28, r.mid);
             for (let y = -KNEE + 0.1; y >= -KNEE - 0.1001; y -= 0.025) {
                 const u = (y + KNEE) / 0.1;
                 add(y, r.knee + (u > 0 ? (r.mid - r.knee) * u * 0.6 : (r.calf - r.knee) * -u * 0.75), u < 0 ? 0.004 * u : 0);

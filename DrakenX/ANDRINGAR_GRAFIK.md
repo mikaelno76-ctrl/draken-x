@@ -193,3 +193,43 @@ Mungiporna är egna delar och bär grundminen (Connys sneda leende, konstapelns 
 - Nytt prov i `tests/check.cjs`: ”Figurerna · hela lemmar, eget kroppsspråk, fötter i golvet och orörda sittställningar”.
 - Sett i bild: pojkarna i vila, gång och samtal, Kennedy och prinsessan i gång, Erlander, Kennedy, Tito och Haile Selassie i vila och i samtal, Karin, konstapeln, doktor Ragnarök, en soldat, June, Connys pappa och Korv-Olle i vila, kejsaren på tronen, middagsgästerna i Belgrad, miss Finch på knä och besättningen i förarkabinen.
 - Inte kontrollerat: bildfrekvens på en riktig telefon. Böjliga lemmar räknas ut på grafikkortet och borde inte märkas, men det är inte uppmätt.
+
+## Berghangaren och starten 04.15 (nyår 2026, efter ChatGPT:s genomgång)
+
+Andra punkten på ChatGPT:s lista: metallytor, reflexer, ljusstrålar genom portarna, värmedaller från motorn och en mer filmisk start. Allt ligger i `js/scenes/scene3_hangar.js`, utom värmedallret som är en ny del av efterbehandlingen (`js/core/postfx.js`). Pusslen, flaggorna, klickytorna och replikerna är orörda.
+
+### Bergrummet (gäller både den spelbara scenen och startsekvensen)
+- **Blank plåt och blankt stål.** Rummet har fått en spegelbild (`hangarEnv`): lampraderna i valvet, det kalla arbetsljuset och, när portarna står öppna, gryningen. Planet, balkarna, portbladen, skåpen och det slipade golvet blänker av den. Bilden byggs en gång per spel, i två utföranden (stängda och öppna portar).
+- **Ljusstrålar genom portarna.** När portarna öppnas silar gryningen in genom dammet (`makeShafts`): två knippen genomskinliga ytor som tillsammans ser ut som en ljuskropp både framifrån och från sidan, med dammkorn som glimmar. Strålarna växer i takt med att portbladen går isär.
+- **Gryningen kastar skuggorna.** Med öppna portar är det den låga solen som ger skuggor, så att planet och pojkarna får långa skuggor tvärs över golvet. Med stängda portar är det arbetsljuset, som förut.
+- **Lamporna hänger i sina sladdar** och pendlar när portarna rör sig. Under varje lampa ligger en ljuspöl på golvet.
+- **Banljusen** är en enda punktsvärm med mjuk glöd i stället för 66 klot (65 ritanrop färre).
+- En glipa i bergväggen längst till vänster, där himlen lyste igenom, är igensatt.
+
+### Starten 04.15
+Den gamla sekvensen hade tre kamerabilder, varav den mittersta under ett par sekunder visade en tom vägg, och motorn tände innan Conny hunnit säga ”Då rör vi den”. Nu är den omklippt:
+
+| Tagning | Vad som syns |
+|---|---|
+| 1 | Bergrummet i gryningsljus: planet i helfigur, strålarna genom portarna |
+| 2 | Nosen och huven framifrån, två hjälmar |
+| 3 | Rakt bakifrån medan motorn varvar upp: utloppet glöder, luften dallrar |
+| 4 | Väggklockan: sekundvisaren når tolv och minutvisaren slår om till 04.15 |
+| 5 | Efterbrännkammaren tänder: låga med stötdiamanter, damm i tryckvågen, lampor som pendlar |
+| 6 | Vid portstolpen: planet rullar förbi och vingen sveper över kameran |
+| 7 | Ute vid banan med lång brännvidd: planet kommer ur den upplysta porten rakt mot kameran |
+| 8 | Från sidan: nosen lyfter, stället fälls in, Tors Vrede stiger mot gryningen |
+
+- **Bilderna väntar in replikerna.** Tagning 1–3 pågår medan pojkarna läser checklistan. Tändningen kommer när berättaren säger ”Klockan fyra och femton”, och då slår klockan om i bild. Utan röst tänder motorn efter 6,5 sekunder. Därefter går filmen 16,4 sekunder på klockan (`minTime` kan nu vara en funktion i `scenekit.js`).
+- **Värmedaller.** `PostFX.setHeat(punkt, kamera, storlek, styrka)` lägger en fläck i bilden där luften skälver. Den nollställs vid scenbyte. Sedd framifrån ligger hettan bakom planet, och då dallrar bara luften närmast banan.
+- **Bergrummet är möblerat som pojkarna lämnade det**, med stegen lagd längs väggen och slangen upprullad.
+- **Vingspetsarna går fria.** Förut skar vänster vingspets genom portstolpen (0,85 m mot stolpens 1,05). Planet rullar nu 35 cm längre åt höger.
+- **Berget utifrån** har fått klippvägg, toppar som bildar horisontlinjen, tallar vid foten, ljus som faller ut ur porten och dimma över fältet.
+
+### Kontrollerat och inte kontrollerat
+- Nytt prov i `tests/check.cjs`: ”Bergrummet och starten 04.15 · strålar, skuggor, replikstyrd tändning, fria vingspetsar och lyft”.
+- Alla 51 scener laddade och ritade i en riktig webbläsare utan fel.
+- Inte kontrollerat: bildfrekvens på en riktig telefon (strålarna är genomskinliga ytor som ritas ovanpå varandra, och gryningens skuggkarta är 2048 punkter bred), och hur sekvensen känns med riktiga röster. Tiderna är provade med påhittade repliklängder.
+
+### Kvar på ChatGPT:s lista
+Ravinerna i Katanga, flygningen med Phantom-planen, Linköping i natten, tronsalen och trädgården i Addis Abeba, Harpsund i regnet, flygningarna till Köpenhamn och Bryssel, epilogen, villans material och ljus samt Sputniks och lejonens rörelser. Statsmännens hållning och kroppsspråk är gjorda (se Figurerna), deras miljöer är det inte.

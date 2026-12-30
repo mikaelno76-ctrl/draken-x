@@ -624,6 +624,7 @@
                 if (def.afterSpawn) def.afterSpawn.call(this, R, gs);
                 this._cam(0);
             },
+            _minTime() { return typeof def.minTime === 'function' ? def.minTime.call(this) : def.minTime; },
             _cam(t) {
                 if (mode === 'room' || !def.camera) return;
                 const R = window.Renderer, c = typeof def.camera === 'function' ? def.camera.call(this, t) : def.camera, sw = c.sway || 0;
@@ -642,7 +643,8 @@
                     Vo.speakSequence(toLines(seq), () => {
                         const fin = () => { gs.setFlag(doneFlag); if (def.onDone) def.onDone.call(this, ctx); };
                         // minTime: låt bildberättandet gå klart även om replikerna tar slut fort (eller rösten är avstängd)
-                        if (def.minTime && !window.Renderer.radio && !window.__FAST && this.t < def.minTime) this._pendingDone = fin; else fin();
+                        // (minTime kan vara en funktion, för sekvenser vars bilder väntar in en replik)
+                        if (def.minTime && !window.Renderer.radio && !window.__FAST && this.t < this._minTime()) this._pendingDone = fin; else fin();
                     });
                     return;
                 }
@@ -657,7 +659,7 @@
                 this.t = (ts - this._t0) * 0.001;          // sekunder sedan scenen började
                 this._cam(this.t);
                 if (def.update) def.update.call(this, dt, this.t);
-                if (this._pendingDone && this.t >= def.minTime) { const f = this._pendingDone; this._pendingDone = null; f(); }
+                if (this._pendingDone && this.t >= this._minTime()) { const f = this._pendingDone; this._pendingDone = null; f(); }
             },
             onInteract(id, verb, item) {
                 const ctx = makeCtx();
